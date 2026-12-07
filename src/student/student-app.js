@@ -311,18 +311,29 @@
             </span>
           </div>
         </div>
-        <div class="pt-3 pb-1 px-1">
+        <div class="pt-1 pb-1 px-1">
+          <div class="grid grid-cols-5 text-[10px] font-bold uppercase tracking-wider text-[var(--sp-muted)] mb-2.5">
+            <span class="text-left">Min</span>
+            <span class="text-center">Q1</span>
+            <span class="text-center text-[var(--sp-text)]">Med</span>
+            <span class="text-center">Q3</span>
+            <span class="text-right">Max</span>
+          </div>
           <div class="sp-dist-track">
             <div class="sp-dist-iqr" style="left:${p25Left.toFixed(1)}%; width:${Math.max(2, p75Left - p25Left).toFixed(1)}%;" title="Middle 50% of class (${stats.p25.toFixed(1)}% – ${stats.p75.toFixed(1)}%)"></div>
+            <div class="sp-dist-tick sp-dist-tick-end" style="left:0%;" title="Minimum: ${min.toFixed(1)}%"></div>
+            <div class="sp-dist-tick sp-dist-tick-q" style="left:${p25Left.toFixed(1)}%;" title="Q1 (25th %ile): ${stats.p25.toFixed(1)}%"></div>
             <div class="sp-dist-median" style="left:${medLeft.toFixed(1)}%;" title="Class Median: ${stats.median.toFixed(1)}%"></div>
+            <div class="sp-dist-tick sp-dist-tick-q" style="left:${p75Left.toFixed(1)}%;" title="Q3 (75th %ile): ${stats.p75.toFixed(1)}%"></div>
+            <div class="sp-dist-tick sp-dist-tick-end" style="left:100%;" title="Maximum: ${max.toFixed(1)}%"></div>
             <div class="sp-dist-you" style="left:${youLeft.toFixed(1)}%;" title="Your Score: ${Number(studentScore).toFixed(2)}%"></div>
           </div>
-          <div class="grid grid-cols-5 text-[10px] font-mono sp-tabular text-[var(--sp-muted)] mt-2.5">
-            <span class="text-left">Min ${min.toFixed(1)}%</span>
-            <span class="text-center">Q1 ${stats.p25.toFixed(1)}%</span>
-            <span class="text-center font-semibold text-[var(--sp-text-secondary)]">Med ${stats.median.toFixed(1)}%</span>
-            <span class="text-center">Q3 ${stats.p75.toFixed(1)}%</span>
-            <span class="text-right">Max ${max.toFixed(1)}%</span>
+          <div class="grid grid-cols-5 text-[11px] font-mono font-semibold sp-tabular text-[var(--sp-text-secondary)] mt-2.5">
+            <span class="text-left">${min.toFixed(1)}%</span>
+            <span class="text-center">${stats.p25.toFixed(1)}%</span>
+            <span class="text-center font-extrabold text-[var(--sp-text)]">${stats.median.toFixed(1)}%</span>
+            <span class="text-center">${stats.p75.toFixed(1)}%</span>
+            <span class="text-right">${max.toFixed(1)}%</span>
           </div>
         </div>
       </article>
@@ -461,7 +472,9 @@
     const deltaStr = avgDelta >= 0 ? `+${avgDelta.toFixed(1)}% vs avg` : `${avgDelta.toFixed(1)}% vs avg`;
     const deltaClass = avgDelta >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
     const gradeTone = getGradeTone(activeRec.official_grade, activeRec.grade_status);
-    const publishedDate = new Date(activeRec.published_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    const publishedAt = new Date(activeRec.published_at);
+    const publishedDate = publishedAt.toLocaleDateString(undefined, { dateStyle: 'medium' });
+    const publishedTime = publishedAt.toLocaleTimeString(undefined, { timeStyle: 'short' });
 
     // Multi-subject selector bar
     const subjectSwitcherHtml = state.records.length > 1 ? `
@@ -562,27 +575,30 @@
       }).join('');
 
       return `
-        <article class="sp-card sp-cat-card sp-animate-in" style="animation-delay:${Math.min(260, 80 + idx * 55)}ms;">
-          <header class="sp-cat-header flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="min-w-0 space-y-2 flex-1">
-              <div class="flex items-center gap-2 flex-wrap">
-                <h3 id="${catHeadingId}" class="text-base font-extrabold tracking-tight text-[var(--sp-text)]">${escapeHtml(cat.name)}</h3>
-                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full font-mono sp-tabular" style="background: var(--sp-accent-soft); color: var(--sp-accent); border: 1px solid var(--sp-accent-border);">${cat.weight}% weight</span>
+        <details open class="sp-card sp-cat-card sp-animate-in" style="animation-delay:${Math.min(260, 80 + idx * 55)}ms;">
+          <summary class="sp-cat-header">
+            <div class="sp-cat-header-top">
+              <div class="sp-cat-title-group">
+                <span class="sp-cat-chevron" aria-hidden="true">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25" d="M19 9l-7 7-7-7"/></svg>
+                </span>
+                <span id="${catHeadingId}" class="text-[15px] sm:text-base font-extrabold tracking-tight text-[var(--sp-text)] truncate">${escapeHtml(cat.name)}</span>
+                <span class="sp-cat-weight-pill font-mono sp-tabular">${cat.weight}% weight</span>
               </div>
-              <div class="flex items-center gap-3 flex-wrap">
-                <div class="sp-progress-track w-32 sm:w-44 shrink-0">
+              <span class="text-sm sm:text-base font-extrabold font-mono sp-tabular text-[var(--sp-text)] shrink-0">${catPct.toFixed(1)}%</span>
+            </div>
+            <div class="sp-cat-header-meta">
+              <div class="flex items-center gap-2 min-w-0 flex-1">
+                <div class="sp-progress-track sp-cat-progress-track">
                   <div class="sp-progress-fill" style="width:${catBarWidth.toFixed(1)}%"></div>
                 </div>
-                <div class="flex items-center gap-2.5 text-xs font-mono sp-tabular">
-                  <span class="font-extrabold text-[var(--sp-text)]">${catPct.toFixed(1)}%</span>
-                  ${privacy.showClassAvg && catAvg !== null ? `<span class="text-[11px] text-[var(--sp-muted)]">Avg ${catAvg.toFixed(1)}%</span>` : ''}
-                </div>
+                ${privacy.showClassAvg && catAvg !== null ? `<span class="text-[11px] font-mono sp-tabular text-[var(--sp-muted)] whitespace-nowrap">Avg ${catAvg.toFixed(1)}%</span>` : ''}
+              </div>
+              <div class="shrink-0">
+                ${renderRankBadge(catRank, privacy)}
               </div>
             </div>
-            <div class="shrink-0 self-start sm:self-center">
-              ${renderRankBadge(catRank, privacy)}
-            </div>
-          </header>
+          </summary>
           <div tabindex="0" role="region" aria-labelledby="${catHeadingId}" class="sp-table-wrapper">
             <table class="sp-score-table" style="--label-standing: '${escapeHtml(standingLabel)}';">
               <thead>
@@ -598,7 +614,7 @@
               </tbody>
             </table>
           </div>
-        </article>
+        </details>
       `;
     }).join('');
 
@@ -683,7 +699,9 @@
 
         <article class="sp-card sp-kpi-card">
           <div class="sp-kpi-label">Last Published</div>
-          <div class="text-sm font-extrabold text-[var(--sp-text)] leading-snug">${escapeHtml(publishedDate)}</div>
+          <div class="text-sm font-extrabold text-[var(--sp-text)] leading-snug sp-tabular">
+            <span class="block sm:inline">${escapeHtml(publishedDate)}<span class="hidden sm:inline">, </span></span><span class="block sm:inline whitespace-nowrap">${escapeHtml(publishedTime)}</span>
+          </div>
           <div class="inline-flex items-center gap-1.5 text-[11px] text-[var(--sp-muted)]">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
             <span>Verified instructor release</span>
