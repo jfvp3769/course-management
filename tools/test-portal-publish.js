@@ -175,11 +175,22 @@ test('student.html renders authenticated student dashboard and switches section/
         onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
         signOut: async () => ({})
       },
-      from: () => ({
-        select: () => ({
-          order: async () => ({ data: [rec], error: null })
-        })
-      })
+      from: (table) => {
+        if (table === 'faculty_accounts') {
+          return {
+            select: () => ({
+              eq: () => ({
+                maybeSingle: async () => ({ data: null, error: null })
+              })
+            })
+          };
+        }
+        return {
+          select: () => ({
+            order: async () => ({ data: [rec], error: null })
+          })
+        };
+      }
     })
   };
 

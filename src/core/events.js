@@ -830,6 +830,9 @@
     facultyPortalVerifyOtp: () => {
       if (typeof window.facultyPortalVerifyOtp === 'function') window.facultyPortalVerifyOtp();
     },
+    facultyPortalSignInPassword: () => {
+      if (typeof window.facultyPortalSignInPassword === 'function') window.facultyPortalSignInPassword();
+    },
     facultyPortalSignInGoogle: () => {
       if (typeof window.facultyPortalSignInGoogle === 'function') window.facultyPortalSignInGoogle();
     },

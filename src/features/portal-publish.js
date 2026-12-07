@@ -555,7 +555,37 @@ async function facultyPortalVerifyOtp() {
   }
 }
 
+async function facultyPortalSignInPassword() {
+  const emailInput = document.getElementById('portal-faculty-email');
+  const passInput = document.getElementById('portal-faculty-password');
+  const email = (emailInput ? emailInput.value : '').trim().toLowerCase();
+  const password = passInput ? passInput.value : '';
+  if (!email || !email.includes('@')) {
+    showToast('Please enter your instructor email address.', '⚠️');
+    return;
+  }
+  if (!password || password.length < 6) {
+    showToast('Please enter your password (at least 6 characters).', '⚠️');
+    return;
+  }
+
+  try {
+    const sb = await getPortalSupabaseClient();
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    showToast('Signed in to Student Portal backend!');
+    await refreshPortalAuthAndStatus();
+  } catch (err) {
+    console.error('[PortalPublish] Password sign-in failed:', err);
+    showToast(err.message || 'Invalid email or password.', '⚠️');
+  }
+}
+
 async function facultyPortalSignInGoogle() {
+  if (typeof window !== 'undefined' && window.location && window.location.protocol === 'file:') {
+    showToast('Google Sign-In requires http/https. Use Email + Password when running from file://.', '⚠️');
+    return;
+  }
   try {
     const sb = await getPortalSupabaseClient();
     const { error } = await sb.auth.signInWithOAuth({
@@ -722,14 +752,33 @@ function renderStudentPortalPublishModal() {
       </div>
     `;
   } else {
+    const isFileProtocol = typeof window !== 'undefined' && window.location && window.location.protocol === 'file:';
     authHtml = `
       <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-3">
         <div class="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">Step 1: Sign in to Publish</div>
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input id="portal-faculty-email" type="email" value="${escapeHtml(_portalPublishState.otpSentTo || defaultEmail)}" placeholder="instructor@university.edu" class="flex-1 px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
-          <button type="button" data-action="facultyPortalSendOtp" class="px-4 py-2 rounded-lg text-xs font-bold app-themed-btn-primary cursor-pointer shrink-0">
-            Send Login Code
+        ${isFileProtocol ? `
+          <div class="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-800 dark:text-amber-200 leading-relaxed">
+            <strong>Running locally (file://):</strong> Use <strong>Email + Password</strong> below (no browser redirect needed). If you haven't set a password yet, sign in with Google on <a href="${escapeHtml(portalUrl)}" target="_blank" rel="noopener" class="underline font-bold">student.html</a> and click <strong>Set Local Publish Password</strong> in the Instructor Preview bar.
+          </div>
+        ` : ''}
+        <div class="space-y-2">
+          <input id="portal-faculty-email" type="email" value="${escapeHtml(_portalPublishState.otpSentTo || defaultEmail)}" placeholder="instructor@university.edu" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="portal-faculty-password" type="password" placeholder="Instructor password (works offline from file://)" class="flex-1 px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+            <button type="button" data-action="facultyPortalSignInPassword" class="px-4 py-2 rounded-lg text-xs font-bold app-themed-btn-primary cursor-pointer shrink-0">
+              Sign In
+            </button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-slate-200 dark:border-slate-700 text-[11px] text-slate-500 dark:text-slate-400">
+          <button type="button" data-action="facultyPortalSendOtp" class="font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">
+            Send Email Login Code
           </button>
+          ${!isFileProtocol ? `
+            <button type="button" data-action="facultyPortalSignInGoogle" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+              Sign in with Google
+            </button>
+          ` : '<span class="text-[10px] opacity-75">Google Sign-In available on https:// version</span>'}
         </div>
         ${_portalPublishState.otpSentTo ? `
           <div class="flex flex-col sm:flex-row gap-2 pt-1">
@@ -739,12 +788,6 @@ function renderStudentPortalPublishModal() {
             </button>
           </div>
         ` : ''}
-        <div class="flex items-center justify-between pt-1 border-t border-slate-200 dark:border-slate-700 text-[11px] text-slate-500 dark:text-slate-400">
-          <span>Or use your institutional Google account:</span>
-          <button type="button" data-action="facultyPortalSignInGoogle" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
-            Sign in with Google
-          </button>
-        </div>
       </div>
     `;
   }

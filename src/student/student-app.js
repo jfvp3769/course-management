@@ -13,12 +13,19 @@
 
   const state = {
     user: null,
-    records: [],         // Joined student_records + published_sections
+    isInstructor: false,
+    allRecords: [],          // All returned student_records (for students: only own; for instructor: all published)
+    records: [],             // Records currently displayed (for instructor: filtered to selected preview student)
+    previewSectionKey: 'all',
+    previewStudentEmail: '',
+    showPasswordForm: false,
+    passwordMsg: '',
+    passwordMsgTone: 'info',
     selectedRecordId: null,
-    cohortScope: 'section', // 'section' | 'subject'
+    cohortScope: 'section',  // 'section' | 'subject'
     activeViewTab: 'breakdown', // 'breakdown' | 'whatif'
     otpEmail: '',
-    whatIfScores: {}     // subId -> simulated numeric score
+    whatIfScores: {}         // subId -> simulated numeric score
   };
 
   function escapeHtml(str) {
@@ -153,10 +160,52 @@
     document.getElementById('sp-signout-btn')?.classList.toggle('hidden', viewName !== 'dashboard');
   }
 
+  function syncVisibleRecords() {
+    if (!state.isInstructor) {
+      state.records = state.allRecords;
+    } else {
+      const pool = state.previewSectionKey === 'all'
+        ? state.allRecords
+        : state.allRecords.filter(r => r.published_sections && r.published_sections.section_key === state.previewSectionKey);
+
+      const uniqueEmails = [...new Set(pool.map(r => r.student_email))];
+      if (!state.previewStudentEmail || !uniqueEmails.includes(state.previewStudentEmail)) {
+        state.previewStudentEmail = uniqueEmails[0] || '';
+      }
+      state.records = state.previewStudentEmail
+        ? state.allRecords.filter(r => r.student_email === state.previewStudentEmail)
+        : [];
+    }
+
+    if (state.records.length > 0) {
+      if (!state.selectedRecordId || !state.records.some(r => r.id === state.selectedRecordId)) {
+        state.selectedRecordId = state.records[0].id;
+      }
+    } else {
+      state.selectedRecordId = null;
+    }
+  }
+
   async function loadStudentRecords() {
     showView('loading');
     try {
       const sb = await getPortalSupabaseClient();
+
+      // Check if signed-in user is an allowlisted instructor (strictly own-row RLS on faculty_accounts)
+      state.isInstructor = false;
+      if (state.user && state.user.email) {
+        try {
+          const { data: facRow } = await sb
+            .from('faculty_accounts')
+            .select('email')
+            .eq('email', state.user.email.toLowerCase())
+            .maybeSingle();
+          state.isInstructor = Boolean(facRow);
+        } catch (_) {
+          state.isInstructor = false;
+        }
+      }
+
       const { data, error } = await sb
         .from('student_records')
         .select(`
@@ -198,16 +247,15 @@
             published_at
           )
         `)
-        .order('published_at', { ascending: false });
+        .order('last_name', { ascending: true });
 
       if (error) throw error;
 
-      state.records = (data || []).filter(r => r && r.published_sections);
-      if (state.records.length > 0) {
-        if (!state.selectedRecordId || !state.records.some(r => r.id === state.selectedRecordId)) {
-          state.selectedRecordId = state.records[0].id;
-        }
-        const firstSec = state.records[0].published_sections;
+      state.allRecords = (data || []).filter(r => r && r.published_sections);
+      syncVisibleRecords();
+
+      if (state.allRecords.length > 0) {
+        const firstSec = state.allRecords[0].published_sections;
         const schoolNameEl = document.getElementById('sp-school-name');
         const semEl = document.getElementById('sp-semester-label');
         const logoEl = document.getElementById('sp-school-logo');
@@ -289,25 +337,104 @@
     `;
   }
 
+  function renderInstructorPreviewBar() {
+    if (!state.isInstructor) return '';
+
+    const sectionKeys = [...new Set(state.allRecords.map(r => r.published_sections.section_key))].sort();
+    const pool = state.previewSectionKey === 'all'
+      ? state.allRecords
+      : state.allRecords.filter(r => r.published_sections.section_key === state.previewSectionKey);
+
+    // Unique students in current filter pool
+    const studentMap = new Map();
+    pool.forEach(r => {
+      if (!studentMap.has(r.student_email)) {
+        studentMap.set(r.student_email, r);
+      }
+    });
+    const students = [...studentMap.values()].sort((a, b) =>
+      `${a.last_name}, ${a.first_name}`.localeCompare(`${b.last_name}, ${b.first_name}`)
+    );
+
+    const passMsgClass = state.passwordMsgTone === 'error'
+      ? 'text-rose-700 dark:text-rose-300'
+      : 'text-emerald-700 dark:text-emerald-300';
+
+    return `
+      <div class="sp-card p-3.5 sm:p-4 bg-indigo-50/80 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800 space-y-3 no-print">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-indigo-600 text-white">Instructor Preview</span>
+            <span class="text-xs font-bold text-indigo-950 dark:text-indigo-100">Viewing as student (${students.length} published)</span>
+          </div>
+          <button type="button" id="sp-toggle-pass-btn" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-slate-700 transition cursor-pointer">
+            ${state.showPasswordForm ? 'Hide Password Setup' : 'Set Local Publish Password'}
+          </button>
+        </div>
+
+        ${state.showPasswordForm ? `
+          <form id="sp-set-password-form" class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 space-y-2">
+            <div class="text-[11px] text-slate-600 dark:text-slate-300">
+              Set a password for <strong>${escapeHtml(state.user?.email || '')}</strong> so you can sign in and publish directly from your local <code class="font-mono">file:///index.html</code> without Google redirects.
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="sp-new-faculty-password" type="password" minlength="6" required placeholder="New password (min 6 characters)" class="flex-1 px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+              <button type="submit" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer shrink-0">Save Password</button>
+            </div>
+            ${state.passwordMsg ? `<div class="text-[11px] font-bold ${passMsgClass}">${escapeHtml(state.passwordMsg)}</div>` : ''}
+          </form>
+        ` : ''}
+
+        ${students.length > 0 ? `
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <select id="sp-preview-section-select" class="px-3 py-1.5 text-xs font-bold rounded-lg border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100">
+              <option value="all" ${state.previewSectionKey === 'all' ? 'selected' : ''}>All Published Sections (${sectionKeys.length})</option>
+              ${sectionKeys.map(k => `<option value="${escapeHtml(k)}" ${state.previewSectionKey === k ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('')}
+            </select>
+            <select id="sp-preview-student-select" class="flex-1 px-3 py-1.5 text-xs font-bold rounded-lg border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100">
+              ${students.map(s => `
+                <option value="${escapeHtml(s.student_email)}" ${state.previewStudentEmail === s.student_email ? 'selected' : ''}>
+                  ${escapeHtml(s.last_name)}, ${escapeHtml(s.first_name)} (${escapeHtml(s.student_id_number)}) — ${escapeHtml(s.official_grade)} (${Number(s.weighted_total).toFixed(1)}%)
+                </option>
+              `).join('')}
+            </select>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" id="sp-preview-prev" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-700 text-slate-700 dark:text-slate-200 hover:bg-indigo-50 cursor-pointer">◀ Prev</button>
+              <button type="button" id="sp-preview-next" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-700 text-slate-700 dark:text-slate-200 hover:bg-indigo-50 cursor-pointer">Next ▶</button>
+            </div>
+          </div>
+        ` : `
+          <div class="text-xs text-indigo-800 dark:text-indigo-200">
+            No sections have been published yet. Click <strong>Set Local Publish Password</strong> above, then publish your sections from <code class="font-mono">index.html</code> → <strong>Class Record &amp; Roster → More Actions → Publish to Student Portal</strong>.
+          </div>
+        `}
+      </div>
+    `;
+  }
+
   function renderDashboard() {
     const root = document.getElementById('sp-dashboard-view');
     if (!root) return;
 
     const userEmail = state.user ? (state.user.email || '') : '';
+    const instructorBarHtml = renderInstructorPreviewBar();
 
     if (state.records.length === 0) {
       root.innerHTML = `
+        ${instructorBarHtml}
         <div class="sp-card p-8 text-center max-w-lg mx-auto space-y-3">
           <div class="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800 flex items-center justify-center mx-auto">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
           </div>
-          <h2 class="text-base font-black text-slate-900 dark:text-slate-100">No Published Grades Found Yet</h2>
+          <h2 class="text-base font-black text-slate-900 dark:text-slate-100">${state.isInstructor ? 'Ready to Preview Student Dashboards' : 'No Published Grades Found Yet'}</h2>
           <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-            You are signed in as <span class="font-mono font-bold text-slate-700 dark:text-slate-200">${escapeHtml(userEmail)}</span>, but no published subject records match this email yet.
-            Please check with your instructor that grades have been published and that your roster email matches this address.
+            ${state.isInstructor
+              ? 'Publish at least one section from your Faculty Portal and every student will appear in the Instructor Preview dropdown above.'
+              : `You are signed in as <span class="font-mono font-bold text-slate-700 dark:text-slate-200">${escapeHtml(userEmail)}</span>, but no published subject records match this email yet. Please check with your instructor that grades have been published and that your roster email matches this address.`}
           </p>
         </div>
       `;
+      bindInstructorPreviewEvents();
       return;
     }
 
@@ -489,6 +616,8 @@
     `;
 
     root.innerHTML = `
+      ${instructorBarHtml}
+
       <!-- Student Identity Banner -->
       <div class="flex items-start sm:items-center justify-between gap-3 flex-wrap">
         <div>
@@ -578,7 +707,78 @@
       ${state.activeViewTab === 'whatif' ? whatIfHtml : `<div class="space-y-4">${categoriesHtml}</div>`}
     `;
 
+    bindInstructorPreviewEvents();
     bindDashboardEvents(activeRec);
+  }
+
+  function bindInstructorPreviewEvents() {
+    if (!state.isInstructor) return;
+
+    const toggleBtn = document.getElementById('sp-toggle-pass-btn');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        state.showPasswordForm = !state.showPasswordForm;
+        state.passwordMsg = '';
+        renderDashboard();
+      });
+    }
+
+    const passForm = document.getElementById('sp-set-password-form');
+    if (passForm) {
+      passForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const pwd = document.getElementById('sp-new-faculty-password')?.value || '';
+        if (pwd.length < 6) return;
+        try {
+          const sb = await getPortalSupabaseClient();
+          const { error } = await sb.auth.updateUser({ password: pwd });
+          if (error) throw error;
+          state.passwordMsg = 'Password saved! You can now sign in with Email + Password in your local index.html Publish modal.';
+          state.passwordMsgTone = 'success';
+          renderDashboard();
+        } catch (err) {
+          state.passwordMsg = err.message || 'Could not update password.';
+          state.passwordMsgTone = 'error';
+          renderDashboard();
+        }
+      });
+    }
+
+    const secSelect = document.getElementById('sp-preview-section-select');
+    if (secSelect) {
+      secSelect.addEventListener('change', () => {
+        state.previewSectionKey = secSelect.value;
+        state.previewStudentEmail = '';
+        state.whatIfScores = {};
+        syncVisibleRecords();
+        renderDashboard();
+      });
+    }
+
+    const stuSelect = document.getElementById('sp-preview-student-select');
+    if (stuSelect) {
+      stuSelect.addEventListener('change', () => {
+        state.previewStudentEmail = stuSelect.value;
+        state.whatIfScores = {};
+        syncVisibleRecords();
+        renderDashboard();
+      });
+    }
+
+    const stepStudent = (delta) => {
+      if (!stuSelect || stuSelect.options.length === 0) return;
+      const idx = stuSelect.selectedIndex;
+      const next = (idx + delta + stuSelect.options.length) % stuSelect.options.length;
+      state.previewStudentEmail = stuSelect.options[next].value;
+      state.whatIfScores = {};
+      syncVisibleRecords();
+      renderDashboard();
+    };
+
+    const prevBtn = document.getElementById('sp-preview-prev');
+    const nextBtn = document.getElementById('sp-preview-next');
+    if (prevBtn) prevBtn.addEventListener('click', () => stepStudent(-1));
+    if (nextBtn) nextBtn.addEventListener('click', () => stepStudent(1));
   }
 
   function bindDashboardEvents(activeRec) {
