@@ -634,7 +634,11 @@ async function publishSelectedSectionsToPortal() {
 
   try {
     const sb = await getPortalSupabaseClient();
-    const prefs = getPortalPrivacyPrefs();
+    const prefs = Object.assign({}, getPortalPrivacyPrefs(), {
+      instructorEmail: (_portalPublishState.user && _portalPublishState.user.email)
+        ? _portalPublishState.user.email.toLowerCase()
+        : (typeof DEFAULT_INSTRUCTOR_EMAIL !== 'undefined' ? DEFAULT_INSTRUCTOR_EMAIL : '')
+    });
     const payload = buildPortalPublishPayloads(selectedKeys, prefs);
     const facultyUserId = _portalPublishState.user.id;
     const nowIso = new Date().toISOString();

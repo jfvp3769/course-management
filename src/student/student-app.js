@@ -151,6 +151,7 @@
     document.getElementById('sp-auth-view')?.classList.toggle('hidden', viewName !== 'auth');
     document.getElementById('sp-dashboard-view')?.classList.toggle('hidden', viewName !== 'dashboard');
     document.getElementById('sp-signout-btn')?.classList.toggle('hidden', viewName !== 'dashboard');
+    document.getElementById('sp-ask-prof-btn')?.classList.toggle('hidden', viewName !== 'dashboard');
   }
 
   function syncVisibleRecords() {
@@ -423,9 +424,20 @@
               ? 'Publish at least one section from your Faculty Portal and every student will appear in the Instructor Preview dropdown above.'
               : `You are signed in as <span class="font-mono font-bold text-slate-700 dark:text-slate-200">${escapeHtml(userEmail)}</span>, but no published subject records match this email yet. Please check with your instructor that grades have been published and that your roster email matches this address.`}
           </p>
+          ${!state.isInstructor ? `
+            <div class="pt-2">
+              <button type="button" data-open-ask-prof class="sp-btn-ask-prof inline-flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                <span>Message Your Professor</span>
+              </button>
+            </div>
+          ` : ''}
         </div>
       `;
       bindInstructorPreviewEvents();
+      root.querySelectorAll('[data-open-ask-prof]').forEach(btn => {
+        btn.addEventListener('click', () => openAskProfDialog());
+      });
       return;
     }
 
@@ -451,26 +463,51 @@
     const gradeTone = getGradeTone(activeRec.official_grade, activeRec.grade_status);
     const publishedDate = new Date(activeRec.published_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-    // Multi-subject selector cards
+    // Multi-subject selector bar
     const subjectSwitcherHtml = state.records.length > 1 ? `
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 no-print sp-animate-in">
-        ${state.records.map(rec => {
-          const s = rec.published_sections;
-          const isAct = rec.id === activeRec.id;
-          return `
-            <button type="button" data-select-record="${escapeHtml(rec.id)}" data-active="${isAct}" class="sp-subject-pill sp-card p-4 text-left flex items-center justify-between gap-3 cursor-pointer">
-              <div class="min-w-0">
-                <div class="text-xs font-extrabold text-[var(--sp-text)] truncate">${escapeHtml(s.course_code)} <span class="font-semibold text-[var(--sp-muted)]">&bull; ${escapeHtml(s.section_name)}</span></div>
-                <div class="text-[11px] text-[var(--sp-muted)] truncate mt-0.5">${escapeHtml(s.course_title)}</div>
-              </div>
-              <div class="text-right shrink-0">
-                <div class="text-sm font-extrabold font-mono sp-tabular text-[var(--sp-text)]">${escapeHtml(rec.official_grade)}</div>
-                <div class="text-[10px] font-mono sp-tabular text-[var(--sp-muted)]">${Number(rec.weighted_total).toFixed(1)}%</div>
-              </div>
-            </button>
-          `;
-        }).join('')}
-      </div>
+      <section class="sp-subject-switcher no-print sp-animate-in" aria-label="Switch Subject">
+        <div class="flex items-center justify-between gap-2 mb-2 px-0.5">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[var(--sp-muted)]">Your Subjects</span>
+            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-[var(--sp-surface-muted)] text-[var(--sp-text-secondary)] border border-[var(--sp-border)]">${state.records.length}</span>
+          </div>
+          <span class="text-[11px] text-[var(--sp-muted)]">Click a subject to switch</span>
+        </div>
+        <div class="sp-subject-tray grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          ${state.records.map(rec => {
+            const s = rec.published_sections;
+            const isAct = rec.id === activeRec.id;
+            return `
+              <button type="button" data-select-record="${escapeHtml(rec.id)}" data-active="${isAct}" aria-pressed="${isAct}" class="sp-subject-pill text-left flex items-center justify-between gap-3 cursor-pointer">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-xs font-extrabold text-[var(--sp-text)] truncate">${escapeHtml(s.course_code)}</span>
+                    <span class="text-[11px] font-semibold text-[var(--sp-muted)] truncate">&bull; ${escapeHtml(s.section_name)}</span>
+                  </div>
+                  <div class="text-[11px] text-[var(--sp-muted)] truncate mt-0.5">${escapeHtml(s.course_title)}</div>
+                  <div class="mt-2 flex items-center gap-1.5">
+                    ${isAct ? `
+                      <span class="sp-subject-status sp-subject-status-active">
+                        <svg aria-hidden="true" class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                        <span>Viewing</span>
+                      </span>
+                    ` : `
+                      <span class="sp-subject-status sp-subject-status-idle">
+                        <span>Switch</span>
+                        <svg aria-hidden="true" class="w-3 h-3 sp-subject-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5l7 7-7 7"/></svg>
+                      </span>
+                    `}
+                  </div>
+                </div>
+                <div class="text-right shrink-0 pl-2 border-l border-[var(--sp-border)]">
+                  <div class="text-sm font-extrabold font-mono sp-tabular text-[var(--sp-text)]">${escapeHtml(rec.official_grade)}</div>
+                  <div class="text-[10px] font-mono sp-tabular text-[var(--sp-muted)]">${Number(rec.weighted_total).toFixed(1)}%</div>
+                </div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </section>
     ` : '';
 
     // Category breakdown & itemized activities (Container-Query Responsive Tables)
@@ -593,14 +630,20 @@
         <div class="flex items-center gap-2 flex-wrap no-print">
           ${hasSubjectScope ? `
             <div class="sp-segmented" role="group" aria-label="Cohort Scope">
-              <button type="button" data-scope="section" data-active="${scope === 'section'}" class="sp-segmented-btn">
+              <button type="button" data-scope="section" data-active="${scope === 'section'}" aria-pressed="${scope === 'section'}" class="sp-segmented-btn">
                 My Section
               </button>
-              <button type="button" data-scope="subject" data-active="${scope === 'subject'}" class="sp-segmented-btn">
+              <button type="button" data-scope="subject" data-active="${scope === 'subject'}" aria-pressed="${scope === 'subject'}" class="sp-segmented-btn">
                 All ${escapeHtml(sec.course_code)} (${sec.subject_stats.sectionCount} Sec)
               </button>
             </div>
-          ` : ''}
+          ` : `
+            <div class="sp-segmented sp-segmented-disabled" role="group" aria-label="Cohort Scope">
+              <button type="button" class="sp-segmented-btn sp-segmented-static" disabled title="Only one section is published for this subject">
+                Single Section
+              </button>
+            </div>
+          `}
         </div>
       </div>
 
@@ -753,6 +796,275 @@
 
     const printBtn = document.getElementById('sp-print-btn');
     if (printBtn) printBtn.addEventListener('click', () => window.print());
+
+    root.querySelectorAll('[data-open-ask-prof]').forEach(btn => {
+      btn.addEventListener('click', () => openAskProfDialog());
+    });
+  }
+
+  // ===========================================================================
+  // ASK PROF COMPOSER (Pre-filled Gmail / Mailto / Clipboard Dialog)
+  // ===========================================================================
+
+  function getActiveRecord() {
+    if (!state.records || state.records.length === 0) return null;
+    return state.records.find(r => r.id === state.selectedRecordId) || state.records[0];
+  }
+
+  function getInstructorEmail(activeRec) {
+    const publishedEmail = activeRec && activeRec.published_sections && activeRec.published_sections.privacy_settings
+      ? String(activeRec.published_sections.privacy_settings.instructorEmail || '').trim().toLowerCase()
+      : '';
+    if (publishedEmail && publishedEmail.includes('@')) return publishedEmail;
+    if (typeof DEFAULT_INSTRUCTOR_EMAIL !== 'undefined' && DEFAULT_INSTRUCTOR_EMAIL) {
+      return DEFAULT_INSTRUCTOR_EMAIL;
+    }
+    return 'johnfrancis.pedroso@msugensan.edu.ph';
+  }
+
+  function buildAskProfDraft() {
+    const activeRec = getActiveRecord();
+    const to = getInstructorEmail(activeRec);
+    const topic = (document.getElementById('sp-ask-topic')?.value || 'Score / Grade Clarification').trim();
+    const activityLabel = (document.getElementById('sp-ask-activity')?.value || '').trim();
+    const rawMessage = (document.getElementById('sp-ask-message')?.value || '').trim();
+    const userEmail = state.user ? (state.user.email || '') : '';
+
+    let subject = '';
+    const detailLines = [];
+
+    if (activeRec && activeRec.published_sections) {
+      const sec = activeRec.published_sections;
+      const studentName = `${activeRec.first_name || ''} ${activeRec.last_name || ''}`.trim() || 'Student';
+      const studentId = activeRec.student_id_number || '';
+      subject = `[${sec.course_code} - ${sec.section_name}] ${topic} — ${studentName}${studentId ? ` (${studentId})` : ''}`;
+
+      detailLines.push(`Student: ${studentName}${studentId ? ` (ID: ${studentId})` : ''}`);
+      detailLines.push(`Email: ${activeRec.student_email || userEmail}`);
+      detailLines.push(`Course: ${sec.course_code} — ${sec.course_title} (Section ${sec.section_name})`);
+      if (activityLabel) {
+        detailLines.push(`Activity: ${activityLabel}`);
+      }
+      detailLines.push(`Current Standing: ${Number(activeRec.weighted_total || 0).toFixed(2)}% (Official Grade: ${activeRec.official_grade || '—'})`);
+    } else {
+      subject = `[Student Portal] ${topic}${userEmail ? ` — ${userEmail}` : ''}`;
+      if (userEmail) detailLines.push(`Signed-in Email: ${userEmail}`);
+    }
+
+    const bodyParts = [
+      'Good day Prof,',
+      '',
+      rawMessage || '[Write your question or concern here]',
+      '',
+      '---',
+      ...detailLines
+    ];
+    const body = bodyParts.join('\n');
+
+    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    const mailtoUrl = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+    return { to, subject, body, gmailUrl, mailtoUrl };
+  }
+
+  function updateAskProfPreview() {
+    const previewEl = document.getElementById('sp-ask-subject-preview');
+    if (!previewEl) return;
+    const draft = buildAskProfDraft();
+    previewEl.textContent = draft.subject;
+  }
+
+  function showAskProfFeedback(message, tone = 'success') {
+    const el = document.getElementById('sp-ask-feedback');
+    if (!el) return;
+    if (!message) {
+      el.classList.add('hidden');
+      el.textContent = '';
+      return;
+    }
+    const classes = {
+      success: 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800',
+      info: 'bg-blue-50 dark:bg-blue-950/50 text-blue-800 dark:text-blue-200 border-blue-200 dark:border-blue-800',
+      error: 'bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200 border-rose-200 dark:border-rose-800'
+    };
+    el.className = `text-xs font-semibold px-3 py-2 rounded-xl border ${classes[tone] || classes.info}`;
+    el.textContent = message;
+    el.classList.remove('hidden');
+  }
+
+  async function copyTextToClipboard(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  }
+
+  function openAskProfDialog() {
+    const dialog = document.getElementById('sp-ask-prof-dialog');
+    if (!dialog) return;
+
+    const activeRec = getActiveRecord();
+    const instructorEmail = getInstructorEmail(activeRec);
+    const userEmail = state.user ? (state.user.email || '') : '';
+
+    const recipientEl = document.getElementById('sp-ask-recipient');
+    if (recipientEl) recipientEl.textContent = instructorEmail;
+
+    const contextEl = document.getElementById('sp-ask-context-bar');
+    const topicSelect = document.getElementById('sp-ask-topic');
+    const activityWrap = document.getElementById('sp-ask-activity-wrap');
+    const activitySelect = document.getElementById('sp-ask-activity');
+
+    if (activeRec && activeRec.published_sections) {
+      const sec = activeRec.published_sections;
+      if (contextEl) {
+        contextEl.innerHTML = `
+          <span class="font-bold text-[var(--sp-text)]">${escapeHtml(sec.course_code)}</span>
+          <span>&bull; Section ${escapeHtml(sec.section_name)}</span>
+          <span class="mx-1 opacity-40">|</span>
+          <span>${escapeHtml(activeRec.first_name)} ${escapeHtml(activeRec.last_name)}</span>
+          <span class="font-mono text-[11px] opacity-80">(${escapeHtml(activeRec.student_id_number)})</span>
+        `;
+      }
+      if (activityWrap && activitySelect) {
+        activityWrap.classList.remove('hidden');
+        const config = sec.grading_config || { categories: [] };
+        const rankings = activeRec.activity_rankings || { activities: {} };
+        const optionsHtml = ['<option value="">General / Entire Course</option>'];
+        (config.categories || []).forEach(cat => {
+          const subs = cat.subActivities || [];
+          if (subs.length === 0) return;
+          const groupOpts = subs.map(sub => {
+            const actRec = rankings.activities ? rankings.activities[sub.id] : null;
+            const maxScore = actRec ? actRec.maxScore : (sub.maxScore || 100);
+            const rawScore = actRec ? actRec.score : (Number(activeRec.scores?.[sub.id]) || 0);
+            const label = `${sub.name} (Recorded: ${rawScore}/${maxScore})`;
+            return `<option value="${escapeHtml(label)}">${escapeHtml(label)}</option>`;
+          }).join('');
+          optionsHtml.push(`<optgroup label="${escapeHtml(cat.name)}">${groupOpts}</optgroup>`);
+        });
+        activitySelect.innerHTML = optionsHtml.join('');
+      }
+      if (topicSelect && topicSelect.value === 'Portal / Missing Grades Access') {
+        topicSelect.value = 'Score / Grade Clarification';
+      }
+    } else {
+      if (contextEl) {
+        contextEl.innerHTML = `Signed in as <span class="font-mono font-bold text-[var(--sp-text)]">${escapeHtml(userEmail || 'Student')}</span> &bull; No published course record matched yet`;
+      }
+      if (activityWrap && activitySelect) {
+        activityWrap.classList.add('hidden');
+        activitySelect.innerHTML = '<option value="">General / Entire Course</option>';
+      }
+      if (topicSelect) {
+        topicSelect.value = 'Portal / Missing Grades Access';
+      }
+    }
+
+    showAskProfFeedback('');
+    updateAskProfPreview();
+
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+  }
+
+  function initAskProfHandlers() {
+    const dialog = document.getElementById('sp-ask-prof-dialog');
+    const openBtn = document.getElementById('sp-ask-prof-btn');
+    const topicSelect = document.getElementById('sp-ask-topic');
+    const activitySelect = document.getElementById('sp-ask-activity');
+    const messageInput = document.getElementById('sp-ask-message');
+    const gmailBtn = document.getElementById('sp-ask-gmail-btn');
+    const mailtoBtn = document.getElementById('sp-ask-mailto-btn');
+    const copyBtn = document.getElementById('sp-ask-copy-btn');
+    const copyEmailBtn = document.getElementById('sp-ask-copy-email');
+
+    if (openBtn) {
+      openBtn.addEventListener('click', () => openAskProfDialog());
+    }
+
+    if (topicSelect) topicSelect.addEventListener('change', updateAskProfPreview);
+    if (activitySelect) activitySelect.addEventListener('change', updateAskProfPreview);
+    if (messageInput) {
+      messageInput.addEventListener('input', () => {
+        showAskProfFeedback('');
+      });
+    }
+
+    if (gmailBtn) {
+      gmailBtn.addEventListener('click', () => {
+        const draft = buildAskProfDraft();
+        window.open(draft.gmailUrl, '_blank', 'noopener,noreferrer');
+        showAskProfFeedback('Opened Gmail compose in a new tab with your message pre-filled.', 'success');
+      });
+    }
+
+    if (mailtoBtn) {
+      mailtoBtn.addEventListener('click', () => {
+        const draft = buildAskProfDraft();
+        window.location.href = draft.mailtoUrl;
+        showAskProfFeedback('Opening your default email app with your message pre-filled...', 'info');
+      });
+    }
+
+    if (copyBtn) {
+      copyBtn.addEventListener('click', async () => {
+        const draft = buildAskProfDraft();
+        const fullText = `To: ${draft.to}\nSubject: ${draft.subject}\n\n${draft.body}`;
+        try {
+          await copyTextToClipboard(fullText);
+          showAskProfFeedback('Copied email address, subject, and message to clipboard!', 'success');
+        } catch (_) {
+          showAskProfFeedback('Could not access clipboard. Please copy the email manually.', 'error');
+        }
+      });
+    }
+
+    if (copyEmailBtn) {
+      copyEmailBtn.addEventListener('click', async () => {
+        const email = getInstructorEmail(getActiveRecord());
+        try {
+          await copyTextToClipboard(email);
+          const original = copyEmailBtn.textContent;
+          copyEmailBtn.textContent = 'Copied!';
+          setTimeout(() => { copyEmailBtn.textContent = original; }, 1600);
+        } catch (_) {}
+      });
+    }
+
+    if (dialog) {
+      dialog.addEventListener('close', () => {
+        dialog.returnValue = '';
+      });
+
+      // Fallback for browsers without native <dialog closedby="any"> support (e.g., Safari)
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        const isOutside = (e) => {
+          const r = dialog.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        let pressedOutside = false;
+        dialog.addEventListener('pointerdown', (e) => {
+          pressedOutside = isOutside(e);
+        });
+        dialog.addEventListener('pointerup', (e) => {
+          if (pressedOutside && isOutside(e)) {
+            dialog.close();
+          }
+          pressedOutside = false;
+        });
+      }
+    }
   }
 
   async function initAuthHandlers() {
@@ -856,6 +1168,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     initTheme();
+    initAskProfHandlers();
     initAuthHandlers().catch(err => {
       console.error('[StudentPortal] Boot failed:', err);
       showView('auth');

@@ -1,4 +1,4 @@
-# Faculty Course & Lesson Manager (v2.8.0)
+# Faculty Course & Lesson Manager (v2.82)
 
 [![Offline Ready](https://img.shields.io/badge/Offline-100%25%20Ready-success?style=flat-square&logo=pwa)](index.html)
 [![Zero Build](https://img.shields.io/badge/Build%20Step-Zero%20Bundler-blue?style=flat-square)](index.html)
@@ -291,7 +291,7 @@ In v2.1.0+, all inline `onclick`, `onchange`, `oninput`, and `onkeydown` attribu
 The application uses an enhanced Service Worker ([`sw.js`](sw.js)) configured with:
 - **Resilient Cache Strategy**: Caches application assets individually so missing optional assets do not abort installation.
 - **Network-First for Navigations**: Ensures online deployments fetch the newest code while falling back seamlessly to cache when offline.
-- **Cache Lifecycle Management**: Updates to cache name `faculty-course-manager-v2.35` automatically purge obsolete asset versions.
+- **Cache Lifecycle Management**: Updates to cache name `faculty-course-manager-v2.82` automatically purge obsolete asset versions.
 
 ---
 
@@ -306,7 +306,15 @@ All user data is stored entirely on the client side via the browser's `localStor
 
 ## Version History & Changelog
 
-### Version 2.8.0 (November 2026) — *Current Release*
+### Version 2.82 (December 2026) — *Current Release*
+- **Student Performance Portal (`student.html`) & "Ask Prof" Composer**:
+  - **Ask Prof Button & Native Modal Composer**: Added an **Ask Prof** button in the student dashboard utility bar (and on the empty-grades screen) that opens a native `<dialog>` composer pre-addressed to the instructor's email, with topic selection, optional graded activity picker, live auto-filled subject line, and one-click **Open in Gmail**, **Default Mail App**, and **Copy** actions.
+  - **Supabase RLS Student Portal & Faculty Publisher**: Added private, institutional-email-authenticated student dashboards (`student.html`) backed by Supabase Row-Level Security (`supabase/migrations/001_student_portal.sql`), section and subject-wide percentile/rank breakdowns, cohort distribution bars, **Instructor Preview Mode**, and `file://` password publishing from `index.html`.
+  - **Editorial Analytics Redesign & Unified Color Scale**: Redesigned the student portal with light/dark Editorial Analytics styling, container-query responsive score tables, and a unified rose–amber–sky–emerald performance color scale across score percentages, mini-bars, and standings.
+- **Service Worker & Cache Upgrade**:
+  - Bumped service worker cache to `faculty-course-manager-v2.82` and student portal asset query params to `?v=2.82`.
+
+### Version 2.8.0 (November 2026)
 - **Student 360° Profile & Consultation Drawer**:
   - **Comprehensive Student Inspector**: Clicking any student in the Class Record, Roster, or Dashboard opens a slide-out profile drawer (`#student-profile-drawer`).
   - **Individual Performance Radar & Class Average Comparison**: Shows student category score percentages alongside section class averages with difference pills (`+8.5% vs Avg`), plus itemized sub-activity score cards.

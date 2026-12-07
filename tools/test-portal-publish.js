@@ -212,6 +212,45 @@ test('student.html renders authenticated student dashboard and switches section/
   assert(dashHtml.includes(sec.course_code), 'Dashboard should display course code');
   assert(dashHtml.includes('%ile'), 'Dashboard should render percentile badges');
   assert(dashHtml.includes('All CVE111'), 'Dashboard should show Subject-Wide toggle for multi-section subject');
+
+  // Verify Ask Prof button and composer modal
+  const askBtn = swin.document.getElementById('sp-ask-prof-btn');
+  const askDialog = swin.document.getElementById('sp-ask-prof-dialog');
+  assert(askBtn && !askBtn.classList.contains('hidden'), 'Ask Prof button should be visible on dashboard');
+  assert(askDialog, 'Ask Prof dialog should exist in student.html');
+
+  // jsdom does not implement HTMLDialogElement.showModal natively
+  let modalOpened = false;
+  askDialog.showModal = () => { modalOpened = true; askDialog.setAttribute('open', ''); };
+  askDialog.close = () => { askDialog.removeAttribute('open'); };
+
+  let openedUrl = '';
+  swin.open = (url) => { openedUrl = url; return null; };
+
+  askBtn.click();
+  assert.strictEqual(modalOpened, true, 'Clicking Ask Prof should open modal via showModal()');
+  assert.strictEqual(
+    swin.document.getElementById('sp-ask-recipient').textContent,
+    'johnfrancis.pedroso@msugensan.edu.ph',
+    'Recipient should default to instructor email'
+  );
+  assert(
+    swin.document.getElementById('sp-ask-subject-preview').textContent.includes(sec.course_code),
+    'Auto-filled subject should include course code'
+  );
+  const activityOptions = swin.document.getElementById('sp-ask-activity').querySelectorAll('option');
+  assert(activityOptions.length > 1, 'Activity dropdown should list graded activities from course');
+
+  swin.document.getElementById('sp-ask-message').value = 'Could you please recheck my Quiz 1 score?';
+  swin.document.getElementById('sp-ask-gmail-btn').click();
+  assert(
+    openedUrl.startsWith('https://mail.google.com/mail/?view=cm&fs=1&to=johnfrancis.pedroso%40msugensan.edu.ph'),
+    'Gmail button should open pre-filled Gmail compose URL'
+  );
+  assert(
+    openedUrl.includes(encodeURIComponent('Could you please recheck my Quiz 1 score?')),
+    'Gmail compose URL should include student message'
+  );
 });
 
 setTimeout(() => {

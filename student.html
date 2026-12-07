@@ -43,7 +43,7 @@
       }
     };
   </script>
-  <link rel="stylesheet" href="css/student-portal.css?v=2.81">
+  <link rel="stylesheet" href="css/student-portal.css?v=2.82">
 </head>
 <body class="min-h-screen flex flex-col sp-canvas">
 
@@ -52,8 +52,12 @@
 
   <!-- Main Content -->
   <main id="sp-app-root" class="relative z-10 flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 pt-4 pb-8 sm:pt-6 sm:pb-10">
-    <!-- Minimal Utility Controls (Theme & Sign Out) -->
+    <!-- Minimal Utility Controls (Ask Prof, Theme & Sign Out) -->
     <div class="flex items-center justify-end gap-2 mb-4 no-print">
+      <button type="button" id="sp-ask-prof-btn" class="hidden sp-btn-ask-prof inline-flex items-center gap-1.5" title="Send a question or message to your professor">
+        <svg class="w-3.5 h-3.5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+        <span>Ask Prof</span>
+      </button>
       <button type="button" id="sp-theme-toggle" class="sp-icon-btn" title="Toggle Dark / Light Mode" aria-label="Toggle Dark or Light Mode">
         <svg id="sp-theme-icon-sun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
         <svg id="sp-theme-icon-moon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
@@ -122,13 +126,95 @@
     <section id="sp-dashboard-view" class="hidden space-y-6"></section>
   </main>
 
+  <!-- Ask Prof Native Modal Dialog -->
+  <dialog id="sp-ask-prof-dialog" class="sp-dialog no-print" closedby="any" aria-labelledby="sp-ask-prof-title">
+    <div class="sp-dialog-panel">
+      <header class="sp-dialog-header">
+        <div class="flex items-start gap-3 min-w-0">
+          <div class="sp-dialog-emblem shrink-0" aria-hidden="true">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+          </div>
+          <div class="min-w-0">
+            <h1 id="sp-ask-prof-title" class="font-display text-lg font-bold tracking-tight text-[var(--sp-text)] leading-snug">Ask Your Professor</h1>
+            <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
+              <span class="text-[11px] text-[var(--sp-muted)]">To:</span>
+              <span id="sp-ask-recipient" class="text-[11px] font-mono font-semibold text-[var(--sp-text-secondary)] break-all"></span>
+              <button type="button" id="sp-ask-copy-email" class="sp-inline-copy-btn" title="Copy instructor email">Copy</button>
+            </div>
+          </div>
+        </div>
+        <form method="dialog" class="shrink-0">
+          <button type="submit" value="close" class="sp-icon-btn !w-8 !h-8" aria-label="Close Ask Your Professor dialog">
+            <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </form>
+      </header>
+
+      <div class="sp-dialog-body space-y-4">
+        <div id="sp-ask-context-bar" class="sp-ask-context-pill text-xs text-[var(--sp-text-secondary)]"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="sp-ask-topic" class="block text-xs font-bold text-[var(--sp-text)] mb-1.5">Topic</label>
+            <select id="sp-ask-topic" class="sp-input !py-2 !text-xs font-semibold">
+              <option value="Score / Grade Clarification">Score / Grade Clarification</option>
+              <option value="Missing Activity or Score">Missing Activity or Score</option>
+              <option value="Attendance / Class Standing">Attendance / Class Standing</option>
+              <option value="General Course Question">General Course Question</option>
+              <option value="Portal / Missing Grades Access">Portal / Missing Grades Access</option>
+            </select>
+          </div>
+
+          <div id="sp-ask-activity-wrap">
+            <label for="sp-ask-activity" class="block text-xs font-bold text-[var(--sp-text)] mb-1.5">Related Activity <span class="font-normal text-[var(--sp-muted)]">(optional)</span></label>
+            <select id="sp-ask-activity" class="sp-input !py-2 !text-xs font-semibold">
+              <option value="">General / Entire Course</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="sp-ask-message" class="block text-xs font-bold text-[var(--sp-text)] mb-1.5">Your Message</label>
+          <textarea id="sp-ask-message" rows="4" autofocus placeholder="Write your question or concern clearly (e.g., asking for a score review or clarification)..." class="sp-input !text-[13px] leading-relaxed resize-y min-h-[104px]"></textarea>
+        </div>
+
+        <div class="rounded-xl px-3 py-2.5 bg-[var(--sp-surface-muted)] border border-[var(--sp-border)] space-y-1">
+          <div class="text-[10px] font-extrabold uppercase tracking-[0.07em] text-[var(--sp-muted)]">Auto-filled Email Subject</div>
+          <div id="sp-ask-subject-preview" class="text-xs font-mono font-semibold text-[var(--sp-text)] break-words"></div>
+        </div>
+
+        <div id="sp-ask-feedback" class="hidden text-xs font-semibold px-3 py-2 rounded-xl border" role="status" aria-live="polite"></div>
+      </div>
+
+      <footer class="sp-dialog-footer">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full">
+          <button type="button" id="sp-ask-gmail-btn" class="sp-btn-primary inline-flex items-center justify-center gap-2 flex-1 !py-2.5 !text-xs">
+            <svg class="w-4 h-4 shrink-0" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            <span>Open in Gmail</span>
+          </button>
+          <button type="button" id="sp-ask-mailto-btn" class="sp-btn-secondary inline-flex items-center justify-center gap-1.5 !py-2.5 !text-xs">
+            <svg class="w-3.5 h-3.5 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+            <span>Default Mail App</span>
+          </button>
+          <button type="button" id="sp-ask-copy-btn" class="sp-btn-ghost inline-flex items-center justify-center gap-1.5 !py-2.5">
+            <svg class="w-3.5 h-3.5 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            <span>Copy</span>
+          </button>
+        </div>
+        <p class="text-[11px] text-[var(--sp-muted)] text-center sm:text-left">
+          Your email opens pre-addressed with your course, section, and student ID attached—send directly from your institutional email.
+        </p>
+      </footer>
+    </div>
+  </dialog>
+
   <footer class="relative z-10 py-6 text-center text-[11px] text-[var(--sp-muted)] border-t border-[var(--sp-border-subtle)] no-print">
     <div class="max-w-5xl mx-auto px-4">
       Student Performance Dashboard &bull; Scores and percentiles reflect the latest verified release from your instructor.
     </div>
   </footer>
 
-  <script src="src/student/supabase-config.js?v=2.81"></script>
-  <script src="src/student/student-app.js?v=2.81"></script>
+  <script src="src/student/supabase-config.js?v=2.82"></script>
+  <script src="src/student/student-app.js?v=2.82"></script>
 </body>
 </html>
