@@ -23,9 +23,7 @@
     passwordMsgTone: 'info',
     selectedRecordId: null,
     cohortScope: 'section',  // 'section' | 'subject'
-    activeViewTab: 'breakdown', // 'breakdown' | 'whatif'
-    otpEmail: '',
-    whatIfScores: {}         // subId -> simulated numeric score
+    otpEmail: ''
   };
 
   function escapeHtml(str) {
@@ -71,69 +69,55 @@
     return 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700';
   }
 
-  function evaluateScaleGrade(total, scale) {
-    const num = parseFloat(total) || 0;
-    const sorted = [...(scale || [])].sort((a, b) => b.min - a.min);
-    for (const item of sorted) {
-      if (num >= item.min) {
-        return {
-          grade: item.grade,
-          status: item.status || (item.grade === 'INC' ? 'Incomplete' : (item.grade === '5.00' ? 'Failed' : 'Passed'))
-        };
-      }
+  // Theme management (follows system by default; two-state toggle syncs <meta name="color-scheme">)
+  function getSystemPrefersDark() {
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+
+  function applyTheme(storedScheme) {
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    const isExplicit = storedScheme === 'dark' || storedScheme === 'light';
+    const isDark = isExplicit ? storedScheme === 'dark' : getSystemPrefersDark();
+
+    if (meta) {
+      meta.content = isExplicit ? storedScheme : 'light dark';
     }
-    return { grade: '5.00', status: 'Failed' };
-  }
+    document.documentElement.classList.toggle('dark', isDark);
 
-  function computeSimulatedGrade(config, scale, baseScores, overrides) {
-    let weightedTotal = 0;
-    const catTotals = {};
-    (config.categories || []).forEach(cat => {
-      const catWeight = parseFloat(cat.weight) || 0;
-      let catPct = 0;
-      if (cat.subActivities && cat.subActivities.length > 0) {
-        let subWeightedSum = 0;
-        cat.subActivities.forEach(sub => {
-          const maxScore = (sub.maxScore && sub.maxScore > 0) ? sub.maxScore : 100;
-          const subWeight = parseFloat(sub.weight) || 0;
-          const raw = overrides[sub.id] !== undefined ? Number(overrides[sub.id]) : (Number(baseScores[sub.id]) || 0);
-          const ratio = maxScore > 0 ? Math.max(0, raw) / maxScore : 0;
-          subWeightedSum += ratio * (subWeight / 100);
-        });
-        catPct = subWeightedSum * 100;
-      }
-      catTotals[cat.id] = Math.round(catPct * 100) / 100;
-      weightedTotal += catPct * (catWeight / 100);
-    });
-    const total = Math.round(weightedTotal * 100) / 100;
-    const mapped = evaluateScaleGrade(total, scale);
-    return { total, catTotals, grade: mapped.grade, status: mapped.status };
-  }
-
-  // Theme management
-  function applyTheme(dark) {
-    document.documentElement.classList.toggle('dark', dark);
     const sun = document.getElementById('sp-theme-icon-sun');
     const moon = document.getElementById('sp-theme-icon-moon');
     if (sun && moon) {
-      sun.classList.toggle('hidden', !dark);
-      moon.classList.toggle('hidden', dark);
+      sun.classList.toggle('hidden', !isDark);
+      moon.classList.toggle('hidden', isDark);
     }
-    try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch (_) {}
   }
 
   function initTheme() {
     let saved = null;
     try { saved = localStorage.getItem(THEME_KEY); } catch (_) {}
-    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    applyTheme(saved ? saved === 'dark' : prefersDark);
+    applyTheme(saved === 'dark' || saved === 'light' ? saved : null);
 
     const btn = document.getElementById('sp-theme-toggle');
     if (btn) {
       btn.addEventListener('click', () => {
-        applyTheme(!document.documentElement.classList.contains('dark'));
+        const currentlyDark = document.documentElement.classList.contains('dark');
+        const target = currentlyDark ? 'light' : 'dark';
+        const sysScheme = getSystemPrefersDark() ? 'dark' : 'light';
+        if (target === sysScheme) {
+          try { localStorage.removeItem(THEME_KEY); } catch (_) {}
+          applyTheme(null);
+        } else {
+          try { localStorage.setItem(THEME_KEY, target); } catch (_) {}
+          applyTheme(target);
+        }
       });
     }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === THEME_KEY) {
+        applyTheme(e.newValue === 'dark' || e.newValue === 'light' ? e.newValue : null);
+      }
+    });
   }
 
   function showAuthAlert(message, tone = 'info') {
@@ -254,16 +238,6 @@
       state.allRecords = (data || []).filter(r => r && r.published_sections);
       syncVisibleRecords();
 
-      if (state.allRecords.length > 0) {
-        const firstSec = state.allRecords[0].published_sections;
-        const schoolNameEl = document.getElementById('sp-school-name');
-        const semEl = document.getElementById('sp-semester-label');
-        const logoEl = document.getElementById('sp-school-logo');
-        if (schoolNameEl && firstSec.school_name) schoolNameEl.textContent = firstSec.school_name;
-        if (semEl && firstSec.semester_key) semEl.textContent = firstSec.semester_key;
-        if (logoEl && firstSec.school_logo) logoEl.src = firstSec.school_logo;
-      }
-
       renderDashboard();
       showView('dashboard');
     } catch (err) {
@@ -283,14 +257,14 @@
 
   function renderRankBadge(rankObj, privacy) {
     if (!rankObj || !privacy.showPercentile) {
-      return '<span class="text-[11px] text-slate-400">—</span>';
+      return '<span class="text-xs text-[var(--sp-muted)]">—</span>';
     }
     const tone = getPercentileTone(rankObj.percentile);
-    const rankStr = privacy.showExactRank ? ` • #${rankObj.rank}/${rankObj.total}` : '';
+    const rankStr = privacy.showExactRank ? ` &bull; #${rankObj.rank}/${rankObj.total}` : '';
     return `
-      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${tone}" title="Scored higher than or equal to ${rankObj.percentile}% of the cohort">
+      <span class="sp-rank-pill ${tone}" title="Scored higher than or equal to ${rankObj.percentile}% of the cohort">
         <span>${formatOrdinal(rankObj.percentile)} %ile</span>
-        <span class="opacity-75 font-semibold">(Top ${rankObj.topPct}%${rankStr})</span>
+        <span class="opacity-75 font-semibold">Top ${rankObj.topPct}%${rankStr}</span>
       </span>
     `;
   }
@@ -308,32 +282,40 @@
     const youLeft = toPct(studentScore);
 
     return `
-      <div class="sp-card p-4 sm:p-5 space-y-3">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
+      <article class="sp-card p-5 sm:p-6 space-y-4 sp-animate-in sp-stagger-2">
+        <div class="flex items-start sm:items-center justify-between gap-3 flex-wrap">
           <div>
-            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Where You Stand in the Cohort</div>
-            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Anonymized class spread (Min → 25th → Median → 75th → Max)</div>
+            <h2 class="text-xs font-extrabold uppercase tracking-[0.08em] text-[var(--sp-muted)]">Cohort Distribution</h2>
+            <p class="text-xs text-[var(--sp-muted)] mt-0.5">Where your weighted score sits across the anonymized class spread</p>
           </div>
-          <div class="flex items-center gap-3 text-[11px] font-mono">
-            <span class="text-slate-500 dark:text-slate-400">Median: <strong class="text-slate-800 dark:text-slate-100">${stats.median.toFixed(1)}%</strong></span>
-            <span class="text-slate-500 dark:text-slate-400">Avg: <strong class="text-slate-800 dark:text-slate-100">${stats.mean.toFixed(1)}%</strong></span>
+          <div class="flex items-center gap-2 text-[11px] font-mono sp-tabular flex-wrap">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--sp-surface-muted)] text-[var(--sp-text-secondary)]">
+              <span class="w-1.5 h-1.5 rounded-full bg-[var(--sp-accent)]"></span>
+              You <strong class="text-[var(--sp-text)]">${Number(studentScore).toFixed(1)}%</strong>
+            </span>
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--sp-surface-muted)] text-[var(--sp-muted)]">
+              Med <strong class="text-[var(--sp-text)]">${stats.median.toFixed(1)}%</strong>
+            </span>
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--sp-surface-muted)] text-[var(--sp-muted)]">
+              Avg <strong class="text-[var(--sp-text)]">${stats.mean.toFixed(1)}%</strong>
+            </span>
           </div>
         </div>
-        <div class="pt-3 pb-2 px-1">
+        <div class="pt-3 pb-1 px-1">
           <div class="sp-dist-track">
             <div class="sp-dist-iqr" style="left:${p25Left.toFixed(1)}%; width:${Math.max(2, p75Left - p25Left).toFixed(1)}%;" title="Middle 50% of class (${stats.p25.toFixed(1)}% – ${stats.p75.toFixed(1)}%)"></div>
             <div class="sp-dist-median" style="left:${medLeft.toFixed(1)}%;" title="Class Median: ${stats.median.toFixed(1)}%"></div>
             <div class="sp-dist-you" style="left:${youLeft.toFixed(1)}%;" title="Your Score: ${Number(studentScore).toFixed(2)}%"></div>
           </div>
-          <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 mt-2">
-            <span>Min ${min.toFixed(1)}%</span>
-            <span>Q1 ${stats.p25.toFixed(1)}%</span>
-            <span>Med ${stats.median.toFixed(1)}%</span>
-            <span>Q3 ${stats.p75.toFixed(1)}%</span>
-            <span>Max ${max.toFixed(1)}%</span>
+          <div class="grid grid-cols-5 text-[10px] font-mono sp-tabular text-[var(--sp-muted)] mt-2.5">
+            <span class="text-left">Min ${min.toFixed(1)}%</span>
+            <span class="text-center">Q1 ${stats.p25.toFixed(1)}%</span>
+            <span class="text-center font-semibold text-[var(--sp-text-secondary)]">Med ${stats.median.toFixed(1)}%</span>
+            <span class="text-center">Q3 ${stats.p75.toFixed(1)}%</span>
+            <span class="text-right">Max ${max.toFixed(1)}%</span>
           </div>
         </div>
-      </div>
+      </article>
     `;
   }
 
@@ -361,25 +343,25 @@
       : 'text-emerald-700 dark:text-emerald-300';
 
     return `
-      <div class="sp-card p-3.5 sm:p-4 bg-indigo-50/80 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800 space-y-3 no-print">
+      <div class="sp-card p-4 space-y-3 no-print" style="background: var(--sp-accent-soft); border-color: var(--sp-accent-border);">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-2">
-            <span class="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-indigo-600 text-white">Instructor Preview</span>
-            <span class="text-xs font-bold text-indigo-950 dark:text-indigo-100">Viewing as student (${students.length} published)</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider text-white" style="background: var(--sp-accent);">Instructor Preview</span>
+            <span class="text-xs font-bold text-[var(--sp-text)]">Viewing as student (${students.length} published)</span>
           </div>
-          <button type="button" id="sp-toggle-pass-btn" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-slate-700 transition cursor-pointer">
+          <button type="button" id="sp-toggle-pass-btn" class="sp-btn-ghost text-[11px]">
             ${state.showPasswordForm ? 'Hide Password Setup' : 'Set Local Publish Password'}
           </button>
         </div>
 
         ${state.showPasswordForm ? `
-          <form id="sp-set-password-form" class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 space-y-2">
-            <div class="text-[11px] text-slate-600 dark:text-slate-300">
-              Set a password for <strong>${escapeHtml(state.user?.email || '')}</strong> so you can sign in and publish directly from your local <code class="font-mono">file:///index.html</code> without Google redirects.
+          <form id="sp-set-password-form" class="p-3.5 rounded-xl bg-[var(--sp-surface)] border border-[var(--sp-border)] space-y-2.5">
+            <div class="text-[11px] text-[var(--sp-muted)]">
+              Set a password for <strong class="text-[var(--sp-text)]">${escapeHtml(state.user?.email || '')}</strong> so you can sign in and publish directly from your local <code class="font-mono">file:///index.html</code> without Google redirects.
             </div>
             <div class="flex flex-col sm:flex-row gap-2">
-              <input id="sp-new-faculty-password" type="password" minlength="6" required placeholder="New password (min 6 characters)" class="flex-1 px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-              <button type="submit" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer shrink-0">Save Password</button>
+              <input id="sp-new-faculty-password" type="password" minlength="6" required placeholder="New password (min 6 characters)" class="sp-input !py-2 !text-xs flex-1">
+              <button type="submit" class="sp-btn-primary !py-2 !px-4 !text-xs shrink-0">Save Password</button>
             </div>
             ${state.passwordMsg ? `<div class="text-[11px] font-bold ${passMsgClass}">${escapeHtml(state.passwordMsg)}</div>` : ''}
           </form>
@@ -387,25 +369,25 @@
 
         ${students.length > 0 ? `
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-            <select id="sp-preview-section-select" class="px-3 py-1.5 text-xs font-bold rounded-lg border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100">
+            <select id="sp-preview-section-select" class="px-3 py-2 text-xs font-bold rounded-xl border border-[var(--sp-border-strong)] bg-[var(--sp-surface)] text-[var(--sp-text)]">
               <option value="all" ${state.previewSectionKey === 'all' ? 'selected' : ''}>All Published Sections (${sectionKeys.length})</option>
               ${sectionKeys.map(k => `<option value="${escapeHtml(k)}" ${state.previewSectionKey === k ? 'selected' : ''}>${escapeHtml(k)}</option>`).join('')}
             </select>
-            <select id="sp-preview-student-select" class="flex-1 px-3 py-1.5 text-xs font-bold rounded-lg border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100">
+            <select id="sp-preview-student-select" class="flex-1 px-3 py-2 text-xs font-bold rounded-xl border border-[var(--sp-border-strong)] bg-[var(--sp-surface)] text-[var(--sp-text)]">
               ${students.map(s => `
                 <option value="${escapeHtml(s.student_email)}" ${state.previewStudentEmail === s.student_email ? 'selected' : ''}>
                   ${escapeHtml(s.last_name)}, ${escapeHtml(s.first_name)} (${escapeHtml(s.student_id_number)}) — ${escapeHtml(s.official_grade)} (${Number(s.weighted_total).toFixed(1)}%)
                 </option>
               `).join('')}
             </select>
-            <div class="flex items-center gap-1 shrink-0">
-              <button type="button" id="sp-preview-prev" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-700 text-slate-700 dark:text-slate-200 hover:bg-indigo-50 cursor-pointer">◀ Prev</button>
-              <button type="button" id="sp-preview-next" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-700 text-slate-700 dark:text-slate-200 hover:bg-indigo-50 cursor-pointer">Next ▶</button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" id="sp-preview-prev" class="sp-btn-ghost flex-1 sm:flex-none">◀ Prev</button>
+              <button type="button" id="sp-preview-next" class="sp-btn-ghost flex-1 sm:flex-none">Next ▶</button>
             </div>
           </div>
         ` : `
-          <div class="text-xs text-indigo-800 dark:text-indigo-200">
-            No sections have been published yet. Click <strong>Set Local Publish Password</strong> above, then publish your sections from <code class="font-mono">index.html</code> → <strong>Class Record &amp; Roster → More Actions → Publish to Student Portal</strong>.
+          <div class="text-xs text-[var(--sp-text-secondary)]">
+            No sections have been published yet. Click <strong>Set Local Publish Password</strong> above, then publish your sections from <code class="font-mono">index.html</code> &rarr; <strong>Class Record &amp; Roster &rarr; More Actions &rarr; Publish to Student Portal</strong>.
           </div>
         `}
       </div>
@@ -462,19 +444,19 @@
 
     // Multi-subject selector cards
     const subjectSwitcherHtml = state.records.length > 1 ? `
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 no-print">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 no-print sp-animate-in">
         ${state.records.map(rec => {
           const s = rec.published_sections;
           const isAct = rec.id === activeRec.id;
           return `
-            <button type="button" data-select-record="${escapeHtml(rec.id)}" data-active="${isAct}" class="sp-subject-pill sp-card p-3.5 text-left flex items-center justify-between gap-3 cursor-pointer">
+            <button type="button" data-select-record="${escapeHtml(rec.id)}" data-active="${isAct}" class="sp-subject-pill sp-card p-4 text-left flex items-center justify-between gap-3 cursor-pointer">
               <div class="min-w-0">
-                <div class="text-xs font-black text-slate-900 dark:text-slate-100 truncate">${escapeHtml(s.course_code)} <span class="font-semibold text-slate-400">• ${escapeHtml(s.section_name)}</span></div>
-                <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">${escapeHtml(s.course_title)}</div>
+                <div class="text-xs font-extrabold text-[var(--sp-text)] truncate">${escapeHtml(s.course_code)} <span class="font-semibold text-[var(--sp-muted)]">&bull; ${escapeHtml(s.section_name)}</span></div>
+                <div class="text-[11px] text-[var(--sp-muted)] truncate mt-0.5">${escapeHtml(s.course_title)}</div>
               </div>
               <div class="text-right shrink-0">
-                <div class="text-sm font-black font-mono text-slate-900 dark:text-slate-100">${escapeHtml(rec.official_grade)}</div>
-                <div class="text-[10px] font-mono text-slate-500">${Number(rec.weighted_total).toFixed(1)}%</div>
+                <div class="text-sm font-extrabold font-mono sp-tabular text-[var(--sp-text)]">${escapeHtml(rec.official_grade)}</div>
+                <div class="text-[10px] font-mono sp-tabular text-[var(--sp-muted)]">${Number(rec.weighted_total).toFixed(1)}%</div>
               </div>
             </button>
           `;
@@ -482,24 +464,27 @@
       </div>
     ` : '';
 
-    // Category breakdown & itemized activities
+    // Category breakdown & itemized activities (Container-Query Responsive Tables)
     const config = sec.grading_config || { categories: [] };
     const rankings = activeRec.activity_rankings || { categories: {}, activities: {} };
     const catStatsMap = (scope === 'subject' && sec.subject_stats ? sec.subject_stats.categories : (sec.section_stats ? sec.section_stats.categories : {})) || {};
     const actStatsMap = (scope === 'subject' && sec.subject_stats ? sec.subject_stats.activities : (sec.section_stats ? sec.section_stats.activities : {})) || {};
+    const standingLabel = scope === 'subject' ? 'Standing (All Sections)' : 'Standing (Section)';
 
-    const categoriesHtml = (config.categories || []).map(cat => {
+    const categoriesHtml = (config.categories || []).map((cat, idx) => {
       const catRec = rankings.categories ? rankings.categories[cat.id] : null;
       const catPct = catRec ? Number(catRec.pct) : (Number(activeRec.category_totals?.[cat.id]) || 0);
       const catRank = catRec ? catRec[scope] : null;
       const catAvg = catStatsMap[cat.id] ? Number(catStatsMap[cat.id].mean) : null;
       const catBarWidth = Math.max(0, Math.min(100, catPct));
+      const catHeadingId = `sp-cat-heading-${escapeHtml(cat.id || idx)}`;
 
       const rowsHtml = (cat.subActivities || []).map(sub => {
         const actRec = rankings.activities ? rankings.activities[sub.id] : null;
         const maxScore = actRec ? actRec.maxScore : (sub.maxScore || 100);
         const rawScore = actRec ? actRec.score : (Number(activeRec.scores?.[sub.id]) || 0);
         const pct = actRec ? actRec.pct : (maxScore > 0 ? Math.round((rawScore / maxScore) * 1000) / 10 : 0);
+        const pctClamped = Math.max(0, Math.min(100, pct));
         const actRank = actRec ? actRec[scope] : null;
         const st = actStatsMap[sub.id];
         const avgDisplay = st
@@ -507,17 +492,20 @@
           : '—';
 
         return `
-          <tr class="border-t border-slate-100 dark:border-slate-800/80 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
-            <td class="py-2.5 px-3 text-xs font-bold text-slate-800 dark:text-slate-100">
-              ${escapeHtml(sub.name)}
-              <span class="text-[10px] font-normal text-slate-400 ml-1">(${sub.weight}% of ${escapeHtml(cat.name)})</span>
+          <tr>
+            <th scope="row" class="text-[13px] text-[var(--sp-text)]">
+              <span class="font-bold">${escapeHtml(sub.name)}</span>
+              <span class="text-[11px] font-medium text-[var(--sp-muted)] ml-1.5">${sub.weight}% of ${escapeHtml(cat.name)}</span>
+            </th>
+            <td data-col="score" class="text-xs font-mono sp-tabular text-right whitespace-nowrap">
+              <div class="inline-flex items-center justify-end gap-2">
+                <span class="sp-mini-bar" aria-hidden="true"><span class="sp-mini-bar-fill" style="width:${pctClamped.toFixed(0)}%"></span></span>
+                <span class="font-bold text-[var(--sp-text)]">${rawScore} <span class="text-[var(--sp-muted)] font-normal">/ ${maxScore}</span></span>
+                <span class="text-[11px] font-bold px-1.5 py-0.5 rounded-md" style="background: var(--sp-accent-soft); color: var(--sp-accent);">${pct.toFixed(1)}%</span>
+              </div>
             </td>
-            <td class="py-2.5 px-3 text-xs font-mono font-bold text-slate-900 dark:text-slate-100 text-right whitespace-nowrap">
-              ${rawScore} <span class="text-slate-400 font-normal">/ ${maxScore}</span>
-              <span class="ml-1.5 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">(${pct.toFixed(1)}%)</span>
-            </td>
-            ${privacy.showClassAvg ? `<td class="py-2.5 px-3 text-xs font-mono text-slate-500 dark:text-slate-400 text-right whitespace-nowrap hidden sm:table-cell">${avgDisplay}</td>` : ''}
-            <td class="py-2.5 px-3 text-right whitespace-nowrap">
+            ${privacy.showClassAvg ? `<td data-col="avg" class="text-xs font-mono sp-tabular text-[var(--sp-muted)] text-right whitespace-nowrap">${avgDisplay}</td>` : ''}
+            <td data-col="standing" class="text-right whitespace-nowrap">
               ${renderRankBadge(actRank, privacy)}
             </td>
           </tr>
@@ -525,33 +513,35 @@
       }).join('');
 
       return `
-        <div class="sp-card overflow-hidden">
-          <div class="px-4 py-3 bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3 flex-wrap">
-            <div class="min-w-0">
+        <article class="sp-card sp-cat-card sp-animate-in" style="animation-delay:${Math.min(260, 80 + idx * 55)}ms;">
+          <header class="sp-cat-header flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0 space-y-2 flex-1">
               <div class="flex items-center gap-2 flex-wrap">
-                <h3 class="text-sm font-black text-slate-900 dark:text-slate-100">${escapeHtml(cat.name)}</h3>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">${cat.weight}% weight</span>
+                <h3 id="${catHeadingId}" class="text-base font-extrabold tracking-tight text-[var(--sp-text)]">${escapeHtml(cat.name)}</h3>
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full font-mono sp-tabular" style="background: var(--sp-accent-soft); color: var(--sp-accent); border: 1px solid var(--sp-accent-border);">${cat.weight}% weight</span>
               </div>
-              <div class="mt-1.5 flex items-center gap-2.5">
-                <div class="w-28 sm:w-36 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-                  <div class="h-full rounded-full bg-indigo-600 dark:bg-indigo-400" style="width:${catBarWidth.toFixed(1)}%"></div>
+              <div class="flex items-center gap-3 flex-wrap">
+                <div class="sp-progress-track w-32 sm:w-44 shrink-0">
+                  <div class="sp-progress-fill" style="width:${catBarWidth.toFixed(1)}%"></div>
                 </div>
-                <span class="text-xs font-mono font-extrabold text-slate-800 dark:text-slate-100">${catPct.toFixed(1)}%</span>
-                ${privacy.showClassAvg && catAvg !== null ? `<span class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">Avg ${catAvg.toFixed(1)}%</span>` : ''}
+                <div class="flex items-center gap-2.5 text-xs font-mono sp-tabular">
+                  <span class="font-extrabold text-[var(--sp-text)]">${catPct.toFixed(1)}%</span>
+                  ${privacy.showClassAvg && catAvg !== null ? `<span class="text-[11px] text-[var(--sp-muted)]">Avg ${catAvg.toFixed(1)}%</span>` : ''}
+                </div>
               </div>
             </div>
-            <div class="shrink-0">
+            <div class="shrink-0 self-start sm:self-center">
               ${renderRankBadge(catRank, privacy)}
             </div>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
+          </header>
+          <div tabindex="0" role="region" aria-labelledby="${catHeadingId}" class="sp-table-wrapper">
+            <table class="sp-score-table" style="--label-standing: '${escapeHtml(standingLabel)}';">
               <thead>
-                <tr class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 border-b border-slate-100 dark:border-slate-800">
-                  <th class="py-2 px-3">Activity / Exam</th>
-                  <th class="py-2 px-3 text-right">Your Score</th>
-                  ${privacy.showClassAvg ? '<th class="py-2 px-3 text-right hidden sm:table-cell">Class Avg</th>' : ''}
-                  <th class="py-2 px-3 text-right">Standing (${scope === 'subject' ? 'All Sections' : 'Section'})</th>
+                <tr>
+                  <th scope="col">Activity / Exam</th>
+                  <th scope="col" class="text-right">Your Score</th>
+                  ${privacy.showClassAvg ? '<th scope="col" class="text-right">Class Avg</th>' : ''}
+                  <th scope="col" class="text-right">${escapeHtml(standingLabel)}</th>
                 </tr>
               </thead>
               <tbody>
@@ -559,88 +549,42 @@
               </tbody>
             </table>
           </div>
-        </div>
+        </article>
       `;
     }).join('');
 
-    // What-If Simulator View
-    const simResult = computeSimulatedGrade(config, sec.grading_scale || [], activeRec.scores || {}, state.whatIfScores);
-    const simTone = getGradeTone(simResult.grade, simResult.status);
-    const whatIfHtml = `
-      <div class="space-y-4">
-        <div class="sp-card p-4 sm:p-5 flex items-center justify-between gap-4 flex-wrap bg-indigo-50/50 dark:bg-indigo-950/30 border-indigo-200 dark:border-indigo-800/80">
-          <div>
-            <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Projected Grade (What-If Simulator)</div>
-            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Adjust any slider below to see how upcoming scores affect your final grade. Changes are local to your browser.</div>
-          </div>
-          <div class="flex items-center gap-3">
-            <div class="text-right">
-              <div id="sp-sim-total" class="text-lg font-black font-mono text-slate-900 dark:text-slate-100">${simResult.total.toFixed(2)}%</div>
-              <div class="text-[10px] text-slate-500">Projected Weighted</div>
-            </div>
-            <div id="sp-sim-grade" class="px-3 py-1.5 rounded-xl text-base font-black font-mono border ${simTone}">
-              ${escapeHtml(simResult.grade)}
-            </div>
-            <button type="button" id="sp-reset-whatif" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 cursor-pointer">
-              Reset
-            </button>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          ${(config.categories || []).map(cat => `
-            <div class="sp-card p-4 space-y-3">
-              <div class="flex items-center justify-between">
-                <div class="text-xs font-black text-slate-800 dark:text-slate-100">${escapeHtml(cat.name)} <span class="text-slate-400 font-semibold">(${cat.weight}%)</span></div>
-                <div id="sp-sim-cat-${escapeHtml(cat.id)}" class="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400">${(simResult.catTotals[cat.id] || 0).toFixed(1)}%</div>
-              </div>
-              <div class="space-y-2.5">
-                ${(cat.subActivities || []).map(sub => {
-                  const maxScore = (sub.maxScore && sub.maxScore > 0) ? sub.maxScore : 100;
-                  const val = state.whatIfScores[sub.id] !== undefined ? Number(state.whatIfScores[sub.id]) : (Number(activeRec.scores?.[sub.id]) || 0);
-                  return `
-                    <div class="space-y-1">
-                      <div class="flex items-center justify-between text-xs">
-                        <span class="font-medium text-slate-700 dark:text-slate-300">${escapeHtml(sub.name)}</span>
-                        <span id="sp-sim-val-${escapeHtml(sub.id)}" class="font-mono font-bold text-slate-900 dark:text-slate-100">${val} / ${maxScore}</span>
-                      </div>
-                      <input type="range" min="0" max="${maxScore}" step="1" value="${val}" data-sim-sub="${escapeHtml(sub.id)}" data-sim-max="${maxScore}" class="sp-slider w-full cursor-pointer">
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      </div>
-    `;
+    const deltaIcon = avgDelta >= 0
+      ? '<svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>'
+      : '<svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>';
 
     root.innerHTML = `
       ${instructorBarHtml}
 
-      <!-- Student Identity Banner -->
-      <div class="flex items-start sm:items-center justify-between gap-3 flex-wrap">
-        <div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-slate-100">
+      <!-- Editorial Student Identity Hero -->
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 sp-animate-in">
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--sp-text)] leading-none">
               ${escapeHtml(activeRec.first_name)} ${escapeHtml(activeRec.last_name)}
             </h1>
-            <span class="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+            <span class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold sp-tabular bg-[var(--sp-surface)] border border-[var(--sp-border)] text-[var(--sp-text-secondary)]">
               ${escapeHtml(activeRec.student_id_number)}
             </span>
           </div>
-          <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            ${escapeHtml(sec.course_code)} — ${escapeHtml(sec.course_title)} • Section <strong>${escapeHtml(sec.section_name)}</strong>
-          </div>
+          <p class="text-xs sm:text-[13px] text-[var(--sp-muted)] font-medium">
+            <span class="font-bold text-[var(--sp-text-secondary)]">${escapeHtml(sec.course_code)}</span> &mdash; ${escapeHtml(sec.course_title)}
+            <span class="mx-1.5 opacity-40">&bull;</span>
+            Section <strong class="text-[var(--sp-text)]">${escapeHtml(sec.section_name)}</strong>
+          </p>
         </div>
 
         <div class="flex items-center gap-2 flex-wrap no-print">
           ${hasSubjectScope ? `
-            <div class="inline-flex rounded-xl p-1 bg-slate-200/70 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
-              <button type="button" data-scope="section" class="px-3 py-1 rounded-lg transition cursor-pointer ${scope === 'section' ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs' : 'text-slate-600 dark:text-slate-400'}">
+            <div class="sp-segmented" role="group" aria-label="Cohort Scope">
+              <button type="button" data-scope="section" data-active="${scope === 'section'}" class="sp-segmented-btn">
                 My Section
               </button>
-              <button type="button" data-scope="subject" class="px-3 py-1 rounded-lg transition cursor-pointer ${scope === 'subject' ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs' : 'text-slate-600 dark:text-slate-400'}">
+              <button type="button" data-scope="subject" data-active="${scope === 'subject'}" class="sp-segmented-btn">
                 All ${escapeHtml(sec.course_code)} (${sec.subject_stats.sectionCount} Sec)
               </button>
             </div>
@@ -650,65 +594,64 @@
 
       ${subjectSwitcherHtml}
 
-      <!-- Executive KPI Cards -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="sp-card p-4">
-          <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Weighted Score</div>
-          <div class="text-2xl font-black font-mono text-slate-900 dark:text-slate-100 mt-1">${weightedNum.toFixed(2)}%</div>
-          ${privacy.showClassAvg && overallStats ? `<div class="text-[11px] font-bold mt-1 ${deltaClass}">${deltaStr}</div>` : '<div class="text-[11px] text-slate-400 mt-1">Current standing</div>'}
-        </div>
+      <!-- Executive Bento KPI Grid -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 sp-animate-in sp-stagger-1">
+        <article class="sp-card sp-kpi-card">
+          <div class="sp-kpi-label">Weighted Score</div>
+          <div class="font-display text-3xl font-bold sp-tabular text-[var(--sp-text)] tracking-tight">${weightedNum.toFixed(2)}<span class="text-lg font-sans font-semibold text-[var(--sp-muted)]">%</span></div>
+          ${privacy.showClassAvg && overallStats
+            ? `<div class="inline-flex items-center gap-1 text-[11px] font-bold ${deltaClass}">${deltaIcon}<span>${deltaStr}</span></div>`
+            : '<div class="text-[11px] text-[var(--sp-muted)]">Current standing</div>'}
+        </article>
 
-        <div class="sp-card p-4">
-          <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Official Grade</div>
-          <div class="mt-1 flex items-center gap-2 flex-wrap">
-            <span class="text-2xl font-black font-mono text-slate-900 dark:text-slate-100">${escapeHtml(activeRec.official_grade)}</span>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${gradeTone}">${escapeHtml(activeRec.grade_status)}</span>
+        <article class="sp-card sp-kpi-card sp-kpi-hero">
+          <div class="sp-kpi-label">Official Grade</div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <span class="font-display text-3xl font-bold sp-tabular text-[var(--sp-text)] tracking-tight">${escapeHtml(activeRec.official_grade)}</span>
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${gradeTone}">${escapeHtml(activeRec.grade_status)}</span>
           </div>
-          <div class="text-[11px] text-slate-400 mt-1">${activeRec.status_override ? `Status: ${escapeHtml(activeRec.status_override)}` : 'Based on course scale'}</div>
-        </div>
+          <div class="text-[11px] text-[var(--sp-muted)]">${activeRec.status_override ? `Status: ${escapeHtml(activeRec.status_override)}` : 'Based on course scale'}</div>
+        </article>
 
-        <div class="sp-card p-4">
-          <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">${scope === 'subject' ? 'Subject Percentile' : 'Section Percentile'}</div>
+        <article class="sp-card sp-kpi-card">
+          <div class="sp-kpi-label">${scope === 'subject' ? 'Subject Percentile' : 'Section Percentile'}</div>
           ${overallRank && privacy.showPercentile ? `
-            <div class="text-2xl font-black font-mono text-indigo-600 dark:text-indigo-400 mt-1">${formatOrdinal(overallRank.percentile)}</div>
-            <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-1">
-              Top ${overallRank.topPct}%${privacy.showExactRank ? ` • Rank #${overallRank.rank} of ${overallRank.total}` : ''}
+            <div class="font-display text-3xl font-bold sp-tabular tracking-tight" style="color: var(--sp-accent);">${formatOrdinal(overallRank.percentile)}</div>
+            <div class="text-[11px] font-semibold text-[var(--sp-text-secondary)] sp-tabular">
+              Top ${overallRank.topPct}%${privacy.showExactRank ? ` &bull; Rank #${overallRank.rank}/${overallRank.total}` : ''}
             </div>
           ` : `
-            <div class="text-lg font-black text-slate-400 mt-1">—</div>
-            <div class="text-[11px] text-slate-400 mt-1">Hidden or cohort too small</div>
+            <div class="font-display text-2xl font-bold text-[var(--sp-muted)]">—</div>
+            <div class="text-[11px] text-[var(--sp-muted)]">Hidden or small cohort</div>
           `}
-        </div>
+        </article>
 
-        <div class="sp-card p-4">
-          <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Last Published</div>
-          <div class="text-sm font-extrabold text-slate-800 dark:text-slate-100 mt-1.5 leading-snug">${escapeHtml(publishedDate)}</div>
-          <div class="text-[11px] text-slate-400 mt-1">Verified instructor release</div>
-        </div>
+        <article class="sp-card sp-kpi-card">
+          <div class="sp-kpi-label">Last Published</div>
+          <div class="text-sm font-extrabold text-[var(--sp-text)] leading-snug">${escapeHtml(publishedDate)}</div>
+          <div class="inline-flex items-center gap-1.5 text-[11px] text-[var(--sp-muted)]">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            <span>Verified instructor release</span>
+          </div>
+        </article>
       </div>
 
       ${privacy.showClassAvg ? renderDistributionBar(weightedNum, overallStats) : ''}
 
-      <!-- Sub-View Switcher: Breakdown vs What-If -->
-      <div class="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-2 no-print">
-        <div class="flex items-center gap-1.5">
-          <button type="button" data-view-tab="breakdown" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${state.activeViewTab === 'breakdown' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800'}">
-            Scores &amp; Percentiles
-          </button>
-          <button type="button" data-view-tab="whatif" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${state.activeViewTab === 'whatif' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800'}">
-            What-If Grade Estimator
-          </button>
-        </div>
-        <button type="button" id="sp-print-btn" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer">
-          Print Summary
+      <!-- Breakdown Section Header -->
+      <div class="flex items-center justify-between gap-3 flex-wrap pt-1 no-print sp-animate-in sp-stagger-3">
+        <h2 class="text-xs font-extrabold uppercase tracking-[0.08em] text-[var(--sp-muted)]">Scores &amp; Percentiles</h2>
+        <button type="button" id="sp-print-btn" class="sp-btn-ghost inline-flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          <span>Print Summary</span>
         </button>
       </div>
 
-      ${state.activeViewTab === 'whatif' ? whatIfHtml : `<div class="space-y-4">${categoriesHtml}</div>`}
+      <div class="space-y-4">${categoriesHtml}</div>
     `;
 
     bindInstructorPreviewEvents();
-    bindDashboardEvents(activeRec);
+    bindDashboardEvents();
   }
 
   function bindInstructorPreviewEvents() {
@@ -749,7 +692,6 @@
       secSelect.addEventListener('change', () => {
         state.previewSectionKey = secSelect.value;
         state.previewStudentEmail = '';
-        state.whatIfScores = {};
         syncVisibleRecords();
         renderDashboard();
       });
@@ -759,7 +701,6 @@
     if (stuSelect) {
       stuSelect.addEventListener('change', () => {
         state.previewStudentEmail = stuSelect.value;
-        state.whatIfScores = {};
         syncVisibleRecords();
         renderDashboard();
       });
@@ -770,7 +711,6 @@
       const idx = stuSelect.selectedIndex;
       const next = (idx + delta + stuSelect.options.length) % stuSelect.options.length;
       state.previewStudentEmail = stuSelect.options[next].value;
-      state.whatIfScores = {};
       syncVisibleRecords();
       renderDashboard();
     };
@@ -781,14 +721,13 @@
     if (nextBtn) nextBtn.addEventListener('click', () => stepStudent(1));
   }
 
-  function bindDashboardEvents(activeRec) {
+  function bindDashboardEvents() {
     const root = document.getElementById('sp-dashboard-view');
     if (!root) return;
 
     root.querySelectorAll('[data-select-record]').forEach(btn => {
       btn.addEventListener('click', () => {
         state.selectedRecordId = btn.getAttribute('data-select-record');
-        state.whatIfScores = {};
         renderDashboard();
       });
     });
@@ -800,52 +739,8 @@
       });
     });
 
-    root.querySelectorAll('[data-view-tab]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.activeViewTab = btn.getAttribute('data-view-tab');
-        renderDashboard();
-      });
-    });
-
     const printBtn = document.getElementById('sp-print-btn');
     if (printBtn) printBtn.addEventListener('click', () => window.print());
-
-    const resetBtn = document.getElementById('sp-reset-whatif');
-    if (resetBtn) {
-      resetBtn.addEventListener('click', () => {
-        state.whatIfScores = {};
-        renderDashboard();
-      });
-    }
-
-    const sec = activeRec.published_sections;
-    const config = sec.grading_config || { categories: [] };
-    const scale = sec.grading_scale || [];
-
-    root.querySelectorAll('[data-sim-sub]').forEach(slider => {
-      slider.addEventListener('input', () => {
-        const subId = slider.getAttribute('data-sim-sub');
-        const maxScore = Number(slider.getAttribute('data-sim-max')) || 100;
-        const val = Number(slider.value) || 0;
-        state.whatIfScores[subId] = val;
-
-        const valEl = document.getElementById(`sp-sim-val-${subId}`);
-        if (valEl) valEl.textContent = `${val} / ${maxScore}`;
-
-        const sim = computeSimulatedGrade(config, scale, activeRec.scores || {}, state.whatIfScores);
-        const totalEl = document.getElementById('sp-sim-total');
-        const gradeEl = document.getElementById('sp-sim-grade');
-        if (totalEl) totalEl.textContent = `${sim.total.toFixed(2)}%`;
-        if (gradeEl) {
-          gradeEl.textContent = sim.grade;
-          gradeEl.className = `px-3 py-1.5 rounded-xl text-base font-black font-mono border ${getGradeTone(sim.grade, sim.status)}`;
-        }
-        Object.entries(sim.catTotals).forEach(([catId, pct]) => {
-          const cEl = document.getElementById(`sp-sim-cat-${catId}`);
-          if (cEl) cEl.textContent = `${pct.toFixed(1)}%`;
-        });
-      });
-    });
   }
 
   async function initAuthHandlers() {
@@ -925,7 +820,6 @@
         state.user = null;
         state.records = [];
         state.selectedRecordId = null;
-        state.whatIfScores = {};
         showView('auth');
       });
     }
