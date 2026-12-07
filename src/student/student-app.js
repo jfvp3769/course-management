@@ -837,18 +837,28 @@
       const summary = details.querySelector(':scope > summary.sp-cat-header');
       const content = details.querySelector(':scope > .sp-table-wrapper');
       if (!summary || !content || typeof content.animate !== 'function') return;
+      const table = content.querySelector(':scope > .sp-score-table');
 
       let activeAnim = null;
+      let tableAnim = null;
       let isClosing = false;
+      const EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
+      const DURATION = 320;
 
       summary.addEventListener('click', (e) => {
         if (prefersReduced()) return;
         e.preventDefault();
 
         const currentHeight = content.getBoundingClientRect().height;
+        const currentOpacity = table ? getComputedStyle(table).opacity : '1';
+        const currentTransform = table ? getComputedStyle(table).transform : 'none';
         if (activeAnim) {
           activeAnim.cancel();
           activeAnim = null;
+        }
+        if (tableAnim) {
+          tableAnim.cancel();
+          tableAnim = null;
         }
 
         if (details.open && !isClosing) {
@@ -861,11 +871,21 @@
           activeAnim = content.animate([
             { height: `${currentHeight}px`, paddingTop: padTop, paddingBottom: padBottom },
             { height: '0px', paddingTop: '0px', paddingBottom: '0px' }
-          ], { duration: 280, easing: 'ease-in-out' });
+          ], { duration: DURATION, easing: EASING });
+          if (table) {
+            tableAnim = table.animate([
+              { opacity: currentOpacity, transform: currentTransform === 'none' ? 'translateY(0)' : currentTransform },
+              { opacity: 0, transform: 'translateY(-8px)' }
+            ], { duration: 220, easing: EASING, fill: 'forwards' });
+          }
           activeAnim.onfinish = () => {
             details.open = false;
             details.classList.remove('is-closing');
             content.style.overflow = '';
+            if (tableAnim) {
+              tableAnim.cancel();
+              tableAnim = null;
+            }
             isClosing = false;
             activeAnim = null;
           };
@@ -875,9 +895,10 @@
             isClosing = false;
           };
         } else {
+          const wasOpen = details.open;
           isClosing = false;
           details.classList.remove('is-closing');
-          const startHeight = details.open ? currentHeight : 0;
+          const startHeight = wasOpen ? currentHeight : 0;
           details.open = true;
           const cs = getComputedStyle(content);
           const padTop = cs.paddingTop;
@@ -891,10 +912,20 @@
               paddingBottom: startHeight > 0 ? padBottom : '0px'
             },
             { height: `${targetHeight}px`, paddingTop: padTop, paddingBottom: padBottom }
-          ], { duration: 280, easing: 'ease-in-out' });
+          ], { duration: DURATION, easing: EASING });
+          if (table) {
+            tableAnim = table.animate([
+              {
+                opacity: wasOpen ? currentOpacity : 0,
+                transform: wasOpen && currentTransform !== 'none' ? currentTransform : 'translateY(-8px)'
+              },
+              { opacity: 1, transform: 'translateY(0)' }
+            ], { duration: DURATION, easing: EASING });
+          }
           activeAnim.onfinish = () => {
             content.style.overflow = '';
             activeAnim = null;
+            tableAnim = null;
           };
           activeAnim.oncancel = () => {
             content.style.overflow = '';
