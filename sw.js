@@ -17,7 +17,7 @@
  * Bump CACHE_NAME on every release; `activate` purges older caches.
  * ========================================================================== */
 
-const CACHE_NAME = 'faculty-course-manager-v2.84';
+const CACHE_NAME = 'faculty-course-manager-v2.85';
 
 const SHELL = [
   './',
@@ -35,7 +35,8 @@ const SHELL = [
   './css/10-components.css',
   './tailwind.cdn.js',
   './pdf.min.js',
-  './pdf.worker.min.js'
+  './pdf.worker.min.js',
+  './supabase.min.js'
 ];
 
 // Must stay in sync with the <script> order in index.html.
@@ -130,17 +131,29 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
 
-  // Navigations: network-first so a deployed update is picked up immediately,
-  // with the cached shell as the offline fallback.
+  // Never intercept or cache cross-origin requests (e.g. Supabase API, Google Fonts)
+  let reqUrl;
+  try {
+    reqUrl = new URL(request.url);
+  } catch (_) {
+    return;
+  }
+  if (reqUrl.origin !== self.location.origin) return;
+
+  // Navigations: network-first; only cache index.html under './index.html' so
+  // student.html never overwrites the faculty shell.
   if (request.mode === 'navigate') {
+    const isFacultyShell = reqUrl.pathname === '/' || reqUrl.pathname.endsWith('/') || reqUrl.pathname.endsWith('/index.html');
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((c) => c.put('./index.html', copy));
+          if (isFacultyShell && response && response.ok && response.type === 'basic') {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((c) => c.put('./index.html', copy));
+          }
           return response;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => (isFacultyShell ? caches.match('./index.html') : caches.match(request)))
     );
     return;
   }

@@ -124,6 +124,59 @@ function jsAttr(str) {
   return escapeHtml(escapeJsString(str));
 }
 
+/**
+ * Allow only http:// or https:// URLs (blocks javascript:, data:, vbscript:, etc.).
+ * Returns empty string if invalid or disallowed.
+ */
+function sanitizeHttpUrl(rawUrl) {
+  const str = String(rawUrl || '').trim();
+  if (!str) return '';
+  try {
+    const parsed = new URL(str);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.href;
+    }
+  } catch (_) {}
+  return '';
+}
+
+/**
+ * Allow only safe raster image data URIs or the bundled logo.svg.
+ */
+function sanitizeImageDataUrl(rawUrl) {
+  const str = String(rawUrl || '').trim();
+  if (!str) return '';
+  if (str === 'logo.svg' || str === './logo.svg') return str;
+  if (/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=_-]+$/i.test(str)) {
+    return str;
+  }
+  return '';
+}
+
+/**
+ * Escape a CSV cell and neutralize spreadsheet formula injection (=, +, -, @, tab, CR).
+ */
+function csvCell(val) {
+  let str = String(val === null || val === undefined ? '' : val);
+  const isPlainNumber = /^-?\d+(?:\.\d+)?%?$/.test(str.trim());
+  if (!isPlainNumber && /^[=+\-@\t\r]/.test(str)) {
+    str = "'" + str;
+  }
+  return `"${str.replace(/"/g, '""')}"`;
+}
+
+/**
+ * JSON.parse wrapper that strips prototype-pollution keys (__proto__, constructor, prototype).
+ */
+function safeJsonParse(rawText) {
+  return JSON.parse(rawText, (key, value) => {
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+      return undefined;
+    }
+    return value;
+  });
+}
+
 function deepClone(obj) {
   if (typeof structuredClone === 'function') {
     try { return structuredClone(obj); } catch (_) {}

@@ -601,7 +601,7 @@ function _renderRadarDispatchCard(radarData) {
             ` : ''}
             <div class="flex items-center justify-between text-[10px] text-slate-600 dark:text-slate-400 pt-0.5">
               <span class="text-blue-700 dark:text-blue-400 font-semibold group-hover:underline">View in Matrix ➔</span>
-              ${classroomLink ? `<a href="${classroomLink}" target="_blank" data-action="noop" data-stop-propagation="true" class="font-bold text-emerald-700 dark:text-emerald-400 hover:underline">Classroom ↗</a>` : ''}
+              ${classroomLink ? `<a href="${escapeHtml(classroomLink)}" target="_blank" rel="noopener noreferrer" data-action="noop" data-stop-propagation="true" class="font-bold text-emerald-700 dark:text-emerald-400 hover:underline">Classroom ↗</a>` : ''}
             </div>
           </div>
         `;

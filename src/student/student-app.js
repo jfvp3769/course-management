@@ -14,16 +14,13 @@
   const state = {
     user: null,
     isInstructor: false,
-    allRecords: [],          // All returned student_records (for students: only own; for instructor: all published)
-    records: [],             // Records currently displayed (for instructor: filtered to selected preview student)
+    allRecords: [],          // All returned student_records (for students: only own; for instructor: own published)
+    records: [],             // Records currently displayed (filtered by semester / preview student)
+    selectedSemester: 'all',
     previewSectionKey: 'all',
     previewStudentEmail: '',
-    showPasswordForm: false,
-    passwordMsg: '',
-    passwordMsgTone: 'info',
     selectedRecordId: null,
-    cohortScope: 'section',  // 'section' | 'subject'
-    otpEmail: ''
+    cohortScope: 'section'   // 'section' | 'subject'
   };
 
   function escapeHtml(str) {
@@ -151,12 +148,19 @@
     document.getElementById('sp-auth-view')?.classList.toggle('hidden', viewName !== 'auth');
     document.getElementById('sp-dashboard-view')?.classList.toggle('hidden', viewName !== 'dashboard');
     document.getElementById('sp-signout-btn')?.classList.toggle('hidden', viewName !== 'dashboard');
-    document.getElementById('sp-ask-prof-btn')?.classList.toggle('hidden', viewName !== 'dashboard');
+    const canAskProf = viewName === 'dashboard' && Boolean(getInstructorEmail(getActiveRecord()));
+    document.getElementById('sp-ask-prof-btn')?.classList.toggle('hidden', !canAskProf);
   }
 
   function syncVisibleRecords() {
     if (!state.isInstructor) {
-      state.records = state.allRecords;
+      const semesters = [...new Set(state.allRecords.map(r => r.published_sections?.semester_key).filter(Boolean))];
+      if (state.selectedSemester !== 'all' && !semesters.includes(state.selectedSemester)) {
+        state.selectedSemester = 'all';
+      }
+      state.records = state.selectedSemester === 'all'
+        ? state.allRecords
+        : state.allRecords.filter(r => r.published_sections && r.published_sections.semester_key === state.selectedSemester);
     } else {
       const pool = state.previewSectionKey === 'all'
         ? state.allRecords
@@ -185,16 +189,16 @@
     try {
       const sb = await getPortalSupabaseClient();
 
-      // Check if signed-in user is an allowlisted instructor (strictly own-row RLS on faculty_accounts)
+      // Check if signed-in user is an active allowlisted instructor (strictly own-row RLS on faculty_accounts)
       state.isInstructor = false;
       if (state.user && state.user.email) {
         try {
           const { data: facRow } = await sb
             .from('faculty_accounts')
-            .select('email')
+            .select('email, is_active')
             .eq('email', state.user.email.toLowerCase())
             .maybeSingle();
-          state.isInstructor = Boolean(facRow);
+          state.isInstructor = Boolean(facRow && facRow.is_active !== false);
         } catch (_) {
           state.isInstructor = false;
         }
@@ -228,6 +232,8 @@
             semester_key,
             school_name,
             school_logo,
+            instructor_name,
+            instructor_email,
             course_code,
             course_title,
             section_name,
@@ -269,12 +275,21 @@
     if (!rankObj || !privacy.showPercentile) {
       return '<span class="text-xs text-[var(--sp-muted)]">—</span>';
     }
-    const tone = getPercentileTone(rankObj.percentile);
-    const rankStr = privacy.showExactRank ? ` &bull; #${rankObj.rank}/${rankObj.total}` : '';
+    const pctNum = Number(rankObj.percentile);
+    const topPctNum = Number(rankObj.topPct);
+    const rankNum = Number(rankObj.rank);
+    const totalNum = Number(rankObj.total);
+    if (!Number.isFinite(pctNum)) {
+      return '<span class="text-xs text-[var(--sp-muted)]">—</span>';
+    }
+    const tone = getPercentileTone(pctNum);
+    const hasExact = privacy.showExactRank && Number.isFinite(rankNum) && Number.isFinite(totalNum) && totalNum > 0;
+    const rankStr = hasExact ? ` &bull; #${Math.round(rankNum)}/${Math.round(totalNum)}` : '';
+    const topLabel = Number.isFinite(topPctNum) ? `Top ${Math.round(topPctNum)}%` : '';
     return `
-      <span class="sp-rank-pill ${tone}" title="Scored higher than or equal to ${rankObj.percentile}% of the cohort">
-        <span>${formatOrdinal(rankObj.percentile)} %ile</span>
-        <span class="opacity-75 font-semibold">Top ${rankObj.topPct}%${rankStr}</span>
+      <span class="sp-rank-pill ${tone}" title="Scored higher than or equal to ${pctNum.toFixed(1)}% of the cohort">
+        <span>${formatOrdinal(pctNum)} %ile</span>
+        <span class="opacity-75 font-semibold">${topLabel}${rankStr}</span>
       </span>
     `;
   }
@@ -359,34 +374,15 @@
       `${a.last_name}, ${a.first_name}`.localeCompare(`${b.last_name}, ${b.first_name}`)
     );
 
-    const passMsgClass = state.passwordMsgTone === 'error'
-      ? 'text-rose-700 dark:text-rose-300'
-      : 'text-emerald-700 dark:text-emerald-300';
-
     return `
       <div class="sp-card p-4 space-y-3 no-print" style="background: var(--sp-accent-soft); border-color: var(--sp-accent-border);">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-2">
             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider text-white" style="background: var(--sp-accent);">Instructor Preview</span>
-            <span class="text-xs font-bold text-[var(--sp-text)]">Viewing as student (${students.length} published)</span>
+            <span class="text-xs font-bold text-[var(--sp-text)]">Viewing your published students (${students.length})</span>
           </div>
-          <button type="button" id="sp-toggle-pass-btn" class="sp-btn-ghost text-[11px]">
-            ${state.showPasswordForm ? 'Hide Password Setup' : 'Set Local Publish Password'}
-          </button>
+          <span class="text-[11px] font-mono text-[var(--sp-muted)]">${escapeHtml(state.user?.email || '')}</span>
         </div>
-
-        ${state.showPasswordForm ? `
-          <form id="sp-set-password-form" class="p-3.5 rounded-xl bg-[var(--sp-surface)] border border-[var(--sp-border)] space-y-2.5">
-            <div class="text-[11px] text-[var(--sp-muted)]">
-              Set a password for <strong class="text-[var(--sp-text)]">${escapeHtml(state.user?.email || '')}</strong> so you can sign in and publish directly from your local <code class="font-mono">file:///index.html</code> without Google redirects.
-            </div>
-            <div class="flex flex-col sm:flex-row gap-2">
-              <input id="sp-new-faculty-password" type="password" minlength="6" required placeholder="New password (min 6 characters)" class="sp-input !py-2 !text-xs flex-1">
-              <button type="submit" class="sp-btn-primary !py-2 !px-4 !text-xs shrink-0">Save Password</button>
-            </div>
-            ${state.passwordMsg ? `<div class="text-[11px] font-bold ${passMsgClass}">${escapeHtml(state.passwordMsg)}</div>` : ''}
-          </form>
-        ` : ''}
 
         ${students.length > 0 ? `
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
@@ -408,7 +404,7 @@
           </div>
         ` : `
           <div class="text-xs text-[var(--sp-text-secondary)]">
-            No sections have been published yet. Click <strong>Set Local Publish Password</strong> above, then publish your sections from <code class="font-mono">index.html</code> &rarr; <strong>Class Record &amp; Roster &rarr; More Actions &rarr; Publish to Student Portal</strong>.
+            No sections have been published yet. Publish your sections from the hosted Faculty Portal &rarr; <strong>Class Record &amp; Roster &rarr; More Actions &rarr; Publish to Student Portal</strong>.
           </div>
         `}
       </div>
@@ -433,39 +429,36 @@
           <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
             ${state.isInstructor
               ? 'Publish at least one section from your Faculty Portal and every student will appear in the Instructor Preview dropdown above.'
-              : `You are signed in as <span class="font-mono font-bold text-slate-700 dark:text-slate-200">${escapeHtml(userEmail)}</span>, but no published subject records match this email yet. Please check with your instructor that grades have been published and that your roster email matches this address.`}
+              : `You are signed in as <span class="font-mono font-bold text-slate-700 dark:text-slate-200">${escapeHtml(userEmail)}</span>, but no published subject records match this email yet. Please check with your subject instructor that grades have been published and that your roster email matches this address.`}
           </p>
-          ${!state.isInstructor ? `
-            <div class="pt-2">
-              <button type="button" data-open-ask-prof class="sp-btn-ask-prof inline-flex items-center gap-1.5">
-                <svg class="w-3.5 h-3.5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                <span>Message Your Professor</span>
-              </button>
-            </div>
-          ` : ''}
         </div>
       `;
       bindInstructorPreviewEvents();
-      root.querySelectorAll('[data-open-ask-prof]').forEach(btn => {
-        btn.addEventListener('click', () => openAskProfDialog());
-      });
       return;
     }
 
     const activeRec = state.records.find(r => r.id === state.selectedRecordId) || state.records[0];
     const sec = activeRec.published_sections;
     const privacy = Object.assign({ showPercentile: true, showExactRank: true, showClassAvg: true, minCohortSize: 5 }, sec.privacy_settings || {});
-    const hasSubjectScope = Boolean(sec.subject_stats && sec.subject_stats.sectionCount > 1);
+    const hasSubjectScope = Boolean(sec.subject_stats && Number(sec.subject_stats.sectionCount) > 1);
     const scope = (state.cohortScope === 'subject' && hasSubjectScope) ? 'subject' : 'section';
 
     const overallStats = scope === 'subject' && sec.subject_stats ? sec.subject_stats.overall : (sec.section_stats ? sec.section_stats.overall : null);
+    const buildOverallRank = (pctVal, rankVal, totalVal) => {
+      if (pctVal === null || pctVal === undefined) return null;
+      const pctNum = Number(pctVal);
+      if (!Number.isFinite(pctNum)) return null;
+      const rNum = (rankVal !== null && rankVal !== undefined) ? Number(rankVal) : null;
+      const tNum = (totalVal !== null && totalVal !== undefined) ? Number(totalVal) : null;
+      const hasExact = Number.isFinite(rNum) && Number.isFinite(tNum) && tNum > 0;
+      const topPct = hasExact
+        ? Math.max(1, Math.round((rNum / tNum) * 100))
+        : Math.max(1, Math.min(100, Math.round(100 - pctNum)));
+      return { rank: hasExact ? Math.round(rNum) : null, total: hasExact ? Math.round(tNum) : null, percentile: pctNum, topPct };
+    };
     const overallRank = scope === 'subject'
-      ? (activeRec.subject_percentile !== null && activeRec.subject_percentile !== undefined
-        ? { rank: activeRec.subject_rank, total: activeRec.subject_total, percentile: Number(activeRec.subject_percentile), topPct: Math.max(1, Math.round((activeRec.subject_rank / Math.max(1, activeRec.subject_total)) * 100)) }
-        : null)
-      : (activeRec.section_percentile !== null && activeRec.section_percentile !== undefined
-        ? { rank: activeRec.section_rank, total: activeRec.section_total, percentile: Number(activeRec.section_percentile), topPct: Math.max(1, Math.round((activeRec.section_rank / Math.max(1, activeRec.section_total)) * 100)) }
-        : null);
+      ? buildOverallRank(activeRec.subject_percentile, activeRec.subject_rank, activeRec.subject_total)
+      : buildOverallRank(activeRec.section_percentile, activeRec.section_rank, activeRec.section_total);
 
     const weightedNum = Number(activeRec.weighted_total) || 0;
     const avgDelta = overallStats ? (weightedNum - overallStats.mean) : 0;
@@ -476,6 +469,24 @@
     const publishedShortDate = publishedAt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
     const publishedYear = publishedAt.getFullYear();
     const publishedTime = publishedAt.toLocaleTimeString(undefined, { timeStyle: 'short' });
+
+    // Semester filter bar (shown when student has published records across >1 semester)
+    const distinctSemesters = !state.isInstructor
+      ? [...new Set(state.allRecords.map(r => r.published_sections?.semester_key).filter(Boolean))]
+      : [];
+    const semesterFilterHtml = distinctSemesters.length > 1 ? `
+      <div class="flex items-center gap-1.5 flex-wrap no-print sp-animate-in" role="group" aria-label="Filter by Semester">
+        <span class="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[var(--sp-muted)] mr-1">Term:</span>
+        <button type="button" data-select-semester="all" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${state.selectedSemester === 'all' ? 'bg-[var(--sp-accent)] text-white border-transparent' : 'bg-[var(--sp-surface)] text-[var(--sp-text-secondary)] border-[var(--sp-border)]'}">
+          All Terms (${state.allRecords.length})
+        </button>
+        ${distinctSemesters.map(sem => `
+          <button type="button" data-select-semester="${escapeHtml(sem)}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${state.selectedSemester === sem ? 'bg-[var(--sp-accent)] text-white border-transparent' : 'bg-[var(--sp-surface)] text-[var(--sp-text-secondary)] border-[var(--sp-border)]'}">
+            ${escapeHtml(sem)}
+          </button>
+        `).join('')}
+      </div>
+    ` : '';
 
     // Multi-subject selector bar
     const subjectSwitcherHtml = state.records.length > 1 ? `
@@ -491,6 +502,7 @@
           ${state.records.map(rec => {
             const s = rec.published_sections;
             const isAct = rec.id === activeRec.id;
+            const instrLabel = String(s.instructor_name || '').trim();
             return `
               <button type="button" data-select-record="${escapeHtml(rec.id)}" data-active="${isAct}" aria-pressed="${isAct}" class="sp-subject-pill text-left flex items-center justify-between gap-3 cursor-pointer">
                 <div class="min-w-0 flex-1">
@@ -499,6 +511,7 @@
                     <span class="text-[11px] font-semibold text-[var(--sp-muted)] truncate">&bull; ${escapeHtml(s.section_name)}</span>
                   </div>
                   <div class="text-[11px] text-[var(--sp-muted)] truncate mt-0.5">${escapeHtml(s.course_title)}</div>
+                  ${instrLabel ? `<div class="text-[10px] font-semibold text-[var(--sp-text-secondary)] truncate mt-0.5">${escapeHtml(instrLabel)}</div>` : ''}
                   <div class="mt-2 flex items-center gap-1.5">
                     ${isAct ? `
                       <span class="sp-subject-status sp-subject-status-active">
@@ -541,9 +554,9 @@
 
       const rowsHtml = (cat.subActivities || []).map(sub => {
         const actRec = rankings.activities ? rankings.activities[sub.id] : null;
-        const maxScore = actRec ? actRec.maxScore : (sub.maxScore || 100);
-        const rawScore = actRec ? actRec.score : (Number(activeRec.scores?.[sub.id]) || 0);
-        const pct = actRec ? actRec.pct : (maxScore > 0 ? Math.round((rawScore / maxScore) * 1000) / 10 : 0);
+        const maxScore = Number(actRec ? actRec.maxScore : (sub.maxScore || 100)) || 100;
+        const rawScore = Number(actRec ? actRec.score : (activeRec.scores?.[sub.id] ?? 0)) || 0;
+        const pct = Number(actRec ? actRec.pct : (maxScore > 0 ? Math.round((rawScore / maxScore) * 1000) / 10 : 0)) || 0;
         const pctClamped = Math.max(0, Math.min(100, pct));
         const actRank = actRec ? actRec[scope] : null;
         const st = actStatsMap[sub.id];
@@ -574,6 +587,7 @@
         `;
       }).join('');
 
+      const catWeightNum = Number(cat.weight) || 0;
       return `
         <details open class="sp-card sp-cat-card sp-animate-in" style="animation-delay:${Math.min(260, 80 + idx * 55)}ms;">
           <summary class="sp-cat-header">
@@ -583,7 +597,7 @@
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25" d="M19 9l-7 7-7-7"/></svg>
                 </span>
                 <span id="${catHeadingId}" class="text-[15px] sm:text-base font-extrabold tracking-tight text-[var(--sp-text)] truncate">${escapeHtml(cat.name)}</span>
-                <span class="sp-cat-weight-pill font-mono sp-tabular">${cat.weight}% weight</span>
+                <span class="sp-cat-weight-pill font-mono sp-tabular">${catWeightNum}% weight</span>
               </div>
               <span class="text-sm sm:text-base font-extrabold font-mono sp-tabular text-[var(--sp-text)] shrink-0">${catPct.toFixed(1)}%</span>
             </div>
@@ -640,6 +654,7 @@
             <span class="font-bold text-[var(--sp-text-secondary)]">${escapeHtml(sec.course_code)}</span> &mdash; ${escapeHtml(sec.course_title)}
             <span class="mx-1.5 opacity-40">&bull;</span>
             Section <strong class="text-[var(--sp-text)]">${escapeHtml(sec.section_name)}</strong>
+            ${sec.instructor_name ? `<span class="mx-1.5 opacity-40">&bull;</span><span>${escapeHtml(sec.instructor_name)}</span>` : ''}
           </p>
         </div>
 
@@ -650,7 +665,7 @@
                 My Section
               </button>
               <button type="button" data-scope="subject" data-active="${scope === 'subject'}" aria-pressed="${scope === 'subject'}" class="sp-segmented-btn">
-                All ${escapeHtml(sec.course_code)} (${sec.subject_stats.sectionCount} Sec)
+                All ${escapeHtml(sec.course_code)} (${Number(sec.subject_stats.sectionCount) || 0} Sec)
               </button>
             </div>
           ` : `
@@ -663,6 +678,7 @@
         </div>
       </div>
 
+      ${semesterFilterHtml}
       ${subjectSwitcherHtml}
 
       <!-- Executive Bento KPI Grid -->
@@ -689,7 +705,7 @@
           ${overallRank && privacy.showPercentile ? `
             <div class="sp-kpi-value" style="color: var(--sp-accent);">${formatOrdinal(overallRank.percentile)}</div>
             <div class="sp-kpi-sub font-semibold text-[var(--sp-text-secondary)] sp-tabular">
-              Top ${overallRank.topPct}%${privacy.showExactRank ? ` &bull; Rank #${overallRank.rank}/${overallRank.total}` : ''}
+              Top ${overallRank.topPct}%${privacy.showExactRank && overallRank.rank !== null && overallRank.total !== null ? ` &bull; Rank #${overallRank.rank}/${overallRank.total}` : ''}
             </div>
           ` : `
             <div class="sp-kpi-value text-[var(--sp-muted)]">—</div>
@@ -726,36 +742,6 @@
 
   function bindInstructorPreviewEvents() {
     if (!state.isInstructor) return;
-
-    const toggleBtn = document.getElementById('sp-toggle-pass-btn');
-    if (toggleBtn) {
-      toggleBtn.addEventListener('click', () => {
-        state.showPasswordForm = !state.showPasswordForm;
-        state.passwordMsg = '';
-        renderDashboard();
-      });
-    }
-
-    const passForm = document.getElementById('sp-set-password-form');
-    if (passForm) {
-      passForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const pwd = document.getElementById('sp-new-faculty-password')?.value || '';
-        if (pwd.length < 6) return;
-        try {
-          const sb = await getPortalSupabaseClient();
-          const { error } = await sb.auth.updateUser({ password: pwd });
-          if (error) throw error;
-          state.passwordMsg = 'Password saved! You can now sign in with Email + Password in your local index.html Publish modal.';
-          state.passwordMsgTone = 'success';
-          renderDashboard();
-        } catch (err) {
-          state.passwordMsg = err.message || 'Could not update password.';
-          state.passwordMsgTone = 'error';
-          renderDashboard();
-        }
-      });
-    }
 
     const secSelect = document.getElementById('sp-preview-section-select');
     if (secSelect) {
@@ -795,10 +781,20 @@
     const root = document.getElementById('sp-dashboard-view');
     if (!root) return;
 
+    root.querySelectorAll('[data-select-semester]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.selectedSemester = btn.getAttribute('data-select-semester') || 'all';
+        syncVisibleRecords();
+        renderDashboard();
+      });
+    });
+
     root.querySelectorAll('[data-select-record]').forEach(btn => {
       btn.addEventListener('click', () => {
         state.selectedRecordId = btn.getAttribute('data-select-record');
         renderDashboard();
+        const canAskProf = Boolean(getInstructorEmail(getActiveRecord()));
+        document.getElementById('sp-ask-prof-btn')?.classList.toggle('hidden', !canAskProf);
       });
     });
 
@@ -961,14 +957,17 @@
   }
 
   function getInstructorEmail(activeRec) {
-    const publishedEmail = activeRec && activeRec.published_sections && activeRec.published_sections.privacy_settings
+    const directEmail = activeRec && activeRec.published_sections
+      ? String(activeRec.published_sections.instructor_email || '').trim().toLowerCase()
+      : '';
+    if (directEmail && directEmail.includes('@')) return directEmail;
+
+    const legacyEmail = activeRec && activeRec.published_sections && activeRec.published_sections.privacy_settings
       ? String(activeRec.published_sections.privacy_settings.instructorEmail || '').trim().toLowerCase()
       : '';
-    if (publishedEmail && publishedEmail.includes('@')) return publishedEmail;
-    if (typeof DEFAULT_INSTRUCTOR_EMAIL !== 'undefined' && DEFAULT_INSTRUCTOR_EMAIL) {
-      return DEFAULT_INSTRUCTOR_EMAIL;
-    }
-    return 'johnfrancis.pedroso@msugensan.edu.ph';
+    if (legacyEmail && legacyEmail.includes('@')) return legacyEmail;
+
+    return '';
   }
 
   function buildAskProfDraft() {
@@ -1229,8 +1228,6 @@
       ? ALLOWED_STUDENT_EMAIL_DOMAIN
       : 'msugensan.edu.ph';
 
-    const emailForm = document.getElementById('sp-otp-email-form');
-    const verifyForm = document.getElementById('sp-otp-verify-form');
     const googleBtn = document.getElementById('sp-google-btn');
     const signOutBtn = document.getElementById('sp-signout-btn');
 
@@ -1256,7 +1253,7 @@
           await sb.auth.signOut();
           showView('auth');
           showAuthAlert(
-            `Access restricted: "${email || 'this account'}" is not an @${allowedDomain} email. Please sign in with your @${allowedDomain} institutional account.`,
+            `Access restricted: "${email || 'this account'}" is not an @${allowedDomain} email. Please sign in with your @${allowedDomain} institutional Google account.`,
             'error'
           );
         } finally {
@@ -1269,69 +1266,13 @@
       await loadStudentRecords();
     }
 
-    if (emailForm) {
-      emailForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const email = (document.getElementById('sp-student-email')?.value || '').trim().toLowerCase();
-        if (!email || !email.includes('@')) return;
-        if (!isAllowedPortalEmail(email)) {
-          verifyForm?.classList.add('hidden');
-          showAuthAlert(`Only @${allowedDomain} institutional emails are allowed in the Student Portal.`, 'error');
-          return;
-        }
-        const btn = document.getElementById('sp-send-otp-btn');
-        if (btn) btn.disabled = true;
-        try {
-          const { error } = await sb.auth.signInWithOtp({
-            email,
-            options: {
-              shouldCreateUser: true,
-              emailRedirectTo: window.location.href.split('#')[0]
-            }
-          });
-          if (error) throw error;
-          state.otpEmail = email;
-          verifyForm?.classList.remove('hidden');
-          showAuthAlert(`We sent a 6-digit login code (and magic link) to ${email}. Enter the code below or click the link in your email.`, 'success');
-        } catch (err) {
-          showAuthAlert(err.message || 'Could not send login code.', 'error');
-        } finally {
-          if (btn) btn.disabled = false;
-        }
-      });
-    }
-
-    if (verifyForm) {
-      verifyForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const token = (document.getElementById('sp-student-otp')?.value || '').trim();
-        const email = state.otpEmail || (document.getElementById('sp-student-email')?.value || '').trim().toLowerCase();
-        if (!email || !token) return;
-        if (!isAllowedPortalEmail(email)) {
-          showAuthAlert(`Only @${allowedDomain} institutional emails are allowed in the Student Portal.`, 'error');
-          return;
-        }
-        const btn = document.getElementById('sp-verify-otp-btn');
-        if (btn) btn.disabled = true;
-        try {
-          const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
-          if (error) throw error;
-          showAuthAlert('');
-        } catch (err) {
-          showAuthAlert(err.message || 'Invalid or expired code. Please try again.', 'error');
-        } finally {
-          if (btn) btn.disabled = false;
-        }
-      });
-    }
-
     if (googleBtn) {
       googleBtn.addEventListener('click', async () => {
         try {
           const { error } = await sb.auth.signInWithOAuth({
             provider: 'google',
             options: {
-              redirectTo: window.location.href.split('#')[0],
+              redirectTo: window.location.href.split('#')[0].split('?')[0],
               queryParams: {
                 hd: allowedDomain,
                 prompt: 'select_account'
@@ -1340,7 +1281,7 @@
           });
           if (error) throw error;
         } catch (err) {
-          showAuthAlert(err.message || 'Google Sign-In is not enabled yet. Please use Email Login Code above.', 'error');
+          showAuthAlert(err.message || 'Could not start Google Sign-In. Please try again.', 'error');
         }
       });
     }

@@ -106,7 +106,8 @@ function exportPlannerScheduleCSV() {
             entry.room || '',
             entry.notes || ''
           ];
-          csv += row.map(val => `"${String(val).replace(/"/g, '""')}"`).join(',') + '\n';
+          const fmtCsv = (typeof csvCell === 'function') ? csvCell : (v => `"${String(v).replace(/"/g, '""')}"`);
+          csv += row.map(fmtCsv).join(',') + '\n';
         }
       });
     });
@@ -145,7 +146,7 @@ function importPlannerScheduleFile(event) {
     try {
       const content = e.target.result;
       if (file.name.endsWith('.json')) {
-        const data = JSON.parse(content);
+        const data = (typeof safeJsonParse === 'function') ? safeJsonParse(content) : JSON.parse(content);
         if (data.plannerEntries) {
           Object.assign(plannerEntries, data.plannerEntries);
           if (data.dailyNotes) Object.assign(dailyNotes, data.dailyNotes);
@@ -210,7 +211,7 @@ function importSubjectsJSON(event) {
   const reader = new FileReader();
   reader.onload = (e) => {
     try {
-      const data = JSON.parse(e.target.result);
+      const data = (typeof safeJsonParse === 'function') ? safeJsonParse(e.target.result) : JSON.parse(e.target.result);
       if (data.subjects) {
         courseData.subjects = data.subjects;
         if (data.weeklyTimetable) weeklyTimetable = data.weeklyTimetable;
@@ -240,9 +241,10 @@ function exportRosterCSV() {
   });
 
   let csv = 'Student ID,Last Name,First Name,Email,Section\n';
+  const fmtCsv = (typeof csvCell === 'function') ? csvCell : (v => `"${String(v).replace(/"/g, '""')}"`);
   filtered.forEach(s => {
     const row = [s.id, s.last, s.first, s.email, s.section];
-    csv += row.map(val => `"${String(val).replace(/"/g, '""')}"`).join(',') + '\n';
+    csv += row.map(fmtCsv).join(',') + '\n';
   });
 
   const blob = new Blob([csv], { type: 'text/csv' });

@@ -1,9 +1,10 @@
 /* ===========================================================================
- * STUDENT PORTAL PUBLISHER (OFFLINE-FIRST FACULTY SYNC)
+ * STUDENT PORTAL PUBLISHER (MULTI-INSTRUCTOR, OFFLINE-FIRST FACULTY SYNC)
  * ---------------------------------------------------------------------------
  * Computes section & subject-wide rankings/percentiles and anonymized class
- * benchmarks using the exact Gradebook engine, then publishes sanitized
- * records to Supabase (RLS-protected). Private faculty notes are NEVER sent.
+ * benchmarks using the exact Gradebook engine, enforces privacy settings
+ * BEFORE upload, and publishes atomically via Postgres RPC (RLS-protected).
+ * Private faculty notes are NEVER sent. Uses Google Workspace SSO only.
  * ======================================================================== */
 
 const PORTAL_PRIVACY_STORAGE_KEY = 'FACULTY_PORTAL_PRIVACY_PREFS_V1';
@@ -18,9 +19,13 @@ const DEFAULT_PORTAL_PRIVACY = {
 let _portalPublishState = {
   user: null,
   isAllowlisted: false,
+  isAdmin: false,
+  facultyDisplayName: '',
+  facultyAccountsList: [],
+  showAdminPanel: false,
+  adminStatusMsg: '',
+  adminStatusTone: 'info',
   publishedSectionsMap: {}, // section_key -> { id, published_at }
-  otpSentTo: '',
-  authMode: 'otp', // 'otp' | 'password'
   isPublishing: false,
   selectedSections: new Set(),
   lastPublishResult: null
@@ -133,9 +138,20 @@ function getAllAvailableSectionKeys() {
  * Pure builder for section + student payloads.
  * Computes exact grades, anonymized section & subject-wide benchmarks,
  * and per-activity / per-category / overall rankings for every student.
+ * Strictly strips disabled stats/ranks BEFORE upload so students cannot
+ * bypass privacy toggles via DevTools or direct Supabase API queries.
  */
 function buildPortalPublishPayloads(selectedSectionKeys, privacySettings) {
-  const privacy = Object.assign({}, DEFAULT_PORTAL_PRIVACY, privacySettings || {});
+  const rawPrivacy = Object.assign({}, DEFAULT_PORTAL_PRIVACY, privacySettings || {});
+  const privacy = {
+    showPercentile: Boolean(rawPrivacy.showPercentile),
+    showExactRank: Boolean(rawPrivacy.showExactRank),
+    showClassAvg: Boolean(rawPrivacy.showClassAvg),
+    minCohortSize: Math.max(1, parseInt(rawPrivacy.minCohortSize, 10) || 5)
+  };
+  const instructorEmail = String(rawPrivacy.instructorEmail || (semesterConfig && semesterConfig.facultyEmail) || '').trim().toLowerCase();
+  const instructorName = String(rawPrivacy.instructorName || _portalPublishState.facultyDisplayName || '').trim();
+
   const roster = Array.isArray(studentRoster) ? studentRoster : [];
   const subjects = (courseData && Array.isArray(courseData.subjects)) ? courseData.subjects : [];
   const selectedSet = new Set(selectedSectionKeys || []);
@@ -192,6 +208,16 @@ function buildPortalPublishPayloads(selectedSectionKeys, privacySettings) {
   const recordsBySection = {};
   const warnings = [];
 
+  const allowPercentile = privacy.showPercentile;
+  const allowExactRank = allowPercentile && privacy.showExactRank;
+  const sanitizeRankObj = (r) => {
+    if (!r || !allowPercentile) return null;
+    if (!allowExactRank) {
+      return { percentile: r.percentile, topPct: r.topPct };
+    }
+    return r;
+  };
+
   selectedSet.forEach(secKey => {
     const evals = evaluatedBySection.get(secKey) || [];
     const courseCode = secKey.includes(' - ') ? secKey.split(' - ')[0].trim() : secKey.trim();
@@ -238,6 +264,10 @@ function buildPortalPublishPayloads(selectedSectionKeys, privacySettings) {
       warnings.push(`${secKey}: ${duplicateEmailCount} duplicate student email(s) detected.`);
     }
 
+    const minCohort = privacy.minCohortSize;
+    const canPublishSectionStats = privacy.showClassAvg && activeSectionEvals.length >= minCohort;
+    const canPublishSubjectStats = privacy.showClassAvg && hasMultiSectionSubject && activeSubjectEvals.length >= minCohort;
+
     // Section-level cohort arrays
     const secTotals = activeSectionEvals.map(ev => ev.weightedTotal);
     const subTotals = activeSubjectEvals.map(ev => ev.weightedTotal);
@@ -275,61 +305,77 @@ function buildPortalPublishPayloads(selectedSectionKeys, privacySettings) {
       });
     });
 
-    // Grade distribution buckets (anonymized)
-    const gradeBuckets = { superior: 0, veryGood: 0, passing: 0, incomplete: 0, failed: 0 };
-    activeSectionEvals.forEach(ev => {
-      const g = ev.gradeRes.msu ? ev.gradeRes.msu.grade : '5.00';
-      const n = parseFloat(g);
-      if (g === 'INC') gradeBuckets.incomplete++;
-      else if (g === '5.00' || (!isNaN(n) && n > 3.0)) gradeBuckets.failed++;
-      else if (!isNaN(n) && n <= 1.50) gradeBuckets.superior++;
-      else if (!isNaN(n) && n <= 2.25) gradeBuckets.veryGood++;
-      else gradeBuckets.passing++;
-    });
+    // Only compute and upload aggregate stats when showClassAvg is enabled AND cohort meets minCohortSize
+    let sectionStats = {};
+    let subjectStats = null;
 
-    // Anonymized aggregate stats per category & activity
-    const sectionCategoryStats = {};
-    const sectionActivityStats = {};
-    const subjectCategoryStats = {};
-    const subjectActivityStats = {};
-
-    (config.categories || []).forEach(cat => {
-      sectionCategoryStats[cat.id] = computeCohortStats(secCategoryArrays[cat.id]);
-      if (hasMultiSectionSubject && subCategoryArrays[cat.id] && subCategoryArrays[cat.id].length > 0) {
-        subjectCategoryStats[cat.id] = computeCohortStats(subCategoryArrays[cat.id]);
-      }
-      (cat.subActivities || []).forEach(sub => {
-        const maxScore = (sub.maxScore && sub.maxScore > 0) ? sub.maxScore : 100;
-        const rawStats = computeCohortStats(secActivityArrays[sub.id]);
-        sectionActivityStats[sub.id] = Object.assign({}, rawStats, {
-          maxScore,
-          meanPct: maxScore > 0 ? Math.round((rawStats.mean / maxScore) * 1000) / 10 : 0,
-          medianPct: maxScore > 0 ? Math.round((rawStats.median / maxScore) * 1000) / 10 : 0
-        });
-        if (hasMultiSectionSubject && subActivityPctArrays[sub.id] && subActivityPctArrays[sub.id].length > 0) {
-          subjectActivityStats[sub.id] = computeCohortStats(subActivityPctArrays[sub.id]);
-        }
+    if (canPublishSectionStats) {
+      const gradeBuckets = { superior: 0, veryGood: 0, passing: 0, incomplete: 0, failed: 0 };
+      activeSectionEvals.forEach(ev => {
+        const g = ev.gradeRes.msu ? ev.gradeRes.msu.grade : '5.00';
+        const n = parseFloat(g);
+        if (g === 'INC') gradeBuckets.incomplete++;
+        else if (g === '5.00' || (!isNaN(n) && n > 3.0)) gradeBuckets.failed++;
+        else if (!isNaN(n) && n <= 1.50) gradeBuckets.superior++;
+        else if (!isNaN(n) && n <= 2.25) gradeBuckets.veryGood++;
+        else gradeBuckets.passing++;
       });
-    });
 
-    const sectionStats = {
-      overall: computeCohortStats(secTotals),
-      gradeBuckets,
-      categories: sectionCategoryStats,
-      activities: sectionActivityStats
-    };
+      const sectionCategoryStats = {};
+      const sectionActivityStats = {};
+      (config.categories || []).forEach(cat => {
+        sectionCategoryStats[cat.id] = computeCohortStats(secCategoryArrays[cat.id]);
+        (cat.subActivities || []).forEach(sub => {
+          const maxScore = (sub.maxScore && sub.maxScore > 0) ? sub.maxScore : 100;
+          const rawStats = computeCohortStats(secActivityArrays[sub.id]);
+          sectionActivityStats[sub.id] = Object.assign({}, rawStats, {
+            maxScore,
+            meanPct: maxScore > 0 ? Math.round((rawStats.mean / maxScore) * 1000) / 10 : 0,
+            medianPct: maxScore > 0 ? Math.round((rawStats.median / maxScore) * 1000) / 10 : 0
+          });
+        });
+      });
 
-    const subjectStats = hasMultiSectionSubject ? {
-      sectionCount: siblingSections.length,
-      overall: computeCohortStats(subTotals),
-      categories: subjectCategoryStats,
-      activities: subjectActivityStats
-    } : null;
+      sectionStats = {
+        overall: computeCohortStats(secTotals),
+        gradeBuckets,
+        categories: sectionCategoryStats,
+        activities: sectionActivityStats
+      };
+    }
+
+    if (canPublishSubjectStats) {
+      const subjectCategoryStats = {};
+      const subjectActivityStats = {};
+      (config.categories || []).forEach(cat => {
+        if (subCategoryArrays[cat.id] && subCategoryArrays[cat.id].length >= minCohort) {
+          subjectCategoryStats[cat.id] = computeCohortStats(subCategoryArrays[cat.id]);
+        }
+        (cat.subActivities || []).forEach(sub => {
+          if (subActivityPctArrays[sub.id] && subActivityPctArrays[sub.id].length >= minCohort) {
+            subjectActivityStats[sub.id] = computeCohortStats(subActivityPctArrays[sub.id]);
+          }
+        });
+      });
+
+      subjectStats = {
+        sectionCount: siblingSections.length,
+        overall: computeCohortStats(subTotals),
+        categories: subjectCategoryStats,
+        activities: subjectActivityStats
+      };
+    }
+
+    const safeLogo = (semesterConfig && semesterConfig.schoolLogo && typeof sanitizeImageDataUrl === 'function')
+      ? sanitizeImageDataUrl(semesterConfig.schoolLogo)
+      : ((semesterConfig && semesterConfig.schoolLogo) || '');
 
     sectionsOut.push({
       semester_key: (semesterConfig && semesterConfig.title) || 'Current Semester',
       school_name: (semesterConfig && semesterConfig.schoolName) || 'University Faculty Portal',
-      school_logo: (semesterConfig && semesterConfig.schoolLogo) || '',
+      school_logo: safeLogo,
+      instructor_name: instructorName,
+      instructor_email: isAllowedEmail(instructorEmail) ? instructorEmail : '',
       course_code: courseCode,
       course_title: subMeta.title || courseCode,
       section_name: sectionName,
@@ -342,16 +388,15 @@ function buildPortalPublishPayloads(selectedSectionKeys, privacySettings) {
       subject_stats: subjectStats
     });
 
-    // Build individual student rows (ONLY own scores + own pre-computed rankings)
-    const minCohort = Math.max(1, parseInt(privacy.minCohortSize, 10) || 5);
+    // Build individual student rows (ONLY own scores + privacy-filtered rankings)
     const studentRows = [];
 
     evals.forEach(ev => {
       const email = String(ev.student.email || '').trim().toLowerCase();
-      if (!isAllowedEmail(email)) return; // Only @msugensan.edu.ph institutional emails are allowed in the student portal
+      if (!isAllowedEmail(email)) return;
 
-      const canRankSection = !ev.excluded && activeSectionEvals.length >= minCohort;
-      const canRankSubject = !ev.excluded && hasMultiSectionSubject && activeSubjectEvals.length >= minCohort;
+      const canRankSection = allowPercentile && !ev.excluded && activeSectionEvals.length >= minCohort;
+      const canRankSubject = allowPercentile && !ev.excluded && hasMultiSectionSubject && activeSubjectEvals.length >= minCohort;
 
       const secOverallRank = canRankSection ? computeScoreRanking(ev.weightedTotal, secTotals) : null;
       const subOverallRank = canRankSubject ? computeScoreRanking(ev.weightedTotal, subTotals) : null;
@@ -361,9 +406,9 @@ function buildPortalPublishPayloads(selectedSectionKeys, privacySettings) {
         const catVal = Number(ev.categoryTotals[cat.id]) || 0;
         activityRankings.categories[cat.id] = {
           pct: Math.round(catVal * 100) / 100,
-          section: canRankSection ? computeScoreRanking(catVal, secCategoryArrays[cat.id]) : null,
+          section: canRankSection ? sanitizeRankObj(computeScoreRanking(catVal, secCategoryArrays[cat.id])) : null,
           subject: (canRankSubject && subCategoryArrays[cat.id] && subCategoryArrays[cat.id].length >= minCohort)
-            ? computeScoreRanking(catVal, subCategoryArrays[cat.id])
+            ? sanitizeRankObj(computeScoreRanking(catVal, subCategoryArrays[cat.id]))
             : null
         };
 
@@ -376,9 +421,9 @@ function buildPortalPublishPayloads(selectedSectionKeys, privacySettings) {
             score: rawScore,
             maxScore,
             pct,
-            section: canRankSection ? computeScoreRanking(rawScore, secActivityArrays[sub.id]) : null,
+            section: canRankSection ? sanitizeRankObj(computeScoreRanking(rawScore, secActivityArrays[sub.id])) : null,
             subject: (canRankSubject && subArr && subArr.length >= minCohort)
-              ? computeScoreRanking(pct, subArr)
+              ? sanitizeRankObj(computeScoreRanking(pct, subArr))
               : null
           };
         });
@@ -395,12 +440,12 @@ function buildPortalPublishPayloads(selectedSectionKeys, privacySettings) {
         weighted_total: ev.weightedTotal,
         official_grade: ev.gradeRes.msu ? ev.gradeRes.msu.grade : '5.00',
         grade_status: ev.gradeRes.msu ? (ev.gradeRes.msu.status || 'Active') : 'Active',
-        section_rank: secOverallRank ? secOverallRank.rank : null,
-        section_total: secOverallRank ? secOverallRank.total : null,
-        section_percentile: secOverallRank ? secOverallRank.percentile : null,
-        subject_rank: subOverallRank ? subOverallRank.rank : null,
-        subject_total: subOverallRank ? subOverallRank.total : null,
-        subject_percentile: subOverallRank ? subOverallRank.percentile : null,
+        section_rank: allowExactRank && secOverallRank ? secOverallRank.rank : null,
+        section_total: allowExactRank && secOverallRank ? secOverallRank.total : null,
+        section_percentile: allowPercentile && secOverallRank ? secOverallRank.percentile : null,
+        subject_rank: allowExactRank && subOverallRank ? subOverallRank.rank : null,
+        subject_total: allowExactRank && subOverallRank ? subOverallRank.total : null,
+        subject_percentile: allowPercentile && subOverallRank ? subOverallRank.percentile : null,
         activity_rankings: activityRankings
       });
     });
@@ -416,25 +461,44 @@ function buildPortalPublishPayloads(selectedSectionKeys, privacySettings) {
 }
 
 // ===========================================================================
-// FACULTY PUBLISH MODAL UI & SUPABASE ACTIONS
+// FACULTY PUBLISH MODAL UI, GOOGLE SSO, & ADMIN ALLOWLIST MANAGEMENT
 // ===========================================================================
 
 async function refreshPortalAuthAndStatus() {
   try {
-    const sb = await getPortalSupabaseClient();
+    const sb = await getPortalSupabaseClient({ sessionOnly: true });
     const { data: { session } } = await sb.auth.getSession();
     _portalPublishState.user = session ? session.user : null;
     _portalPublishState.isAllowlisted = false;
+    _portalPublishState.isAdmin = false;
+    _portalPublishState.facultyDisplayName = '';
+    _portalPublishState.facultyAccountsList = [];
     _portalPublishState.publishedSectionsMap = {};
 
     if (_portalPublishState.user && _portalPublishState.user.email) {
+      const userEmail = _portalPublishState.user.email.toLowerCase();
+
+      // Reject non-institutional Google accounts immediately
+      if (typeof isAllowedInstitutionalEmail === 'function' && !isAllowedInstitutionalEmail(userEmail)) {
+        await sb.auth.signOut();
+        _portalPublishState.user = null;
+        showToast('Only @msugensan.edu.ph Google accounts can sign in to publish.', '⚠️');
+        renderStudentPortalPublishModal();
+        return;
+      }
+
       const { data: allowRow } = await sb
         .from('faculty_accounts')
-        .select('email, display_name')
-        .eq('email', _portalPublishState.user.email.toLowerCase())
+        .select('email, display_name, role, is_active')
+        .eq('email', userEmail)
         .maybeSingle();
 
-      _portalPublishState.isAllowlisted = Boolean(allowRow);
+      _portalPublishState.isAllowlisted = Boolean(allowRow && allowRow.is_active !== false);
+      _portalPublishState.isAdmin = Boolean(allowRow && allowRow.role === 'admin' && allowRow.is_active !== false);
+      _portalPublishState.facultyDisplayName =
+        (allowRow && allowRow.display_name) ||
+        (_portalPublishState.user.user_metadata && (_portalPublishState.user.user_metadata.full_name || _portalPublishState.user.user_metadata.name)) ||
+        '';
 
       if (_portalPublishState.isAllowlisted) {
         const semKey = (semesterConfig && semesterConfig.title) || 'Current Semester';
@@ -446,6 +510,14 @@ async function refreshPortalAuthAndStatus() {
         (existing || []).forEach(row => {
           _portalPublishState.publishedSectionsMap[row.section_key] = row;
         });
+
+        if (_portalPublishState.isAdmin) {
+          const { data: allFac } = await sb
+            .from('faculty_accounts')
+            .select('email, display_name, role, is_active, created_at')
+            .order('created_at', { ascending: true });
+          _portalPublishState.facultyAccountsList = allFac || [];
+        }
       }
     }
   } catch (err) {
@@ -463,6 +535,7 @@ function openStudentPortalPublishModal() {
     allKeys.forEach(k => _portalPublishState.selectedSections.add(k));
   }
   _portalPublishState.lastPublishResult = null;
+  _portalPublishState.adminStatusMsg = '';
   modal.classList.remove('hidden');
   renderStudentPortalPublishModal();
   refreshPortalAuthAndStatus();
@@ -516,92 +589,24 @@ function copyStudentPortalLink() {
   }
 }
 
-async function facultyPortalSendOtp() {
-  const emailInput = document.getElementById('portal-faculty-email');
-  const email = (emailInput ? emailInput.value : '').trim().toLowerCase();
-  if (!email || !email.includes('@')) {
-    showToast('Please enter your instructor email address.', '⚠️');
-    return;
-  }
-
-  try {
-    const sb = await getPortalSupabaseClient();
-    const { error } = await sb.auth.signInWithOtp({
-      email,
-      options: {
-        shouldCreateUser: true,
-        emailRedirectTo: window.location.href.split('#')[0]
-      }
-    });
-    if (error) throw error;
-    _portalPublishState.otpSentTo = email;
-    showToast(`Sign-in code sent to ${email}! Check your inbox.`);
-    renderStudentPortalPublishModal();
-  } catch (err) {
-    console.error('[PortalPublish] OTP send failed:', err);
-    showToast(err.message || 'Failed to send sign-in code.', '⚠️');
-  }
-}
-
-async function facultyPortalVerifyOtp() {
-  const tokenInput = document.getElementById('portal-faculty-otp');
-  const token = (tokenInput ? tokenInput.value : '').trim();
-  const email = _portalPublishState.otpSentTo || (document.getElementById('portal-faculty-email')?.value || '').trim().toLowerCase();
-  if (!email || !token) {
-    showToast('Enter the 6-digit code from your email.', '⚠️');
-    return;
-  }
-
-  try {
-    const sb = await getPortalSupabaseClient();
-    const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
-    if (error) throw error;
-    _portalPublishState.otpSentTo = '';
-    showToast('Signed in to Student Portal backend!');
-    await refreshPortalAuthAndStatus();
-  } catch (err) {
-    console.error('[PortalPublish] OTP verify failed:', err);
-    showToast(err.message || 'Invalid or expired code.', '⚠️');
-  }
-}
-
-async function facultyPortalSignInPassword() {
-  const emailInput = document.getElementById('portal-faculty-email');
-  const passInput = document.getElementById('portal-faculty-password');
-  const email = (emailInput ? emailInput.value : '').trim().toLowerCase();
-  const password = passInput ? passInput.value : '';
-  if (!email || !email.includes('@')) {
-    showToast('Please enter your instructor email address.', '⚠️');
-    return;
-  }
-  if (!password || password.length < 6) {
-    showToast('Please enter your password (at least 6 characters).', '⚠️');
-    return;
-  }
-
-  try {
-    const sb = await getPortalSupabaseClient();
-    const { error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) throw error;
-    showToast('Signed in to Student Portal backend!');
-    await refreshPortalAuthAndStatus();
-  } catch (err) {
-    console.error('[PortalPublish] Password sign-in failed:', err);
-    showToast(err.message || 'Invalid email or password.', '⚠️');
-  }
-}
-
 async function facultyPortalSignInGoogle() {
   if (typeof window !== 'undefined' && window.location && window.location.protocol === 'file:') {
-    showToast('Google Sign-In requires http/https. Use Email + Password when running from file://.', '⚠️');
+    showToast('Google Sign-In requires the hosted https:// link (not file://).', '⚠️');
     return;
   }
   try {
-    const sb = await getPortalSupabaseClient();
+    const sb = await getPortalSupabaseClient({ sessionOnly: true });
+    const allowedDomain = (typeof ALLOWED_STUDENT_EMAIL_DOMAIN === 'string')
+      ? ALLOWED_STUDENT_EMAIL_DOMAIN
+      : 'msugensan.edu.ph';
     const { error } = await sb.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: window.location.href.split('#')[0]
+        redirectTo: window.location.href.split('#')[0].split('?')[0],
+        queryParams: {
+          hd: allowedDomain,
+          prompt: 'select_account'
+        }
       }
     });
     if (error) throw error;
@@ -613,12 +618,14 @@ async function facultyPortalSignInGoogle() {
 
 async function facultyPortalSignOut() {
   try {
-    const sb = await getPortalSupabaseClient();
+    const sb = await getPortalSupabaseClient({ sessionOnly: true });
     await sb.auth.signOut();
     _portalPublishState.user = null;
     _portalPublishState.isAllowlisted = false;
+    _portalPublishState.isAdmin = false;
+    _portalPublishState.facultyDisplayName = '';
+    _portalPublishState.facultyAccountsList = [];
     _portalPublishState.publishedSectionsMap = {};
-    _portalPublishState.otpSentTo = '';
     showToast('Signed out of Student Portal.');
     renderStudentPortalPublishModal();
   } catch (err) {
@@ -626,10 +633,84 @@ async function facultyPortalSignOut() {
   }
 }
 
+function toggleAdminFacultyPanel() {
+  if (!_portalPublishState.isAdmin) return;
+  _portalPublishState.showAdminPanel = !_portalPublishState.showAdminPanel;
+  _portalPublishState.adminStatusMsg = '';
+  renderStudentPortalPublishModal();
+}
+
+async function adminAddFacultyAccount() {
+  if (!_portalPublishState.isAdmin) return;
+  const emailEl = document.getElementById('admin-new-faculty-email');
+  const nameEl = document.getElementById('admin-new-faculty-name');
+  const email = (emailEl ? emailEl.value : '').trim().toLowerCase();
+  const displayName = (nameEl ? nameEl.value : '').trim();
+
+  if (!isAllowedInstitutionalEmail(email)) {
+    _portalPublishState.adminStatusMsg = 'Please enter a valid @msugensan.edu.ph institutional email.';
+    _portalPublishState.adminStatusTone = 'error';
+    renderStudentPortalPublishModal();
+    return;
+  }
+
+  try {
+    const sb = await getPortalSupabaseClient({ sessionOnly: true });
+    const { error } = await sb
+      .from('faculty_accounts')
+      .upsert(
+        { email, display_name: displayName || email.split('@')[0], role: 'faculty', is_active: true },
+        { onConflict: 'email' }
+      );
+    if (error) throw error;
+
+    _portalPublishState.adminStatusMsg = `Added ${email} to the faculty allowlist.`;
+    _portalPublishState.adminStatusTone = 'success';
+    await refreshPortalAuthAndStatus();
+  } catch (err) {
+    console.error('[PortalPublish] Admin add faculty failed:', err);
+    _portalPublishState.adminStatusMsg = err.message || 'Could not add faculty account.';
+    _portalPublishState.adminStatusTone = 'error';
+    renderStudentPortalPublishModal();
+  }
+}
+
+async function adminToggleFacultyActive(e, target, data) {
+  if (!_portalPublishState.isAdmin) return;
+  const targetEmail = String((data && data.email) || '').trim().toLowerCase();
+  const nextActive = String((data && data.nextActive) || '') === 'true';
+  const myEmail = (_portalPublishState.user && _portalPublishState.user.email)
+    ? _portalPublishState.user.email.toLowerCase()
+    : '';
+
+  if (!targetEmail || targetEmail === myEmail) {
+    showToast('You cannot deactivate your own admin account.', '⚠️');
+    return;
+  }
+
+  try {
+    const sb = await getPortalSupabaseClient({ sessionOnly: true });
+    const { error } = await sb
+      .from('faculty_accounts')
+      .update({ is_active: nextActive })
+      .eq('email', targetEmail);
+    if (error) throw error;
+
+    _portalPublishState.adminStatusMsg = `${targetEmail} ${nextActive ? 'reactivated' : 'deactivated'}.`;
+    _portalPublishState.adminStatusTone = 'success';
+    await refreshPortalAuthAndStatus();
+  } catch (err) {
+    console.error('[PortalPublish] Admin toggle faculty failed:', err);
+    _portalPublishState.adminStatusMsg = err.message || 'Could not update faculty status.';
+    _portalPublishState.adminStatusTone = 'error';
+    renderStudentPortalPublishModal();
+  }
+}
+
 async function publishSelectedSectionsToPortal() {
   if (_portalPublishState.isPublishing) return;
   if (!_portalPublishState.user || !_portalPublishState.isAllowlisted) {
-    showToast('Please sign in with your allowlisted instructor email first.', '⚠️');
+    showToast('Please sign in with your allowlisted @msugensan.edu.ph Google account first.', '⚠️');
     return;
   }
 
@@ -643,59 +724,35 @@ async function publishSelectedSectionsToPortal() {
   renderStudentPortalPublishModal();
 
   try {
-    const sb = await getPortalSupabaseClient();
+    const sb = await getPortalSupabaseClient({ sessionOnly: true });
+    const signedInEmail = _portalPublishState.user.email.toLowerCase();
     const prefs = Object.assign({}, getPortalPrivacyPrefs(), {
-      instructorEmail: (_portalPublishState.user && _portalPublishState.user.email)
-        ? _portalPublishState.user.email.toLowerCase()
-        : (typeof DEFAULT_INSTRUCTOR_EMAIL !== 'undefined' ? DEFAULT_INSTRUCTOR_EMAIL : '')
+      instructorEmail: signedInEmail,
+      instructorName: _portalPublishState.facultyDisplayName || signedInEmail.split('@')[0]
     });
     const payload = buildPortalPublishPayloads(selectedKeys, prefs);
-    const facultyUserId = _portalPublishState.user.id;
     const nowIso = new Date().toISOString();
 
     let publishedSectionCount = 0;
     let publishedStudentCount = 0;
 
     for (const sec of payload.sections) {
-      const secRow = Object.assign({}, sec, {
-        faculty_user_id: facultyUserId,
-        published_at: nowIso
+      const studentRows = payload.recordsBySection[sec.section_key] || [];
+
+      // Atomic transactional publish via Postgres RPC (RLS-enforced via SECURITY INVOKER)
+      const { data: rpcResult, error: rpcErr } = await sb.rpc('publish_section_snapshot', {
+        p_section: sec,
+        p_students: studentRows
       });
+      if (rpcErr) throw rpcErr;
 
-      const { data: upsertedSec, error: secErr } = await sb
-        .from('published_sections')
-        .upsert(secRow, { onConflict: 'faculty_user_id,semester_key,section_key' })
-        .select('id, section_key, published_at')
-        .single();
-
-      if (secErr) throw secErr;
-
-      const sectionId = upsertedSec.id;
-      const studentRows = (payload.recordsBySection[sec.section_key] || []).map(r =>
-        Object.assign({}, r, {
-          section_id: sectionId,
-          faculty_user_id: facultyUserId,
-          published_at: nowIso
-        })
-      );
-
-      // Clear previous rows for this section before inserting fresh snapshot so removed students lose access
-      const { error: delErr } = await sb
-        .from('student_records')
-        .delete()
-        .eq('section_id', sectionId);
-      if (delErr) throw delErr;
-
-      if (studentRows.length > 0) {
-        const { error: insErr } = await sb
-          .from('student_records')
-          .insert(studentRows);
-        if (insErr) throw insErr;
-      }
-
-      _portalPublishState.publishedSectionsMap[sec.section_key] = upsertedSec;
+      _portalPublishState.publishedSectionsMap[sec.section_key] = {
+        id: rpcResult.id,
+        section_key: rpcResult.section_key || sec.section_key,
+        published_at: rpcResult.published_at || nowIso
+      };
       publishedSectionCount++;
-      publishedStudentCount += studentRows.length;
+      publishedStudentCount += Number(rpcResult.student_count ?? studentRows.length);
     }
 
     _portalPublishState.lastPublishResult = {
@@ -720,7 +777,7 @@ async function unpublishPortalSection(e, target, data) {
   if (!existing || !existing.id) return;
 
   try {
-    const sb = await getPortalSupabaseClient();
+    const sb = await getPortalSupabaseClient({ sessionOnly: true });
     const { error } = await sb
       .from('published_sections')
       .delete()
@@ -735,6 +792,67 @@ async function unpublishPortalSection(e, target, data) {
   }
 }
 
+function renderAdminAllowlistSection() {
+  if (!_portalPublishState.isAdmin) return '';
+  const myEmail = (_portalPublishState.user && _portalPublishState.user.email)
+    ? _portalPublishState.user.email.toLowerCase()
+    : '';
+  const list = _portalPublishState.facultyAccountsList || [];
+  const msgClass = _portalPublishState.adminStatusTone === 'error'
+    ? 'text-rose-700 dark:text-rose-300'
+    : 'text-emerald-700 dark:text-emerald-300';
+
+  return `
+    <div class="rounded-xl border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/40 dark:bg-indigo-950/30 p-3 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-800 dark:text-indigo-200">
+          Department Admin: Faculty Allowlist (${list.filter(f => f.is_active !== false).length} active)
+        </div>
+        <button type="button" data-action="toggleAdminFacultyPanel" class="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 hover:underline cursor-pointer">
+          ${_portalPublishState.showAdminPanel ? 'Hide' : 'Manage Instructors'}
+        </button>
+      </div>
+      ${_portalPublishState.showAdminPanel ? `
+        <div class="space-y-2.5 pt-2 border-t border-indigo-200/70 dark:border-indigo-800/60">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="admin-new-faculty-email" type="email" placeholder="colleague@msugensan.edu.ph" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+            <div class="flex gap-1.5">
+              <input id="admin-new-faculty-name" type="text" placeholder="Display Name (e.g. Prof. Reyes)" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+              <button type="button" data-action="adminAddFacultyAccount" class="px-3 py-1.5 rounded-lg text-xs font-bold app-themed-btn-primary cursor-pointer shrink-0">
+                Add
+              </button>
+            </div>
+          </div>
+          ${_portalPublishState.adminStatusMsg ? `<div class="text-[11px] font-bold ${msgClass}">${escapeHtml(_portalPublishState.adminStatusMsg)}</div>` : ''}
+          <div class="space-y-1 max-h-40 overflow-y-auto pr-1">
+            ${list.map(fac => {
+              const isSelf = fac.email === myEmail;
+              const isActive = fac.is_active !== false;
+              return `
+                <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700/80 text-xs">
+                  <div class="min-w-0">
+                    <div class="font-bold text-slate-800 dark:text-slate-100 truncate">
+                      ${escapeHtml(fac.display_name || fac.email)}
+                      ${fac.role === 'admin' ? '<span class="ml-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-200">Admin</span>' : ''}
+                      ${!isActive ? '<span class="ml-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300">Inactive</span>' : ''}
+                    </div>
+                    <div class="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate">${escapeHtml(fac.email)}</div>
+                  </div>
+                  ${!isSelf ? `
+                    <button type="button" data-action="adminToggleFacultyActive" data-email="${escapeHtml(fac.email)}" data-next-active="${isActive ? 'false' : 'true'}" class="text-[11px] font-bold ${isActive ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'} hover:underline cursor-pointer shrink-0">
+                      ${isActive ? 'Deactivate' : 'Reactivate'}
+                    </button>
+                  ` : '<span class="text-[10px] text-slate-400 shrink-0">You</span>'}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
 function renderStudentPortalPublishModal() {
   const body = document.getElementById('student-portal-publish-body');
   if (!body) return;
@@ -743,22 +861,25 @@ function renderStudentPortalPublishModal() {
   const prefs = getPortalPrivacyPrefs();
   const allKeys = getAllAvailableSectionKeys();
   const roster = Array.isArray(studentRoster) ? studentRoster : [];
-  const defaultEmail = (semesterConfig && semesterConfig.facultyEmail) || 'johnfrancis.pedroso@msugensan.edu.ph';
 
-  // Auth panel
+  // Auth panel (Google Workspace SSO only)
   let authHtml = '';
   if (_portalPublishState.user) {
     const badgeClass = _portalPublishState.isAllowlisted
       ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
-      : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800';
+      : 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-800';
     authHtml = `
       <div class="p-3.5 rounded-xl border ${badgeClass} flex items-center justify-between gap-3 flex-wrap">
         <div class="min-w-0">
           <div class="text-xs font-extrabold uppercase tracking-wider">
-            ${_portalPublishState.isAllowlisted ? 'Connected as Instructor' : 'Account Not Allowlisted'}
+            ${_portalPublishState.isAllowlisted
+              ? (_portalPublishState.isAdmin ? 'Connected as Admin Instructor' : 'Connected as Instructor')
+              : 'Instructor Access Pending Approval'}
           </div>
           <div class="text-sm font-mono font-bold truncate mt-0.5">${escapeHtml(_portalPublishState.user.email || '')}</div>
-          ${!_portalPublishState.isAllowlisted ? '<div class="text-[11px] mt-1">Only allowlisted faculty emails can publish grades. Sign in with your instructor email.</div>' : ''}
+          ${!_portalPublishState.isAllowlisted
+            ? '<div class="text-[11px] mt-1 leading-relaxed">Your @msugensan.edu.ph account is verified, but not yet on the faculty publishing allowlist. Share your email with your department portal admin to enable publishing.</div>'
+            : '<div class="text-[10px] opacity-80 mt-0.5">Session is tab-scoped and clears automatically when you close this window.</div>'}
         </div>
         <button type="button" data-action="facultyPortalSignOut" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white/80 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-white transition cursor-pointer">
           Sign Out
@@ -769,39 +890,20 @@ function renderStudentPortalPublishModal() {
     const isFileProtocol = typeof window !== 'undefined' && window.location && window.location.protocol === 'file:';
     authHtml = `
       <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-3">
-        <div class="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">Step 1: Sign in to Publish</div>
+        <div class="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">Step 1: Sign in with Institutional Google Account</div>
         ${isFileProtocol ? `
           <div class="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-800 dark:text-amber-200 leading-relaxed">
-            <strong>Running locally (file://):</strong> Use <strong>Email + Password</strong> below (no browser redirect needed). If you haven't set a password yet, sign in with Google on <a href="${escapeHtml(portalUrl)}" target="_blank" rel="noopener" class="underline font-bold">student.html</a> and click <strong>Set Local Publish Password</strong> in the Instructor Preview bar.
+            <strong>Running locally (file://):</strong> Google Sign-In requires the hosted <code class="font-mono">https://</code> web app. Open the hosted instructor site to publish grades securely via Google SSO.
           </div>
-        ` : ''}
-        <div class="space-y-2">
-          <input id="portal-faculty-email" type="email" value="${escapeHtml(_portalPublishState.otpSentTo || defaultEmail)}" placeholder="instructor@university.edu" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
-          <div class="flex flex-col sm:flex-row gap-2">
-            <input id="portal-faculty-password" type="password" placeholder="Instructor password (works offline from file://)" class="flex-1 px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
-            <button type="button" data-action="facultyPortalSignInPassword" class="px-4 py-2 rounded-lg text-xs font-bold app-themed-btn-primary cursor-pointer shrink-0">
-              Sign In
-            </button>
-          </div>
-        </div>
-        <div class="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-slate-200 dark:border-slate-700 text-[11px] text-slate-500 dark:text-slate-400">
-          <button type="button" data-action="facultyPortalSendOtp" class="font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">
-            Send Email Login Code
+        ` : `
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+            Sign in with your <strong class="text-slate-700 dark:text-slate-200">@msugensan.edu.ph</strong> Google account. Your local gradebook stays private in your browser; only the sections you select below are published.
+          </p>
+          <button type="button" data-action="facultyPortalSignInGoogle" class="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer flex items-center justify-center gap-2.5 shadow-2xs">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>
+            <span>Continue with @msugensan.edu.ph Google</span>
           </button>
-          ${!isFileProtocol ? `
-            <button type="button" data-action="facultyPortalSignInGoogle" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
-              Sign in with Google
-            </button>
-          ` : '<span class="text-[10px] opacity-75">Google Sign-In available on https:// version</span>'}
-        </div>
-        ${_portalPublishState.otpSentTo ? `
-          <div class="flex flex-col sm:flex-row gap-2 pt-1">
-            <input id="portal-faculty-otp" type="text" inputmode="numeric" maxlength="8" placeholder="Enter 6-digit email code" class="flex-1 px-3 py-2 text-sm font-mono tracking-widest rounded-lg border border-emerald-400 dark:border-emerald-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
-            <button type="button" data-action="facultyPortalVerifyOtp" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer shrink-0">
-              Verify & Sign In
-            </button>
-          </div>
-        ` : ''}
+        `}
       </div>
     `;
   }
@@ -809,7 +911,7 @@ function renderStudentPortalPublishModal() {
   // Sections checklist
   const sectionRowsHtml = allKeys.map(secKey => {
     const secStudents = roster.filter(s => s && s.section === secKey);
-    const validEmailCount = secStudents.filter(s => s.email && String(s.email).includes('@')).length;
+    const validEmailCount = secStudents.filter(s => isAllowedInstitutionalEmail(s.email)).length;
     const missingCount = secStudents.length - validEmailCount;
     const checked = _portalPublishState.selectedSections.has(secKey);
     const pubInfo = _portalPublishState.publishedSectionsMap[secKey];
@@ -824,7 +926,7 @@ function renderStudentPortalPublishModal() {
           <div class="min-w-0">
             <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(secKey)}</div>
             <div class="text-[11px] text-slate-500 dark:text-slate-400">
-              ${validEmailCount} student(s) ready${missingCount > 0 ? ` • <span class="text-amber-600 dark:text-amber-400 font-bold">${missingCount} missing email</span>` : ''}
+              ${validEmailCount} student(s) ready${missingCount > 0 ? ` • <span class="text-amber-600 dark:text-amber-400 font-bold">${missingCount} non-MSU / missing email</span>` : ''}
             </div>
           </div>
         </label>
@@ -845,7 +947,7 @@ function renderStudentPortalPublishModal() {
       <div class="font-extrabold">Published ${_portalPublishState.lastPublishResult.students} student records across ${_portalPublishState.lastPublishResult.sections} section(s).</div>
       ${(_portalPublishState.lastPublishResult.warnings || []).length > 0
         ? `<ul class="list-disc pl-4 text-amber-700 dark:text-amber-300 mt-1">${_portalPublishState.lastPublishResult.warnings.map(w => `<li>${escapeHtml(w)}</li>`).join('')}</ul>`
-        : '<div class="text-[11px] opacity-80">Students can now sign in with their institutional email to view their scores & percentiles.</div>'}
+        : '<div class="text-[11px] opacity-80">Students can now sign in with their institutional Google account to view their scores & percentiles.</div>'}
     </div>
   ` : '';
 
@@ -863,6 +965,8 @@ function renderStudentPortalPublishModal() {
       </div>
 
       ${authHtml}
+
+      ${renderAdminAllowlistSection()}
 
       <!-- Sections to Publish -->
       <div class="space-y-2">
@@ -901,7 +1005,7 @@ function renderStudentPortalPublishModal() {
           </label>
         </div>
         <div class="text-[11px] text-slate-500 dark:text-slate-400">
-          Private faculty notes are never uploaded. Students can strictly view only their own scores (enforced by database Row-Level Security).
+          Private faculty notes are never uploaded. Disabled stats and ranks are stripped before upload, and Row-Level Security guarantees students can strictly view only their own records.
         </div>
       </div>
 

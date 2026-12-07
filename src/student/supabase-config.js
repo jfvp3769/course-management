@@ -2,15 +2,15 @@
  * SUPABASE CLIENT CONFIGURATION (SHARED BY FACULTY & STUDENT PORTALS)
  * ---------------------------------------------------------------------------
  * Uses the public publishable key only (protected by Postgres RLS).
- * Dynamically loads @supabase/supabase-js on demand so index.html remains
- * 100% offline-first with zero blocking network requests on startup.
+ * Loads the self-hosted supabase.min.js bundle on demand so index.html
+ * remains 100% offline-first with zero third-party CDN script execution.
  * ======================================================================== */
 
 const PORTAL_SUPABASE_URL = 'https://uftueuzaspbwmlniokfc.supabase.co';
 const PORTAL_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_5lbQYOu-hhc_FrREIvHSXw_I24-Xm0F';
-const PORTAL_SUPABASE_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js';
+const PORTAL_SUPABASE_LOCAL_SDK = 'supabase.min.js';
+// Update this URL after deploying student.html to its dedicated origin (e.g. Cloudflare Pages / Netlify).
 const DEFAULT_STUDENT_PORTAL_URL = 'https://jfvp3769.github.io/course-management/student.html';
-const DEFAULT_INSTRUCTOR_EMAIL = 'johnfrancis.pedroso@msugensan.edu.ph';
 const ALLOWED_STUDENT_EMAIL_DOMAIN = 'msugensan.edu.ph';
 const ALLOWED_STUDENT_EMAIL_REGEX = /^[^\s@]+@msugensan\.edu\.ph$/i;
 
@@ -19,11 +19,14 @@ function isAllowedInstitutionalEmail(email) {
   return ALLOWED_STUDENT_EMAIL_REGEX.test(normalized);
 }
 
-let _portalSupabaseClient = null;
+const _portalSupabaseClients = { local: null, session: null };
 let _portalSupabaseLoadPromise = null;
 
 function getStudentPortalUrl() {
   try {
+    if (typeof window !== 'undefined' && window.STUDENT_PORTAL_URL_OVERRIDE) {
+      return String(window.STUDENT_PORTAL_URL_OVERRIDE);
+    }
     if (typeof window !== 'undefined' && window.location && /^https?:$/i.test(window.location.protocol)) {
       const base = window.location.href.replace(/[^/]*([?#].*)?$/, '');
       return base + 'student.html';
@@ -44,7 +47,7 @@ function loadSupabaseSdk() {
       return;
     }
     const script = document.createElement('script');
-    script.src = PORTAL_SUPABASE_CDN;
+    script.src = PORTAL_SUPABASE_LOCAL_SDK;
     script.async = true;
     script.onload = () => {
       if (window.supabase && typeof window.supabase.createClient === 'function') {
@@ -56,7 +59,7 @@ function loadSupabaseSdk() {
     };
     script.onerror = () => {
       _portalSupabaseLoadPromise = null;
-      reject(new Error('Could not load Supabase SDK. Please check your internet connection.'));
+      reject(new Error('Could not load local Supabase SDK (supabase.min.js).'));
     };
     document.head.appendChild(script);
   });
@@ -64,15 +67,32 @@ function loadSupabaseSdk() {
   return _portalSupabaseLoadPromise;
 }
 
-async function getPortalSupabaseClient() {
-  if (_portalSupabaseClient) return _portalSupabaseClient;
+/**
+ * Returns a Supabase client.
+ * Pass `{ sessionOnly: true }` on the instructor portal so faculty JWTs are
+ * scoped to `sessionStorage` and cleared automatically when the tab closes.
+ */
+async function getPortalSupabaseClient(options = {}) {
+  const useSession = Boolean(options && options.sessionOnly);
+  const slot = useSession ? 'session' : 'local';
+  if (_portalSupabaseClients[slot]) return _portalSupabaseClients[slot];
+
   const sdk = await loadSupabaseSdk();
-  _portalSupabaseClient = sdk.createClient(PORTAL_SUPABASE_URL, PORTAL_SUPABASE_PUBLISHABLE_KEY, {
-    auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: true
-    }
-  });
-  return _portalSupabaseClient;
+  const authOptions = {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+    flowType: 'pkce'
+  };
+
+  if (useSession && typeof window !== 'undefined' && window.sessionStorage) {
+    authOptions.storage = window.sessionStorage;
+  }
+
+  _portalSupabaseClients[slot] = sdk.createClient(
+    PORTAL_SUPABASE_URL,
+    PORTAL_SUPABASE_PUBLISHABLE_KEY,
+    { auth: authOptions }
+  );
+  return _portalSupabaseClients[slot];
 }

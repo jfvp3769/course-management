@@ -66,8 +66,15 @@
       return true;
     }
 
-    // 2. Graceful fallback to global function (supports progressive migration)
-    if (typeof window[actionName] === 'function') {
+    // 2. Hardened fallback to own global app function (blocks native/dangerous globals)
+    const BLOCKED_GLOBALS = new Set([
+      'eval', 'Function', 'fetch', 'open', 'close', 'alert', 'confirm', 'prompt',
+      'setTimeout', 'setInterval', 'requestAnimationFrame', 'postMessage', 'print',
+      'stop', 'focus', 'blur', 'scroll', 'scrollTo', 'scrollBy', 'atob', 'btoa'
+    ]);
+    if (!BLOCKED_GLOBALS.has(actionName) &&
+        Object.prototype.hasOwnProperty.call(window, actionName) &&
+        typeof window[actionName] === 'function') {
       window[actionName](e, target, target.dataset);
       return true;
     }
@@ -805,7 +812,7 @@
       if (typeof window.undoQuickGradeBulk === 'function') window.undoQuickGradeBulk();
     },
 
-    // Student Portal Publisher
+    // Student Portal Publisher & Multi-Instructor Admin
     openStudentPortalPublishModal: () => {
       if (typeof window.openStudentPortalPublishModal === 'function') window.openStudentPortalPublishModal();
     },
@@ -824,26 +831,32 @@
     copyStudentPortalLink: () => {
       if (typeof window.copyStudentPortalLink === 'function') window.copyStudentPortalLink();
     },
-    facultyPortalSendOtp: () => {
-      if (typeof window.facultyPortalSendOtp === 'function') window.facultyPortalSendOtp();
-    },
-    facultyPortalVerifyOtp: () => {
-      if (typeof window.facultyPortalVerifyOtp === 'function') window.facultyPortalVerifyOtp();
-    },
-    facultyPortalSignInPassword: () => {
-      if (typeof window.facultyPortalSignInPassword === 'function') window.facultyPortalSignInPassword();
-    },
     facultyPortalSignInGoogle: () => {
       if (typeof window.facultyPortalSignInGoogle === 'function') window.facultyPortalSignInGoogle();
     },
     facultyPortalSignOut: () => {
       if (typeof window.facultyPortalSignOut === 'function') window.facultyPortalSignOut();
     },
+    toggleAdminFacultyPanel: () => {
+      if (typeof window.toggleAdminFacultyPanel === 'function') window.toggleAdminFacultyPanel();
+    },
+    adminAddFacultyAccount: () => {
+      if (typeof window.adminAddFacultyAccount === 'function') window.adminAddFacultyAccount();
+    },
+    adminToggleFacultyActive: (e, target, data) => {
+      if (typeof window.adminToggleFacultyActive === 'function') window.adminToggleFacultyActive(e, target, data);
+    },
     publishSelectedSectionsToPortal: () => {
       if (typeof window.publishSelectedSectionsToPortal === 'function') window.publishSelectedSectionsToPortal();
     },
     unpublishPortalSection: (e, target, data) => {
       if (typeof window.unpublishPortalSection === 'function') window.unpublishPortalSection(e, target, data);
+    },
+    startFreshWorkspace: () => {
+      if (typeof window.startFreshWorkspace === 'function') window.startFreshWorkspace();
+    },
+    dismissOnboardingBanner: () => {
+      if (typeof window.dismissOnboardingBanner === 'function') window.dismissOnboardingBanner();
     }
   });
 

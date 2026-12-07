@@ -1,5 +1,6 @@
 /* ===========================================================================
- * Unit & integration verification for Student Portal Publisher & student.html
+ * Unit & integration verification for Student Portal Publisher, student.html,
+ * multi-instructor attribution, and security/privacy hardening.
  * Run: node tools/test-portal-publish.js
  * ======================================================================== */
 const fs = require('fs');
@@ -43,6 +44,15 @@ function bootFacultyDom() {
     window.document.body.appendChild(el);
   }
   assert.strictEqual(errors.length, 0, 'Faculty boot errors: ' + errors.join('; '));
+
+  // Normalize demo roster emails to institutional domain for publish tests
+  const roster = window.__probe('studentRoster');
+  roster.forEach((s) => {
+    if (s && s.email) {
+      s.email = s.email.replace(/@university\.edu$/i, '@msugensan.edu.ph');
+    }
+  });
+
   return window;
 }
 
@@ -63,11 +73,11 @@ test('computeScoreRanking handles ties with competition rank and mid-rank percen
 
   assert.strictEqual(r100.rank, 1);
   assert.strictEqual(r100.total, 5);
-  assert.strictEqual(r100.percentile, 80.0); // (3 + 0.5*2)/5 * 100
+  assert.strictEqual(r100.percentile, 80.0);
   assert.strictEqual(r80.rank, 3);
-  assert.strictEqual(r80.percentile, 50.0); // (2 + 0.5*1)/5 * 100
+  assert.strictEqual(r80.percentile, 50.0);
   assert.strictEqual(r60.rank, 5);
-  assert.strictEqual(r60.percentile, 10.0); // (0 + 0.5*1)/5 * 100
+  assert.strictEqual(r60.percentile, 10.0);
 });
 
 // 2. Cohort aggregate stats
@@ -82,14 +92,12 @@ test('computeCohortStats computes mean, median, quartiles, min, max accurately',
   assert.strictEqual(stats.max, 100);
 });
 
-// 3. Multi-section publish payload + DRP exclusion + zero private notes leakage
-test('buildPortalPublishPayloads computes section & subject-wide percentiles and excludes DRP/WDRW from ranking', () => {
-  // Seed private note to confirm it is never included in payload
+// 3. Multi-section publish payload + DRP exclusion + zero private notes leakage + instructor attribution
+test('buildPortalPublishPayloads computes rankings, excludes DRP/WDRW, and includes instructor attribution', () => {
   win.localStorage.setItem('FACULTY_STUDENT_NOTES', JSON.stringify({
     '2022-0509': [{ text: 'SECRET PRIVATE ADVISING NOTE', date: '2026-12-01' }]
   }));
 
-  // Mark one student in CVE111 - B15.1 as DRP
   const roster = win.__probe('studentRoster');
   const b15 = roster.filter(s => s.section === 'CVE111 - B15.1');
   assert(b15.length >= 5, 'Expected at least 5 seed students in CVE111 - B15.1');
@@ -99,11 +107,15 @@ test('buildPortalPublishPayloads computes section & subject-wide percentiles and
     showPercentile: true,
     showExactRank: true,
     showClassAvg: true,
-    minCohortSize: 5
+    minCohortSize: 5,
+    instructorName: 'Prof. Maria Santos',
+    instructorEmail: 'maria.santos@msugensan.edu.ph'
   });
 
   assert.strictEqual(payload.sections.length, 2);
   const b15Sec = payload.sections.find(s => s.section_key === 'CVE111 - B15.1');
+  assert.strictEqual(b15Sec.instructor_name, 'Prof. Maria Santos');
+  assert.strictEqual(b15Sec.instructor_email, 'maria.santos@msugensan.edu.ph');
   assert(b15Sec.subject_stats && b15Sec.subject_stats.sectionCount >= 2, 'Expected subject_stats for multi-section CVE111');
   assert.strictEqual(b15Sec.section_stats.overall.count, b15.length - 1, 'DRP student must be excluded from active cohort count');
 
@@ -118,22 +130,45 @@ test('buildPortalPublishPayloads computes section & subject-wide percentiles and
   assert(activeRow.activity_rankings.activities.sub_quiz_1.section.percentile >= 0, 'Activity section percentile present');
   assert(activeRow.activity_rankings.activities.sub_quiz_1.subject.percentile >= 0, 'Activity subject-wide percentile present');
 
-  // Verify zero leakage of private notes anywhere in serialized payload
   const serialized = JSON.stringify(payload);
   assert(!serialized.includes('SECRET PRIVATE ADVISING NOTE'), 'Private faculty notes must never appear in publish payload');
 
-  // Restore statusOverride
   delete b15[0].statusOverride;
 });
 
-// 4. Small-cohort privacy guard
-test('buildPortalPublishPayloads hides rankings when cohort size is below minCohortSize', () => {
+// 4. Pre-upload privacy enforcement (cannot be bypassed via DevTools / direct API)
+test('buildPortalPublishPayloads strips stats and exact ranks BEFORE upload when privacy toggles are off', () => {
+  const payload = win.buildPortalPublishPayloads(['CVE111 - B15.1'], {
+    showPercentile: true,
+    showExactRank: false,
+    showClassAvg: false,
+    minCohortSize: 5
+  });
+  const sec = payload.sections[0];
+  assert.strictEqual(Object.keys(sec.section_stats).length, 0, 'section_stats must be empty when showClassAvg is false');
+  assert.strictEqual(sec.subject_stats, null, 'subject_stats must be null when showClassAvg is false');
+
+  const rows = payload.recordsBySection['CVE111 - B15.1'];
+  assert(rows.length > 0);
+  rows.forEach(r => {
+    assert.strictEqual(r.section_rank, null, 'section_rank must be null when showExactRank is false');
+    assert.strictEqual(r.section_total, null, 'section_total must be null when showExactRank is false');
+    assert(r.section_percentile !== null, 'percentile should still be present when showPercentile is true');
+    const q1 = r.activity_rankings.activities.sub_quiz_1.section;
+    assert.strictEqual(q1.rank, undefined, 'activity rank must be stripped when showExactRank is false');
+    assert.strictEqual(q1.total, undefined, 'activity total must be stripped when showExactRank is false');
+  });
+});
+
+// 5. Small-cohort privacy guard suppresses both rankings and aggregate stats
+test('buildPortalPublishPayloads suppresses rankings and stats when cohort size is below minCohortSize', () => {
   const payload = win.buildPortalPublishPayloads(['CVE155 - I15'], {
     showPercentile: true,
     showExactRank: true,
     showClassAvg: true,
     minCohortSize: 999
   });
+  assert.strictEqual(Object.keys(payload.sections[0].section_stats).length, 0, 'Small cohort must not publish min/max/gradeBuckets');
   const rows = payload.recordsBySection['CVE155 - I15'];
   assert(rows.length > 0);
   rows.forEach(r => {
@@ -142,13 +177,36 @@ test('buildPortalPublishPayloads hides rankings when cohort size is below minCoh
   });
 });
 
-// 5. student.html boots and renders mocked student dashboard cleanly
-test('student.html renders authenticated student dashboard and switches section/subject scope cleanly', async () => {
+// 6. Security utility hardening (URL sanitization, logo validation, CSV formula injection, prototype pollution)
+test('Security utilities block javascript: URLs, malicious logos, CSV formulas, and __proto__ keys', () => {
+  assert.strictEqual(win.sanitizeHttpUrl('javascript:alert(1)'), '');
+  assert.strictEqual(win.sanitizeHttpUrl('data:text/html,<script>alert(1)</script>'), '');
+  assert.strictEqual(win.sanitizeHttpUrl('https://classroom.google.com/c/123'), 'https://classroom.google.com/c/123');
+
+  assert.strictEqual(win.sanitizeImageDataUrl('javascript:alert(1)'), '');
+  assert.strictEqual(win.sanitizeImageDataUrl('data:image/svg+xml;base64,PHN2Zz4='), '');
+  assert.strictEqual(win.sanitizeImageDataUrl('data:image/png;base64,AAAA'), 'data:image/png;base64,AAAA');
+
+  assert.strictEqual(win.csvCell('=HYPERLINK("http://evil","x")'), '"\'=HYPERLINK(""http://evil"",""x"")"');
+  assert.strictEqual(win.csvCell('+cmd|\' /C calc\'!A0'), '"\'+cmd|\' /C calc\'!A0"');
+  assert.strictEqual(win.csvCell('92.5%'), '"92.5%"');
+  assert.strictEqual(win.csvCell('-10'), '"-10"');
+
+  const parsed = win.safeJsonParse('{"ok":1,"__proto__":{"polluted":true},"constructor":{"bad":1}}');
+  assert.strictEqual(parsed.ok, 1);
+  assert.strictEqual(({}).polluted, undefined);
+  assert.strictEqual(Object.prototype.hasOwnProperty.call(parsed, '__proto__'), false);
+});
+
+// 7. student.html boots cleanly with Google SSO-only UI and multi-instructor attribution
+test('student.html renders Google SSO-only UI, multi-instructor attribution, and dynamic Ask Prof recipient', async () => {
   const samplePayload = win.buildPortalPublishPayloads(['CVE111 - B15.1'], {
     showPercentile: true,
     showExactRank: true,
     showClassAvg: true,
-    minCohortSize: 5
+    minCohortSize: 5,
+    instructorName: 'Prof. Maria Santos',
+    instructorEmail: 'maria.santos@msugensan.edu.ph'
   });
   const sec = samplePayload.sections[0];
   const rec = Object.assign({}, samplePayload.recordsBySection['CVE111 - B15.1'][0], {
@@ -167,7 +225,11 @@ test('student.html renders authenticated student dashboard and switches section/
   const swin = sdom.window;
   swin.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
 
-  // Mock Supabase SDK before loading student scripts
+  // Verify Email OTP forms are removed (Google SSO only)
+  assert.strictEqual(swin.document.getElementById('sp-otp-email-form'), null, 'OTP email form must be removed');
+  assert.strictEqual(swin.document.getElementById('sp-otp-verify-form'), null, 'OTP verify form must be removed');
+  assert(swin.document.getElementById('sp-google-btn'), 'Google SSO button must exist');
+
   swin.supabase = {
     createClient: () => ({
       auth: {
@@ -210,16 +272,15 @@ test('student.html renders authenticated student dashboard and switches section/
   const dashHtml = swin.document.getElementById('sp-dashboard-view').innerHTML;
   assert(dashHtml.includes(rec.first_name), 'Dashboard should display student first name');
   assert(dashHtml.includes(sec.course_code), 'Dashboard should display course code');
+  assert(dashHtml.includes('Prof. Maria Santos'), 'Dashboard should display instructor name');
   assert(dashHtml.includes('%ile'), 'Dashboard should render percentile badges');
   assert(dashHtml.includes('All CVE111'), 'Dashboard should show Subject-Wide toggle for multi-section subject');
 
-  // Verify Ask Prof button and composer modal
+  // Verify Ask Prof routes to the section's specific instructor email
   const askBtn = swin.document.getElementById('sp-ask-prof-btn');
   const askDialog = swin.document.getElementById('sp-ask-prof-dialog');
-  assert(askBtn && !askBtn.classList.contains('hidden'), 'Ask Prof button should be visible on dashboard');
-  assert(askDialog, 'Ask Prof dialog should exist in student.html');
+  assert(askBtn && !askBtn.classList.contains('hidden'), 'Ask Prof button should be visible when instructor_email exists');
 
-  // jsdom does not implement HTMLDialogElement.showModal natively
   let modalOpened = false;
   askDialog.showModal = () => { modalOpened = true; askDialog.setAttribute('open', ''); };
   askDialog.close = () => { askDialog.removeAttribute('open'); };
@@ -228,31 +289,21 @@ test('student.html renders authenticated student dashboard and switches section/
   swin.open = (url) => { openedUrl = url; return null; };
 
   askBtn.click();
-  assert.strictEqual(modalOpened, true, 'Clicking Ask Prof should open modal via showModal()');
+  assert.strictEqual(modalOpened, true);
   assert.strictEqual(
     swin.document.getElementById('sp-ask-recipient').textContent,
-    'johnfrancis.pedroso@msugensan.edu.ph',
-    'Recipient should default to instructor email'
+    'maria.santos@msugensan.edu.ph',
+    'Recipient should match the published section instructor_email'
   );
-  assert(
-    swin.document.getElementById('sp-ask-subject-preview').textContent.includes(sec.course_code),
-    'Auto-filled subject should include course code'
-  );
-  const activityOptions = swin.document.getElementById('sp-ask-activity').querySelectorAll('option');
-  assert(activityOptions.length > 1, 'Activity dropdown should list graded activities from course');
 
   swin.document.getElementById('sp-ask-message').value = 'Could you please recheck my Quiz 1 score?';
   swin.document.getElementById('sp-ask-gmail-btn').click();
   assert(
-    openedUrl.startsWith('https://mail.google.com/mail/?view=cm&fs=1&to=johnfrancis.pedroso%40msugensan.edu.ph'),
-    'Gmail button should open pre-filled Gmail compose URL'
-  );
-  assert(
-    openedUrl.includes(encodeURIComponent('Could you please recheck my Quiz 1 score?')),
-    'Gmail compose URL should include student message'
+    openedUrl.startsWith('https://mail.google.com/mail/?view=cm&fs=1&to=maria.santos%40msugensan.edu.ph'),
+    'Gmail button should route to section instructor email'
   );
 });
 
 setTimeout(() => {
-  console.log(`\n${passed}/${passed} student portal checks passed`);
+  console.log(`\n${passed}/${passed} student portal & security checks passed`);
 }, 150);

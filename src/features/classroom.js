@@ -8,7 +8,8 @@ function getClassroomLink(courseCode, section) {
   if (!courseData) return '';
   const key = courseCode + '__' + section;
   if (courseData.classroomLinks && courseData.classroomLinks[key]) {
-    return courseData.classroomLinks[key];
+    const raw = courseData.classroomLinks[key];
+    return (typeof sanitizeHttpUrl === 'function') ? sanitizeHttpUrl(raw) : raw;
   }
   return '';
 }
@@ -17,7 +18,8 @@ function setClassroomLink(courseCode, section, url) {
   if (!courseData) return;
   if (!courseData.classroomLinks) courseData.classroomLinks = {};
   const key = courseCode + '__' + section;
-  const cleanUrl = (url || '').trim();
+  const trimmed = (url || '').trim();
+  const cleanUrl = (typeof sanitizeHttpUrl === 'function') ? sanitizeHttpUrl(trimmed) : trimmed;
   if (cleanUrl) {
     courseData.classroomLinks[key] = cleanUrl;
   } else {

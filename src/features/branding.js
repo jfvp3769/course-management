@@ -29,8 +29,11 @@ function applyHeaderBranding() {
     logoImg.style.display = 'block';
     if (fallbackEl) fallbackEl.style.display = 'none';
 
-    if (semesterConfig && semesterConfig.schoolLogo) {
-      logoImg.src = semesterConfig.schoolLogo;
+    const safeLogo = (semesterConfig && semesterConfig.schoolLogo && typeof sanitizeImageDataUrl === 'function')
+      ? sanitizeImageDataUrl(semesterConfig.schoolLogo)
+      : (semesterConfig ? semesterConfig.schoolLogo : '');
+    if (safeLogo) {
+      logoImg.src = safeLogo;
       logoImg.classList.remove('scale-[1.38]');
       logoImg.classList.add('scale-100');
     } else {
@@ -43,8 +46,11 @@ function applyHeaderBranding() {
   // Synchronize browser tab favicon with school logo
   const faviconEl = document.querySelector('link[rel*="icon"]');
   if (faviconEl) {
-    if (semesterConfig && semesterConfig.schoolLogo) {
-      faviconEl.href = semesterConfig.schoolLogo;
+    const safeFav = (semesterConfig && semesterConfig.schoolLogo && typeof sanitizeImageDataUrl === 'function')
+      ? sanitizeImageDataUrl(semesterConfig.schoolLogo)
+      : (semesterConfig ? semesterConfig.schoolLogo : '');
+    if (safeFav) {
+      faviconEl.href = safeFav;
     } else {
       faviconEl.href = 'logo.svg';
     }

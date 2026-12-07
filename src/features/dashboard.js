@@ -601,7 +601,32 @@ function renderDashboard() {
 
   const atRiskIds = stats.atRiskStudents.map(s => s.student.id).join(',');
 
+  let showOnboarding = false;
+  try {
+    showOnboarding = !localStorage.getItem(STORAGE_KEY) && !localStorage.getItem('FACULTY_ONBOARDING_DISMISSED');
+  } catch (_) {}
+
+  const onboardingBannerHtml = showOnboarding ? `
+    <div id="faculty-onboarding-banner" class="rounded-xl border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/70 dark:bg-indigo-950/40 p-3 sm:p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+      <div class="min-w-0">
+        <div class="text-xs font-extrabold text-indigo-900 dark:text-indigo-100">Welcome! You're viewing sample demo classes.</div>
+        <p class="text-[11px] text-indigo-800/80 dark:text-indigo-200/80 mt-0.5">
+          All your data stays private in this browser. Clear the demo data to set up your own courses, or keep exploring.
+        </p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" data-action="startFreshWorkspace" class="px-3 py-1.5 rounded-lg text-xs font-bold app-themed-btn-primary cursor-pointer shadow-2xs">
+          Start Blank Workspace
+        </button>
+        <button type="button" data-action="dismissOnboardingBanner" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white/80 dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 text-indigo-700 dark:text-indigo-200 hover:bg-white cursor-pointer">
+          Keep Demo
+        </button>
+      </div>
+    </div>
+  ` : '';
+
   container.innerHTML = `
+    ${onboardingBannerHtml}
     <!-- Top Executive Header & Quick Actions -->
     <div class="relative bg-white dark:bg-slate-900 rounded-xl shadow-xs border border-slate-200 dark:border-slate-800 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3 app-tab-header-card">
       <div class="min-w-0">

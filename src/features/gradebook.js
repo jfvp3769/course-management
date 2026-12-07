@@ -1292,7 +1292,8 @@ function exportGradebookCSV() {
   });
   headerRow.push('Total %', 'Final Grade', 'Status');
 
-  let csv = headerRow.map(h => `"${h.replace(/"/g, '""')}"`).join(',') + '\n';
+  const fmtCsv = (typeof csvCell === 'function') ? csvCell : (v => `"${String(v).replace(/"/g, '""')}"`);
+  let csv = headerRow.map(fmtCsv).join(',') + '\n';
 
   const filtered = studentRoster.filter(s => matchesGradebookScope(s.section, selectedSec));
   filtered.forEach(s => {
@@ -1309,7 +1310,7 @@ function exportGradebookCSV() {
       }
     });
     row.push(gradeResult.total + '%', gradeResult.msu.grade, gradeResult.msu.status);
-    csv += row.map(val => `"${String(val).replace(/"/g, '""')}"`).join(',') + '\n';
+    csv += row.map(fmtCsv).join(',') + '\n';
   });
 
   const scopeInfo = getGradebookScopeInfo(selectedSec);

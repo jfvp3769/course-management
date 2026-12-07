@@ -92,8 +92,11 @@
         if (rawData) {
           var parsed = JSON.parse(rawData);
           if (parsed && parsed.semesterConfig && parsed.semesterConfig.schoolLogo) {
-            var fav = document.querySelector('link[rel*="icon"]');
-            if (fav) fav.href = parsed.semesterConfig.schoolLogo;
+            var logoVal = String(parsed.semesterConfig.schoolLogo).trim();
+            if (logoVal === 'logo.svg' || /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=_-]+$/i.test(logoVal)) {
+              var fav = document.querySelector('link[rel*="icon"]');
+              if (fav) fav.href = logoVal;
+            }
           }
         }
       } catch (e) {}

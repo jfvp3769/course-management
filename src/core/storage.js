@@ -109,11 +109,24 @@ function loadAppState() {
       }
     }
     if (stored) {
-      const parsed = JSON.parse(stored);
+      const parsed = (typeof safeJsonParse === 'function') ? safeJsonParse(stored) : JSON.parse(stored);
       if (parsed.semesterConfig) {
         semesterConfig = Object.assign({}, DEFAULT_DATA.semesterConfig, parsed.semesterConfig);
+        if (typeof sanitizeImageDataUrl === 'function') {
+          semesterConfig.schoolLogo = sanitizeImageDataUrl(semesterConfig.schoolLogo);
+        }
       }
-      if (parsed.courseData) courseData = parsed.courseData;
+      if (parsed.courseData) {
+        courseData = parsed.courseData;
+        if (courseData.classroomLinks && typeof sanitizeHttpUrl === 'function') {
+          const cleanLinks = {};
+          Object.entries(courseData.classroomLinks).forEach(([k, v]) => {
+            const safe = sanitizeHttpUrl(v);
+            if (safe) cleanLinks[k] = safe;
+          });
+          courseData.classroomLinks = cleanLinks;
+        }
+      }
       if (parsed.columnWidths) columnWidths = parsed.columnWidths;
       if (parsed.weeklyTimetable) weeklyTimetable = parsed.weeklyTimetable;
       const calEvts = parsed.academicCalendarEvents || parsed.msuCalendarEvents;
@@ -211,7 +224,7 @@ function importBackupJSON(event) {
   const reader = new FileReader();
   reader.onload = (e) => {
     try {
-      const data = JSON.parse(e.target.result);
+      const data = (typeof safeJsonParse === 'function') ? safeJsonParse(e.target.result) : JSON.parse(e.target.result);
       const validationErrors = validateBackupStructure(data);
       if (validationErrors.length > 0) {
         showToast("Invalid backup: " + validationErrors[0], "⚠️");
@@ -219,9 +232,20 @@ function importBackupJSON(event) {
       }
 
       semesterConfig = Object.assign({}, DEFAULT_DATA.semesterConfig, data.semesterConfig);
+      if (typeof sanitizeImageDataUrl === 'function') {
+        semesterConfig.schoolLogo = sanitizeImageDataUrl(semesterConfig.schoolLogo);
+      }
       applyHeaderBranding();
 
       courseData = data.courseData;
+      if (courseData && courseData.classroomLinks && typeof sanitizeHttpUrl === 'function') {
+        const cleanLinks = {};
+        Object.entries(courseData.classroomLinks).forEach(([k, v]) => {
+          const safe = sanitizeHttpUrl(v);
+          if (safe) cleanLinks[k] = safe;
+        });
+        courseData.classroomLinks = cleanLinks;
+      }
       columnWidths = data.columnWidths || columnWidths;
       weeklyTimetable = data.weeklyTimetable || weeklyTimetable;
       const calEvts = data.academicCalendarEvents || data.msuCalendarEvents;
@@ -282,4 +306,49 @@ function requestResetToDefaults() {
       showToast("Data restored to initial defaults.");
     }
   );
+}
+
+function dismissOnboardingBanner() {
+  try {
+    localStorage.setItem('FACULTY_ONBOARDING_DISMISSED', '1');
+  } catch (_) {}
+  const el = document.getElementById('faculty-onboarding-banner');
+  if (el) el.remove();
+}
+
+function startFreshWorkspace() {
+  const clearAll = () => {
+    semesterConfig = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_DATA.semesterConfig)), {
+      facultyEmail: ''
+    });
+    courseData = { subjects: [], classroomLinks: {}, gradingConfigs: {}, gradingScales: {} };
+    weeklyTimetable = [];
+    plannerEntries = {};
+    studentRoster = [];
+    dailyNotes = {};
+    syllabusBacklog = [];
+    currentWeekViewIndex = 1;
+    selectedMonthFilter = 'all';
+    try {
+      localStorage.setItem('FACULTY_ONBOARDING_DISMISSED', '1');
+    } catch (_) {}
+    saveAppState(true);
+    semesterDates = generateSemesterDateList();
+    applyHeaderBranding();
+    Render.views('everything');
+    showToast("Blank workspace ready! Add your subjects in Manage Courses.");
+    if (typeof openManageCoursesModal === 'function') {
+      openManageCoursesModal();
+    }
+  };
+
+  if (typeof showConfirmation === 'function') {
+    showConfirmation(
+      "Start with a Blank Workspace?",
+      "This clears the sample demo subjects, timetable, and demo roster so you can add your own classes from scratch.",
+      clearAll
+    );
+  } else {
+    clearAll();
+  }
 }
