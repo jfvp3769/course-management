@@ -658,8 +658,8 @@
           </p>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap no-print">
-          ${hasSubjectScope ? `
+        ${hasSubjectScope ? `
+          <div class="flex items-center gap-2 flex-wrap no-print">
             <div class="sp-segmented" role="group" aria-label="Cohort Scope">
               <button type="button" data-scope="section" data-active="${scope === 'section'}" aria-pressed="${scope === 'section'}" class="sp-segmented-btn">
                 My Section
@@ -668,14 +668,8 @@
                 All ${escapeHtml(sec.course_code)} (${Number(sec.subject_stats.sectionCount) || 0} Sec)
               </button>
             </div>
-          ` : `
-            <div class="sp-segmented sp-segmented-disabled" role="group" aria-label="Cohort Scope">
-              <button type="button" class="sp-segmented-btn sp-segmented-static" disabled title="Only one section is published for this subject">
-                Single Section
-              </button>
-            </div>
-          `}
-        </div>
+          </div>
+        ` : ''}
       </div>
 
       ${semesterFilterHtml}
@@ -860,11 +854,14 @@
         if (details.open && !isClosing) {
           isClosing = true;
           details.classList.add('is-closing');
+          const cs = getComputedStyle(content);
+          const padTop = cs.paddingTop;
+          const padBottom = cs.paddingBottom;
           content.style.overflow = 'hidden';
           activeAnim = content.animate([
-            { height: `${currentHeight}px`, opacity: 1, transform: 'translateY(0)' },
-            { height: '0px', opacity: 0, transform: 'translateY(-10px)' }
-          ], { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+            { height: `${currentHeight}px`, paddingTop: padTop, paddingBottom: padBottom },
+            { height: '0px', paddingTop: '0px', paddingBottom: '0px' }
+          ], { duration: 280, easing: 'ease-in-out' });
           activeAnim.onfinish = () => {
             details.open = false;
             details.classList.remove('is-closing');
@@ -882,12 +879,19 @@
           details.classList.remove('is-closing');
           const startHeight = details.open ? currentHeight : 0;
           details.open = true;
-          const targetHeight = content.scrollHeight;
+          const cs = getComputedStyle(content);
+          const padTop = cs.paddingTop;
+          const padBottom = cs.paddingBottom;
+          const targetHeight = content.getBoundingClientRect().height;
           content.style.overflow = 'hidden';
           activeAnim = content.animate([
-            { height: `${startHeight}px`, opacity: startHeight > 0 ? 0.5 : 0, transform: 'translateY(-10px)' },
-            { height: `${targetHeight}px`, opacity: 1, transform: 'translateY(0)' }
-          ], { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+            {
+              height: `${startHeight}px`,
+              paddingTop: startHeight > 0 ? padTop : '0px',
+              paddingBottom: startHeight > 0 ? padBottom : '0px'
+            },
+            { height: `${targetHeight}px`, paddingTop: padTop, paddingBottom: padBottom }
+          ], { duration: 280, easing: 'ease-in-out' });
           activeAnim.onfinish = () => {
             content.style.overflow = '';
             activeAnim = null;

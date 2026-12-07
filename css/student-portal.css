@@ -476,16 +476,6 @@ body.sp-canvas {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-.sp-segmented-disabled {
-  opacity: 0.72;
-}
-
-.sp-segmented-static:disabled {
-  cursor: default;
-  color: var(--sp-muted);
-  background-color: transparent;
-}
-
 /* Subject Switcher Tray & Interactive Tab Buttons */
 .sp-subject-tray {
   padding: 0.375rem;
@@ -682,29 +672,24 @@ body.sp-canvas {
   interpolate-size: allow-keywords;
   overflow: clip;
   contain: layout;
-  opacity: 1;
-  translate: 0 0;
 }
 
 .sp-cat-card:not([open])::details-content {
   block-size: 0;
-  opacity: 0;
-  translate: 0 -10px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .sp-cat-card::details-content {
-    transition:
-      block-size 300ms cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 220ms ease,
-      translate 300ms cubic-bezier(0.22, 1, 0.36, 1),
-      content-visibility 300ms,
-      display 300ms;
+    transition: block-size, content-visibility, display;
+    transition-duration: 280ms;
+    transition-timing-function: ease-in-out;
     transition-behavior: allow-discrete;
   }
 }
 
 .sp-cat-header {
+  position: relative;
+  z-index: 2;
   list-style: none;
   cursor: pointer;
   user-select: none;
