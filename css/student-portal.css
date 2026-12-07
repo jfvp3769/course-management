@@ -508,6 +508,7 @@ body.sp-canvas {
 }
 
 .sp-mini-bar-fill {
+  display: block;
   height: 100%;
   border-radius: 9999px;
   background-color: var(--sp-accent);

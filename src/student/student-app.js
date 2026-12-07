@@ -53,9 +53,18 @@
       return 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700';
     }
     if (p >= 75) return 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
-    if (p >= 50) return 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800';
+    if (p >= 50) return 'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800';
     if (p >= 25) return 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800';
     return 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800';
+  }
+
+  function getScaleBarColor(pct) {
+    const p = Number(pct);
+    if (!Number.isFinite(p)) return '#94a3b8';
+    if (p >= 75) return '#10b981';
+    if (p >= 50) return '#0ea5e9';
+    if (p >= 25) return '#f59e0b';
+    return '#e11d48';
   }
 
   function getGradeTone(grade, status) {
@@ -491,6 +500,9 @@
           ? (scope === 'subject' ? `${Number(st.mean).toFixed(1)}%` : `${Number(st.mean).toFixed(1)}/${maxScore} (${Number(st.meanPct).toFixed(0)}%)`)
           : '—';
 
+        const pctTone = getPercentileTone(pct);
+        const barColor = getScaleBarColor(pct);
+
         return `
           <tr>
             <th scope="row" class="text-[13px] text-[var(--sp-text)]">
@@ -499,9 +511,9 @@
             </th>
             <td data-col="score" class="text-xs font-mono sp-tabular text-right whitespace-nowrap">
               <div class="inline-flex items-center justify-end gap-2">
-                <span class="sp-mini-bar" aria-hidden="true"><span class="sp-mini-bar-fill" style="width:${pctClamped.toFixed(0)}%"></span></span>
+                <span class="sp-mini-bar" aria-hidden="true"><span class="sp-mini-bar-fill" style="width:${pctClamped.toFixed(0)}%; background-color:${barColor};"></span></span>
                 <span class="font-bold text-[var(--sp-text)]">${rawScore} <span class="text-[var(--sp-muted)] font-normal">/ ${maxScore}</span></span>
-                <span class="text-[11px] font-bold px-1.5 py-0.5 rounded-md" style="background: var(--sp-accent-soft); color: var(--sp-accent);">${pct.toFixed(1)}%</span>
+                <span class="text-[11px] font-bold px-1.5 py-0.5 rounded-md border ${pctTone}">${pct.toFixed(1)}%</span>
               </div>
             </td>
             ${privacy.showClassAvg ? `<td data-col="avg" class="text-xs font-mono sp-tabular text-[var(--sp-muted)] text-right whitespace-nowrap">${avgDisplay}</td>` : ''}
