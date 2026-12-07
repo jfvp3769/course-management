@@ -17,7 +17,7 @@
  * Bump CACHE_NAME on every release; `activate` purges older caches.
  * ========================================================================== */
 
-const CACHE_NAME = 'faculty-course-manager-v2.86';
+const CACHE_NAME = 'faculty-course-manager-v2.87';
 
 const SHELL = [
   './',
@@ -72,6 +72,7 @@ const MODULES = [
   './src/features/command-palette.js',
   './src/student/supabase-config.js',
   './src/features/portal-publish.js',
+  './src/features/cloud-sync.js',
   './src/io/data-center.js',
   './src/ui/tabs.js',
   './src/ui/color-picker.js',

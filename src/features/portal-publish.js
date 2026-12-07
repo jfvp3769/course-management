@@ -466,7 +466,7 @@ function buildPortalPublishPayloads(selectedSectionKeys, privacySettings) {
 
 async function refreshPortalAuthAndStatus() {
   try {
-    const sb = await getPortalSupabaseClient({ sessionOnly: true });
+    const sb = await getPortalSupabaseClient({ scope: 'faculty' });
     const { data: { session } } = await sb.auth.getSession();
     _portalPublishState.user = session ? session.user : null;
     _portalPublishState.isAllowlisted = false;
@@ -524,6 +524,9 @@ async function refreshPortalAuthAndStatus() {
     console.warn('[PortalPublish] Could not check Supabase session:', err);
   }
   renderStudentPortalPublishModal();
+  if (window.CloudSync && typeof window.CloudSync.onAuthRefreshed === 'function') {
+    window.CloudSync.onAuthRefreshed(_portalPublishState);
+  }
 }
 
 function openStudentPortalPublishModal() {
@@ -595,7 +598,7 @@ async function facultyPortalSignInGoogle() {
     return;
   }
   try {
-    const sb = await getPortalSupabaseClient({ sessionOnly: true });
+    const sb = await getPortalSupabaseClient({ scope: 'faculty' });
     const allowedDomain = (typeof ALLOWED_STUDENT_EMAIL_DOMAIN === 'string')
       ? ALLOWED_STUDENT_EMAIL_DOMAIN
       : 'msugensan.edu.ph';
@@ -618,7 +621,7 @@ async function facultyPortalSignInGoogle() {
 
 async function facultyPortalSignOut() {
   try {
-    const sb = await getPortalSupabaseClient({ sessionOnly: true });
+    const sb = await getPortalSupabaseClient({ scope: 'faculty' });
     await sb.auth.signOut();
     _portalPublishState.user = null;
     _portalPublishState.isAllowlisted = false;
@@ -626,8 +629,11 @@ async function facultyPortalSignOut() {
     _portalPublishState.facultyDisplayName = '';
     _portalPublishState.facultyAccountsList = [];
     _portalPublishState.publishedSectionsMap = {};
-    showToast('Signed out of Student Portal.');
+    showToast('Signed out of Instructor Account.');
     renderStudentPortalPublishModal();
+    if (window.CloudSync && typeof window.CloudSync.onSignedOut === 'function') {
+      window.CloudSync.onSignedOut();
+    }
   } catch (err) {
     console.error('[PortalPublish] Sign out failed:', err);
   }
@@ -655,7 +661,7 @@ async function adminAddFacultyAccount() {
   }
 
   try {
-    const sb = await getPortalSupabaseClient({ sessionOnly: true });
+    const sb = await getPortalSupabaseClient({ scope: 'faculty' });
     const { error } = await sb
       .from('faculty_accounts')
       .upsert(
@@ -689,7 +695,7 @@ async function adminToggleFacultyActive(e, target, data) {
   }
 
   try {
-    const sb = await getPortalSupabaseClient({ sessionOnly: true });
+    const sb = await getPortalSupabaseClient({ scope: 'faculty' });
     const { error } = await sb
       .from('faculty_accounts')
       .update({ is_active: nextActive })
@@ -724,7 +730,7 @@ async function publishSelectedSectionsToPortal() {
   renderStudentPortalPublishModal();
 
   try {
-    const sb = await getPortalSupabaseClient({ sessionOnly: true });
+    const sb = await getPortalSupabaseClient({ scope: 'faculty' });
     const signedInEmail = _portalPublishState.user.email.toLowerCase();
     const prefs = Object.assign({}, getPortalPrivacyPrefs(), {
       instructorEmail: signedInEmail,
@@ -777,7 +783,7 @@ async function unpublishPortalSection(e, target, data) {
   if (!existing || !existing.id) return;
 
   try {
-    const sb = await getPortalSupabaseClient({ sessionOnly: true });
+    const sb = await getPortalSupabaseClient({ scope: 'faculty' });
     const { error } = await sb
       .from('published_sections')
       .delete()
@@ -879,13 +885,20 @@ function renderTermSettingsFacultyAuth() {
           <div class="text-xs font-mono font-bold truncate mt-0.5">${escapeHtml(email)}</div>
           <div class="text-[10px] opacity-80 mt-0.5">
             ${_portalPublishState.isAllowlisted
-              ? 'Ready to publish grades to the Student Portal.'
-              : 'Share this email with your department admin to enable publishing.'}
+              ? 'Cloud workspace sync & Student Portal publishing are active.'
+              : 'Share this email with your department admin to enable cloud sync & publishing.'}
           </div>
         </div>
-        <button type="button" data-action="facultyPortalSignOut" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white/80 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-white transition cursor-pointer shrink-0">
-          Sign Out
-        </button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          ${_portalPublishState.isAllowlisted ? `
+            <button type="button" data-action="openCloudBackupPanel" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer">
+              Cloud Sync
+            </button>
+          ` : ''}
+          <button type="button" data-action="facultyPortalSignOut" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white/80 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-white transition cursor-pointer">
+            Sign Out
+          </button>
+        </div>
       </div>
     `;
     return;

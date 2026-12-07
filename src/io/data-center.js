@@ -83,6 +83,9 @@ function switchExportImportTab(tabId) {
   });
   if (tabId === 'backup') {
     updateBackupStatusUI();
+    if (window.CloudSync && typeof window.CloudSync.renderPanel === 'function') {
+      window.CloudSync.renderPanel();
+    }
   }
 }
 

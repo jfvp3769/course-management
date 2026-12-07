@@ -111,6 +111,9 @@ function bootTimers() {
   initLiveHeaderClock();
   setTimeout(checkBackupReminder, 3500);
   setInterval(checkBackupReminder, 30 * 60 * 1000);
+  if (window.CloudSync && typeof window.CloudSync.init === 'function') {
+    window.CloudSync.init();
+  }
 }
 
 /* ---------- entry point -------------------------------------------------- */

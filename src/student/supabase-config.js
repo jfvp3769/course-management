@@ -18,8 +18,9 @@ function isAllowedInstitutionalEmail(email) {
   return ALLOWED_STUDENT_EMAIL_REGEX.test(normalized);
 }
 
-const _portalSupabaseClients = { local: null, session: null };
+const _portalSupabaseClients = { local: null, session: null, faculty: null };
 let _portalSupabaseLoadPromise = null;
+const FACULTY_AUTH_STORAGE_KEY = 'sb-faculty-portal-auth-v1';
 
 function getStudentPortalUrl() {
   try {
@@ -64,12 +65,15 @@ function loadSupabaseSdk() {
 
 /**
  * Returns a Supabase client.
- * Pass `{ sessionOnly: true }` on the instructor portal so faculty JWTs are
- * scoped to `sessionStorage` and cleared automatically when the tab closes.
+ * - Pass `{ scope: 'faculty' }` on the instructor portal so faculty sessions
+ *   persist across browser restarts in `localStorage` under an isolated key
+ *   (separate from the student portal session).
+ * - Pass `{ sessionOnly: true }` to scope tokens to `sessionStorage`.
  */
 async function getPortalSupabaseClient(options = {}) {
   const useSession = Boolean(options && options.sessionOnly);
-  const slot = useSession ? 'session' : 'local';
+  const scope = (options && options.scope) ? String(options.scope) : (useSession ? 'session' : 'local');
+  const slot = (scope === 'faculty' || scope === 'session') ? scope : 'local';
   if (_portalSupabaseClients[slot]) return _portalSupabaseClients[slot];
 
   const sdk = await loadSupabaseSdk();
@@ -80,8 +84,10 @@ async function getPortalSupabaseClient(options = {}) {
     flowType: 'pkce'
   };
 
-  if (useSession && typeof window !== 'undefined' && window.sessionStorage) {
+  if (slot === 'session' && typeof window !== 'undefined' && window.sessionStorage) {
     authOptions.storage = window.sessionStorage;
+  } else if (slot === 'faculty') {
+    authOptions.storageKey = FACULTY_AUTH_STORAGE_KEY;
   }
 
   _portalSupabaseClients[slot] = sdk.createClient(

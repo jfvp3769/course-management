@@ -174,7 +174,7 @@
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 id="header-school-name" class="text-sm sm:text-base lg:text-lg font-extrabold tracking-tight truncate leading-tight">University Faculty Portal</h1>
-            <span id="save-status-indicator" class="bg-emerald-950/40 hover:bg-emerald-950/60 text-emerald-300/90 border border-emerald-500/25 text-[10px] font-medium tracking-wide px-2.5 py-0.5 rounded-full flex items-center gap-1.5 shrink-0 transition-all shadow-2xs backdrop-blur-xs select-none" title="All changes are automatically saved to local browser storage">
+            <span id="save-status-indicator" data-action="openCloudBackupPanel" class="bg-emerald-950/40 hover:bg-emerald-950/60 text-emerald-300/90 border border-emerald-500/25 text-[10px] font-medium tracking-wide px-2.5 py-0.5 rounded-full flex items-center gap-1.5 shrink-0 transition-all shadow-2xs backdrop-blur-xs select-none cursor-pointer" title="Saved locally in browser. Click to enable Cloud Sync or manage backups.">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0 shadow-[0_0_6px_rgba(52,211,153,0.8)]"></span>
               <span>Saved Offline</span>
             </span>
@@ -2813,9 +2813,12 @@
 
         <!-- PANEL 5: COMPLETE SYSTEM BACKUP -->
         <div id="ei-panel-backup" class="ei-panel space-y-4 hidden">
+          <!-- Cloud Sync & Rollback History (rendered by src/features/cloud-sync.js) -->
+          <div id="ei-cloud-sync-section"></div>
+
           <div class="p-3.5 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl space-y-1.5">
             <h4 class="font-extrabold text-slate-900 dark:text-slate-100 text-xs flex items-center gap-1.5">
-              <span>💾</span> Complete Full System Backup
+              <span>💾</span> Local File Backup (JSON)
             </h4>
             <p class="text-slate-600 dark:text-slate-400 leading-relaxed text-[11px]">
               Create an all-in-one JSON backup file containing your entire workspace: semester setup, subjects, weekly timetable, academic calendar, lesson planner entries, student rosters, notes, and column sizes.
@@ -3168,6 +3171,26 @@
     </div>
   </div>
 
+  <!-- ================= CLOUD SYNC CONFLICT MODAL ================= -->
+  <div id="cloud-conflict-modal" class="fixed inset-0 z-[70] bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 hidden" data-action="closeModalOnBackdrop" data-modal="cloud-conflict-modal">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full max-h-[90vh] shadow-2xl border border-rose-200 dark:border-rose-800/80 overflow-hidden flex flex-col">
+      <div class="bg-gradient-to-r from-rose-700 to-amber-700 px-5 py-4 text-white flex items-center justify-between gap-3 shrink-0">
+        <div>
+          <h3 class="text-base font-black tracking-tight flex items-center gap-2">
+            <span>☁️</span> <span>Cloud Sync Conflict Detected</span>
+          </h3>
+          <p class="text-xs text-rose-100/90 mt-0.5">Choose whether to load the cloud copy or keep this device's changes</p>
+        </div>
+        <button type="button" data-action="closeCloudConflictModal" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center transition cursor-pointer" title="Decide later (Esc)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="cloud-conflict-modal-body" class="p-5 overflow-y-auto flex-1">
+        <!-- Populated dynamically by openCloudConflictModal() -->
+      </div>
+    </div>
+  </div>
+
   <!-- ================= SYLLABUS TOPIC DISTRIBUTOR & BACKLOG MANAGER ================= -->
   <div id="syllabus-distributor-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 hidden" data-action="closeModalOnBackdrop" data-modal="syllabus-distributor-modal">
     <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full shadow-2xl app-themed-card border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[90vh]">
@@ -3498,6 +3521,7 @@
   <script src="src/features/command-palette.js"></script>
   <script src="src/student/supabase-config.js"></script>
   <script src="src/features/portal-publish.js"></script>
+  <script src="src/features/cloud-sync.js"></script>
 
   <!-- Import / export -->
   <script src="src/io/data-center.js"></script>

@@ -5,37 +5,105 @@
  * export/import.
  * ======================================================================== */
 
-function saveAppState(immediate = false) {
+function buildAppStatePayload(timestampKey = 'updatedAt') {
+  const calEvts = (typeof academicCalendarEvents !== 'undefined' ? academicCalendarEvents : msuCalendarEvents);
+  const payload = {
+    version: 2,
+    semesterConfig,
+    courseData,
+    columnWidths,
+    weeklyTimetable,
+    academicCalendarEvents: calEvts,
+    msuCalendarEvents: calEvts,
+    plannerEntries,
+    studentRoster,
+    dailyNotes,
+    syllabusBacklog,
+    currentWeekViewIndex,
+    selectedMonthFilter,
+    plannerViewMode,
+    currentPlannerMonth,
+    plannerSectionFilter
+  };
+  payload[timestampKey] = new Date().toISOString();
+  return payload;
+}
+
+function applyAppStatePayload(data, options = {}) {
+  const validationErrors = validateBackupStructure(data);
+  if (validationErrors.length > 0) {
+    return { ok: false, error: validationErrors[0] };
+  }
+
+  semesterConfig = Object.assign({}, DEFAULT_DATA.semesterConfig, data.semesterConfig);
+  if (typeof sanitizeImageDataUrl === 'function') {
+    semesterConfig.schoolLogo = sanitizeImageDataUrl(semesterConfig.schoolLogo);
+  }
+  applyHeaderBranding();
+
+  courseData = data.courseData;
+  if (courseData && courseData.classroomLinks && typeof sanitizeHttpUrl === 'function') {
+    const cleanLinks = {};
+    Object.entries(courseData.classroomLinks).forEach(([k, v]) => {
+      const safe = sanitizeHttpUrl(v);
+      if (safe) cleanLinks[k] = safe;
+    });
+    courseData.classroomLinks = cleanLinks;
+  }
+  columnWidths = data.columnWidths || columnWidths;
+  weeklyTimetable = data.weeklyTimetable || weeklyTimetable;
+  const calEvts = data.academicCalendarEvents || data.msuCalendarEvents;
+  if (calEvts) {
+    msuCalendarEvents = calEvts;
+    if (typeof academicCalendarEvents !== 'undefined') academicCalendarEvents = calEvts;
+  }
+  plannerEntries = data.plannerEntries || plannerEntries;
+  studentRoster = data.studentRoster || studentRoster;
+  dailyNotes = data.dailyNotes || dailyNotes;
+  syllabusBacklog = data.syllabusBacklog || [];
+  if (data.currentWeekViewIndex) currentWeekViewIndex = data.currentWeekViewIndex;
+  if (data.selectedMonthFilter) selectedMonthFilter = data.selectedMonthFilter;
+  if (data.plannerViewMode) plannerViewMode = data.plannerViewMode;
+  if (data.currentPlannerMonth) currentPlannerMonth = data.currentPlannerMonth;
+  if (data.plannerSectionFilter) plannerSectionFilter = data.plannerSectionFilter;
+
+  if (typeof sortStudentRosterByName === 'function') {
+    sortStudentRosterByName();
+  }
+  cleanupOrphanedStudents();
+
+  if (typeof ensureStudentScores === 'function' && typeof getGradingConfig === 'function') {
+    (courseData?.subjects || []).forEach((sub) => {
+      (sub.sections || []).forEach((sec) => {
+        const sectionKey = `${sub.code} - ${sec}`;
+        const config = getGradingConfig(sectionKey);
+        studentRoster
+          .filter((s) => s.section === sectionKey || s.section === sec)
+          .forEach((s) => ensureStudentScores(s, config));
+      });
+    });
+  }
+
+  saveAppState(true, { skipCloudSync: Boolean(options.skipCloudSync) });
+  semesterDates = generateSemesterDateList();
+  Render.views('everything');
+  return { ok: true };
+}
+
+function saveAppState(immediate = false, options = {}) {
   clearTimeout(saveTimeout);
   const indicator = document.getElementById('save-status-indicator');
-  if (indicator) {
+  if (indicator && !(window.CloudSync && typeof window.CloudSync.isActive === 'function' && window.CloudSync.isActive())) {
     indicator.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0 animate-pulse shadow-[0_0_6px_rgba(251,191,36,0.8)]"></span><span class="tracking-wide">Saving...</span>';
   }
 
   const doSave = () => {
     try {
-      const calEvts = (typeof academicCalendarEvents !== 'undefined' ? academicCalendarEvents : msuCalendarEvents);
-      const payload = {
-        version: 2,
-        updatedAt: new Date().toISOString(),
-        semesterConfig,
-        courseData,
-        columnWidths,
-        weeklyTimetable,
-        academicCalendarEvents: calEvts,
-        msuCalendarEvents: calEvts,
-        plannerEntries,
-        studentRoster,
-        dailyNotes,
-        syllabusBacklog,
-        currentWeekViewIndex,
-        selectedMonthFilter,
-        plannerViewMode,
-        currentPlannerMonth,
-        plannerSectionFilter
-      };
+      const payload = buildAppStatePayload('updatedAt');
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-      if (indicator) {
+      if (window.CloudSync && typeof window.CloudSync.onLocalStateSaved === 'function' && !options.skipCloudSync) {
+        window.CloudSync.onLocalStateSaved(payload);
+      } else if (indicator && !(window.CloudSync && typeof window.CloudSync.isActive === 'function' && window.CloudSync.isActive())) {
         indicator.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0 shadow-[0_0_6px_rgba(52,211,153,0.8)]"></span><span class="tracking-wide">Saved Offline</span>';
       }
     } catch (e) {
@@ -153,26 +221,7 @@ function loadAppState() {
 }
 
 function exportBackupJSON() {
-  const calEvts = (typeof academicCalendarEvents !== 'undefined' ? academicCalendarEvents : msuCalendarEvents);
-  const payload = {
-    version: 2,
-    exportedAt: new Date().toISOString(),
-    semesterConfig,
-    courseData,
-    columnWidths,
-    weeklyTimetable,
-    academicCalendarEvents: calEvts,
-    msuCalendarEvents: calEvts,
-    plannerEntries,
-    studentRoster,
-    dailyNotes,
-    syllabusBacklog,
-    currentWeekViewIndex,
-    selectedMonthFilter,
-    plannerViewMode,
-    currentPlannerMonth,
-    plannerSectionFilter
-  };
+  const payload = buildAppStatePayload('exportedAt');
   const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
   const a = document.createElement('a');
   a.setAttribute('href', dataStr);
@@ -225,43 +274,11 @@ function importBackupJSON(event) {
   reader.onload = (e) => {
     try {
       const data = (typeof safeJsonParse === 'function') ? safeJsonParse(e.target.result) : JSON.parse(e.target.result);
-      const validationErrors = validateBackupStructure(data);
-      if (validationErrors.length > 0) {
-        showToast("Invalid backup: " + validationErrors[0], "⚠️");
+      const res = applyAppStatePayload(data);
+      if (!res.ok) {
+        showToast("Invalid backup: " + res.error, "⚠️");
         return;
       }
-
-      semesterConfig = Object.assign({}, DEFAULT_DATA.semesterConfig, data.semesterConfig);
-      if (typeof sanitizeImageDataUrl === 'function') {
-        semesterConfig.schoolLogo = sanitizeImageDataUrl(semesterConfig.schoolLogo);
-      }
-      applyHeaderBranding();
-
-      courseData = data.courseData;
-      if (courseData && courseData.classroomLinks && typeof sanitizeHttpUrl === 'function') {
-        const cleanLinks = {};
-        Object.entries(courseData.classroomLinks).forEach(([k, v]) => {
-          const safe = sanitizeHttpUrl(v);
-          if (safe) cleanLinks[k] = safe;
-        });
-        courseData.classroomLinks = cleanLinks;
-      }
-      columnWidths = data.columnWidths || columnWidths;
-      weeklyTimetable = data.weeklyTimetable || weeklyTimetable;
-      const calEvts = data.academicCalendarEvents || data.msuCalendarEvents;
-      if (calEvts) {
-        msuCalendarEvents = calEvts;
-        if (typeof academicCalendarEvents !== 'undefined') academicCalendarEvents = calEvts;
-      }
-      plannerEntries = data.plannerEntries || plannerEntries;
-      studentRoster = data.studentRoster || studentRoster;
-      dailyNotes = data.dailyNotes || dailyNotes;
-      syllabusBacklog = data.syllabusBacklog || [];
-
-      cleanupOrphanedStudents();
-      saveAppState();
-      semesterDates = generateSemesterDateList();
-      Render.views('everything');
       recordBackupCompleted();
       showToast("Backup imported and restored successfully!");
       closeTermSettingsModal();
