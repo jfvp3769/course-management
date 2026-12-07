@@ -296,7 +296,7 @@
         <div class="flex items-start sm:items-center justify-between gap-3 flex-wrap">
           <div>
             <h2 class="text-xs font-extrabold uppercase tracking-[0.08em] text-[var(--sp-muted)]">Cohort Distribution</h2>
-            <p class="text-xs text-[var(--sp-muted)] mt-0.5">Where your weighted score sits across the anonymized class spread</p>
+            <p class="text-xs text-[var(--sp-muted)] mt-0.5">Where your accumulated score sits across the anonymized class spread</p>
           </div>
           <div class="flex items-center gap-2 text-[11px] font-mono sp-tabular flex-wrap">
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--sp-surface-muted)] text-[var(--sp-text-secondary)]">
@@ -652,7 +652,7 @@
       <!-- Executive Bento KPI Grid -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 sp-animate-in sp-stagger-1">
         <article class="sp-card sp-kpi-card">
-          <div class="sp-kpi-label">Weighted Score</div>
+          <div class="sp-kpi-label">Accumulated Score</div>
           <div class="font-display text-3xl font-bold sp-tabular text-[var(--sp-text)] tracking-tight">${weightedNum.toFixed(2)}<span class="text-lg font-sans font-semibold text-[var(--sp-muted)]">%</span></div>
           ${privacy.showClassAvg && overallStats
             ? `<div class="inline-flex items-center gap-1 text-[11px] font-bold ${deltaClass}">${deltaIcon}<span>${deltaStr}</span></div>`
@@ -660,12 +660,12 @@
         </article>
 
         <article class="sp-card sp-kpi-card sp-kpi-hero">
-          <div class="sp-kpi-label">Official Grade</div>
+          <div class="sp-kpi-label">Tentative Grade</div>
           <div class="flex items-center gap-2.5 flex-wrap">
             <span class="font-display text-3xl font-bold sp-tabular text-[var(--sp-text)] tracking-tight">${escapeHtml(activeRec.official_grade)}</span>
             <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${gradeTone}">${escapeHtml(activeRec.grade_status)}</span>
           </div>
-          <div class="text-[11px] text-[var(--sp-muted)]">${activeRec.status_override ? `Status: ${escapeHtml(activeRec.status_override)}` : 'Based on course scale'}</div>
+          <div class="text-[11px] text-[var(--sp-muted)]">${activeRec.status_override ? `Status: ${escapeHtml(activeRec.status_override)}` : 'Not yet final'}</div>
         </article>
 
         <article class="sp-card sp-kpi-card">
@@ -845,7 +845,7 @@
       if (activityLabel) {
         detailLines.push(`Activity: ${activityLabel}`);
       }
-      detailLines.push(`Current Standing: ${Number(activeRec.weighted_total || 0).toFixed(2)}% (Official Grade: ${activeRec.official_grade || '—'})`);
+      detailLines.push(`Accumulated Score: ${Number(activeRec.weighted_total || 0).toFixed(2)}% (Tentative Grade: ${activeRec.official_grade || '—'})`);
     } else {
       subject = `[Student Portal] ${topic}${userEmail ? ` — ${userEmail}` : ''}`;
       if (userEmail) detailLines.push(`Signed-in Email: ${userEmail}`);
