@@ -95,6 +95,13 @@ function openTermSettingsModal() {
   }
 
   document.getElementById('term-settings-modal').classList.remove('hidden');
+
+  if (typeof renderTermSettingsFacultyAuth === 'function') {
+    renderTermSettingsFacultyAuth();
+  }
+  if (typeof refreshPortalAuthAndStatus === 'function') {
+    refreshPortalAuthAndStatus();
+  }
 }
 
 function closeTermSettingsModal() {

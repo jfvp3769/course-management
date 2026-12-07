@@ -853,7 +853,100 @@ function renderAdminAllowlistSection() {
   `;
 }
 
+function renderTermSettingsFacultyAuth() {
+  const container = document.getElementById('term-settings-faculty-auth');
+  if (!container) return;
+
+  if (_portalPublishState.user) {
+    const email = _portalPublishState.user.email || '';
+    const emailInput = document.getElementById('setting-faculty-email');
+    if (emailInput && !emailInput.value.trim() && email) {
+      emailInput.value = email;
+    }
+
+    const badgeClass = _portalPublishState.isAllowlisted
+      ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800'
+      : 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-800';
+
+    container.innerHTML = `
+      <div class="p-3 rounded-xl border ${badgeClass} flex items-center justify-between gap-2.5 flex-wrap">
+        <div class="min-w-0">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider">
+            ${_portalPublishState.isAllowlisted
+              ? (_portalPublishState.isAdmin ? 'Signed In • Admin Instructor' : 'Signed In • Verified Instructor')
+              : 'Signed In • Pending Faculty Approval'}
+          </div>
+          <div class="text-xs font-mono font-bold truncate mt-0.5">${escapeHtml(email)}</div>
+          <div class="text-[10px] opacity-80 mt-0.5">
+            ${_portalPublishState.isAllowlisted
+              ? 'Ready to publish grades to the Student Portal.'
+              : 'Share this email with your department admin to enable publishing.'}
+          </div>
+        </div>
+        <button type="button" data-action="facultyPortalSignOut" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white/80 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-white transition cursor-pointer shrink-0">
+          Sign Out
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  const isFileProtocol = typeof window !== 'undefined' && window.location && window.location.protocol === 'file:';
+  container.innerHTML = `
+    <div class="p-3 rounded-xl bg-slate-50/90 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">Instructor Portal Sign-In</span>
+        <span class="text-[10px] text-slate-400">Google SSO</span>
+      </div>
+      ${isFileProtocol ? `
+        <p class="text-[10px] text-amber-700 dark:text-amber-300 leading-relaxed">
+          Open the hosted <code class="font-mono">https://</code> web app to sign in with your <code class="font-mono">@msugensan.edu.ph</code> Google account.
+        </p>
+      ` : `
+        <button type="button" data-action="facultyPortalSignInGoogle" class="w-full py-2 px-3 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer flex items-center justify-center gap-2 shadow-2xs">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>
+          <span>Sign in with @msugensan.edu.ph Google</span>
+        </button>
+        <p class="text-[10px] text-slate-400 leading-relaxed">
+          Sign in once to auto-fill your faculty email and publish grades to the Student Portal.
+        </p>
+      `}
+    </div>
+  `;
+}
+
+// Complete PKCE Google OAuth callback automatically when returning to index.html
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  const _handleOAuthReturn = () => {
+    try {
+      const params = new URLSearchParams(window.location.search || '');
+      if (params.has('code')) {
+        refreshPortalAuthAndStatus().then(() => {
+          if (_portalPublishState.user && _portalPublishState.user.email) {
+            if (!semesterConfig.facultyEmail) {
+              semesterConfig.facultyEmail = _portalPublishState.user.email.toLowerCase();
+              if (typeof saveAppState === 'function') saveAppState();
+            }
+            if (typeof showToast === 'function') {
+              showToast(`Signed in as ${_portalPublishState.user.email}!`);
+            }
+          }
+          if (window.history && typeof window.history.replaceState === 'function') {
+            window.history.replaceState({}, document.title, window.location.pathname);
+          }
+        });
+      }
+    } catch (_) {}
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', _handleOAuthReturn, { once: true });
+  } else {
+    _handleOAuthReturn();
+  }
+}
+
 function renderStudentPortalPublishModal() {
+  renderTermSettingsFacultyAuth();
   const body = document.getElementById('student-portal-publish-body');
   if (!body) return;
 
