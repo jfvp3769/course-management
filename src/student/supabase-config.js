@@ -9,8 +9,7 @@
 const PORTAL_SUPABASE_URL = 'https://uftueuzaspbwmlniokfc.supabase.co';
 const PORTAL_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_5lbQYOu-hhc_FrREIvHSXw_I24-Xm0F';
 const PORTAL_SUPABASE_LOCAL_SDK = 'supabase.min.js';
-// Update this URL after deploying student.html to its dedicated origin (e.g. Cloudflare Pages / Netlify).
-const DEFAULT_STUDENT_PORTAL_URL = 'https://jfvp3769.github.io/course-management/student.html';
+const DEFAULT_STUDENT_PORTAL_URL = 'https://grade-dashboard.pages.dev/student.html';
 const ALLOWED_STUDENT_EMAIL_DOMAIN = 'msugensan.edu.ph';
 const ALLOWED_STUDENT_EMAIL_REGEX = /^[^\s@]+@msugensan\.edu\.ph$/i;
 
@@ -26,10 +25,6 @@ function getStudentPortalUrl() {
   try {
     if (typeof window !== 'undefined' && window.STUDENT_PORTAL_URL_OVERRIDE) {
       return String(window.STUDENT_PORTAL_URL_OVERRIDE);
-    }
-    if (typeof window !== 'undefined' && window.location && /^https?:$/i.test(window.location.protocol)) {
-      const base = window.location.href.replace(/[^/]*([?#].*)?$/, '');
-      return base + 'student.html';
     }
   } catch (_) {}
   return DEFAULT_STUDENT_PORTAL_URL;
