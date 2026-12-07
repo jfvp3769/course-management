@@ -43,7 +43,7 @@
       }
     };
   </script>
-  <link rel="stylesheet" href="css/student-portal.css?v=2.82">
+  <link rel="stylesheet" href="css/student-portal.css?v=2.84">
 </head>
 <body class="min-h-screen flex flex-col sp-canvas">
 
@@ -81,7 +81,7 @@
           </div>
           <h1 class="font-display text-2xl font-bold tracking-tight text-[var(--sp-text)]">View Your Class Standing</h1>
           <p class="text-xs text-[var(--sp-muted)] leading-relaxed max-w-xs mx-auto">
-            Sign in with your <strong class="text-[var(--sp-text)]">institutional email</strong> registered in class. Your dashboard is strictly private—only you can view your scores and anonymized percentiles.
+            Sign in with your <strong class="text-[var(--sp-text)]">@msugensan.edu.ph</strong> institutional email registered in class. Your dashboard is strictly private—only you can view your scores and anonymized percentiles.
           </p>
         </div>
 
@@ -90,8 +90,9 @@
         <!-- Email OTP Form -->
         <form id="sp-otp-email-form" class="space-y-3.5">
           <div>
-            <label for="sp-student-email" class="block text-xs font-bold text-[var(--sp-text)] mb-1.5">Institutional Email</label>
-            <input id="sp-student-email" type="email" required autocomplete="email" placeholder="firstname.lastname@msugensan.edu.ph" class="sp-input">
+            <label for="sp-student-email" class="block text-xs font-bold text-[var(--sp-text)] mb-1.5">MSU-GenSan Email</label>
+            <input id="sp-student-email" type="email" required autocomplete="email" pattern="^[^\s@]+@[Mm][Ss][Uu][Gg][Ee][Nn][Ss][Aa][Nn]\.[Ee][Dd][Uu]\.[Pp][Hh]$" title="Please enter your @msugensan.edu.ph institutional email" placeholder="firstname.lastname@msugensan.edu.ph" class="sp-input">
+            <p class="text-[11px] text-[var(--sp-muted)] mt-1">Only <span class="font-mono font-semibold text-[var(--sp-text-secondary)]">@msugensan.edu.ph</span> accounts are accepted.</p>
           </div>
           <button type="submit" id="sp-send-otp-btn" class="sp-btn-primary w-full">
             Send Login Code to Email
@@ -214,7 +215,7 @@
     </div>
   </footer>
 
-  <script src="src/student/supabase-config.js?v=2.82"></script>
-  <script src="src/student/student-app.js?v=2.82"></script>
+  <script src="src/student/supabase-config.js?v=2.84"></script>
+  <script src="src/student/student-app.js?v=2.84"></script>
 </body>
 </html>

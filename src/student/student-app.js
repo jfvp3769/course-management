@@ -311,29 +311,29 @@
             </span>
           </div>
         </div>
-        <div class="pt-1 pb-1 px-1">
-          <div class="grid grid-cols-5 text-[10px] font-bold uppercase tracking-wider text-[var(--sp-muted)] mb-2.5">
-            <span class="text-left">Min</span>
-            <span class="text-center">Q1</span>
-            <span class="text-center text-[var(--sp-text)]">Med</span>
-            <span class="text-center">Q3</span>
-            <span class="text-right">Max</span>
+        <div class="pt-1 pb-1 px-1" data-dist-chart>
+          <div class="sp-dist-axis sp-dist-axis-top text-[10px] font-bold uppercase tracking-wider text-[var(--sp-muted)] mb-2" aria-hidden="true">
+            <span class="sp-dist-label" data-dist-idx="0" data-dist-pos="0" style="left:0%;">Min</span>
+            <span class="sp-dist-label" data-dist-idx="1" data-dist-pos="${p25Left.toFixed(2)}" style="left:${p25Left.toFixed(2)}%;">Q1</span>
+            <span class="sp-dist-label text-[var(--sp-text)]" data-dist-idx="2" data-dist-pos="${medLeft.toFixed(2)}" style="left:${medLeft.toFixed(2)}%;">Med</span>
+            <span class="sp-dist-label" data-dist-idx="3" data-dist-pos="${p75Left.toFixed(2)}" style="left:${p75Left.toFixed(2)}%;">Q3</span>
+            <span class="sp-dist-label" data-dist-idx="4" data-dist-pos="100" style="left:100%;">Max</span>
           </div>
           <div class="sp-dist-track">
-            <div class="sp-dist-iqr" style="left:${p25Left.toFixed(1)}%; width:${Math.max(2, p75Left - p25Left).toFixed(1)}%;" title="Middle 50% of class (${stats.p25.toFixed(1)}% – ${stats.p75.toFixed(1)}%)"></div>
+            <div class="sp-dist-iqr" style="left:${p25Left.toFixed(2)}%; width:${Math.max(2, p75Left - p25Left).toFixed(2)}%;" title="Middle 50% of class (${stats.p25.toFixed(1)}% – ${stats.p75.toFixed(1)}%)"></div>
             <div class="sp-dist-tick sp-dist-tick-end" style="left:0%;" title="Minimum: ${min.toFixed(1)}%"></div>
-            <div class="sp-dist-tick sp-dist-tick-q" style="left:${p25Left.toFixed(1)}%;" title="Q1 (25th %ile): ${stats.p25.toFixed(1)}%"></div>
-            <div class="sp-dist-median" style="left:${medLeft.toFixed(1)}%;" title="Class Median: ${stats.median.toFixed(1)}%"></div>
-            <div class="sp-dist-tick sp-dist-tick-q" style="left:${p75Left.toFixed(1)}%;" title="Q3 (75th %ile): ${stats.p75.toFixed(1)}%"></div>
+            <div class="sp-dist-tick sp-dist-tick-q" style="left:${p25Left.toFixed(2)}%;" title="Q1 (25th %ile): ${stats.p25.toFixed(1)}%"></div>
+            <div class="sp-dist-median" style="left:${medLeft.toFixed(2)}%;" title="Class Median: ${stats.median.toFixed(1)}%"></div>
+            <div class="sp-dist-tick sp-dist-tick-q" style="left:${p75Left.toFixed(2)}%;" title="Q3 (75th %ile): ${stats.p75.toFixed(1)}%"></div>
             <div class="sp-dist-tick sp-dist-tick-end" style="left:100%;" title="Maximum: ${max.toFixed(1)}%"></div>
-            <div class="sp-dist-you" style="left:${youLeft.toFixed(1)}%;" title="Your Score: ${Number(studentScore).toFixed(2)}%"></div>
+            <div class="sp-dist-you" style="left:${youLeft.toFixed(2)}%;" title="Your Score: ${Number(studentScore).toFixed(2)}%"></div>
           </div>
-          <div class="grid grid-cols-5 text-[11px] font-mono font-semibold sp-tabular text-[var(--sp-text-secondary)] mt-2.5">
-            <span class="text-left">${min.toFixed(1)}%</span>
-            <span class="text-center">${stats.p25.toFixed(1)}%</span>
-            <span class="text-center font-extrabold text-[var(--sp-text)]">${stats.median.toFixed(1)}%</span>
-            <span class="text-center">${stats.p75.toFixed(1)}%</span>
-            <span class="text-right">${max.toFixed(1)}%</span>
+          <div class="sp-dist-axis sp-dist-axis-bottom text-[10px] sm:text-[11px] font-mono font-semibold sp-tabular text-[var(--sp-text-secondary)] mt-2">
+            <span class="sp-dist-label" data-dist-idx="0" data-dist-pos="0" style="left:0%;"><span class="sr-only">Min </span>${min.toFixed(1)}%</span>
+            <span class="sp-dist-label" data-dist-idx="1" data-dist-pos="${p25Left.toFixed(2)}" style="left:${p25Left.toFixed(2)}%;"><span class="sr-only">Q1 </span>${stats.p25.toFixed(1)}%</span>
+            <span class="sp-dist-label font-extrabold text-[var(--sp-text)]" data-dist-idx="2" data-dist-pos="${medLeft.toFixed(2)}" style="left:${medLeft.toFixed(2)}%;"><span class="sr-only">Median </span>${stats.median.toFixed(1)}%</span>
+            <span class="sp-dist-label" data-dist-idx="3" data-dist-pos="${p75Left.toFixed(2)}" style="left:${p75Left.toFixed(2)}%;"><span class="sr-only">Q3 </span>${stats.p75.toFixed(1)}%</span>
+            <span class="sp-dist-label" data-dist-idx="4" data-dist-pos="100" style="left:100%;"><span class="sr-only">Max </span>${max.toFixed(1)}%</span>
           </div>
         </div>
       </article>
@@ -473,7 +473,8 @@
     const deltaClass = avgDelta >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
     const gradeTone = getGradeTone(activeRec.official_grade, activeRec.grade_status);
     const publishedAt = new Date(activeRec.published_at);
-    const publishedDate = publishedAt.toLocaleDateString(undefined, { dateStyle: 'medium' });
+    const publishedShortDate = publishedAt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const publishedYear = publishedAt.getFullYear();
     const publishedTime = publishedAt.toLocaleTimeString(undefined, { timeStyle: 'short' });
 
     // Multi-subject selector bar
@@ -557,7 +558,6 @@
           <tr>
             <th scope="row" class="text-[13px] text-[var(--sp-text)]">
               <span class="font-bold">${escapeHtml(sub.name)}</span>
-              <span class="text-[11px] font-medium text-[var(--sp-muted)] ml-1.5">${sub.weight}% of ${escapeHtml(cat.name)}</span>
             </th>
             <td data-col="score" class="text-xs font-mono sp-tabular text-right whitespace-nowrap">
               <div class="inline-flex items-center justify-end gap-2">
@@ -669,41 +669,42 @@
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 sp-animate-in sp-stagger-1">
         <article class="sp-card sp-kpi-card">
           <div class="sp-kpi-label">Accumulated Score</div>
-          <div class="font-display text-3xl font-bold sp-tabular text-[var(--sp-text)] tracking-tight">${weightedNum.toFixed(2)}<span class="text-lg font-sans font-semibold text-[var(--sp-muted)]">%</span></div>
+          <div class="sp-kpi-value">${weightedNum.toFixed(2)}<span class="sp-kpi-unit">%</span></div>
           ${privacy.showClassAvg && overallStats
-            ? `<div class="inline-flex items-center gap-1 text-[11px] font-bold ${deltaClass}">${deltaIcon}<span>${deltaStr}</span></div>`
-            : '<div class="text-[11px] text-[var(--sp-muted)]">Current standing</div>'}
+            ? `<div class="sp-kpi-sub inline-flex items-center gap-1 font-bold ${deltaClass}">${deltaIcon}<span>${deltaStr}</span></div>`
+            : '<div class="sp-kpi-sub">Current standing</div>'}
         </article>
 
         <article class="sp-card sp-kpi-card sp-kpi-hero">
           <div class="sp-kpi-label">Tentative Grade</div>
-          <div class="flex items-center gap-2.5 flex-wrap">
-            <span class="font-display text-3xl font-bold sp-tabular text-[var(--sp-text)] tracking-tight">${escapeHtml(activeRec.official_grade)}</span>
-            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${gradeTone}">${escapeHtml(activeRec.grade_status)}</span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="sp-kpi-value">${escapeHtml(activeRec.official_grade)}</span>
+            <span class="text-[11px] leading-tight font-bold px-2.5 py-0.5 rounded-full border ${gradeTone}">${escapeHtml(activeRec.grade_status)}</span>
           </div>
-          <div class="text-[11px] text-[var(--sp-muted)]">${activeRec.status_override ? `Status: ${escapeHtml(activeRec.status_override)}` : 'Not yet final'}</div>
+          <div class="sp-kpi-sub">${activeRec.status_override ? `Status: ${escapeHtml(activeRec.status_override)}` : 'Not yet final'}</div>
         </article>
 
         <article class="sp-card sp-kpi-card">
           <div class="sp-kpi-label">${scope === 'subject' ? 'Subject Percentile' : 'Section Percentile'}</div>
           ${overallRank && privacy.showPercentile ? `
-            <div class="font-display text-3xl font-bold sp-tabular tracking-tight" style="color: var(--sp-accent);">${formatOrdinal(overallRank.percentile)}</div>
-            <div class="text-[11px] font-semibold text-[var(--sp-text-secondary)] sp-tabular">
+            <div class="sp-kpi-value" style="color: var(--sp-accent);">${formatOrdinal(overallRank.percentile)}</div>
+            <div class="sp-kpi-sub font-semibold text-[var(--sp-text-secondary)] sp-tabular">
               Top ${overallRank.topPct}%${privacy.showExactRank ? ` &bull; Rank #${overallRank.rank}/${overallRank.total}` : ''}
             </div>
           ` : `
-            <div class="font-display text-2xl font-bold text-[var(--sp-muted)]">—</div>
-            <div class="text-[11px] text-[var(--sp-muted)]">Hidden or small cohort</div>
+            <div class="sp-kpi-value text-[var(--sp-muted)]">—</div>
+            <div class="sp-kpi-sub">Hidden or small cohort</div>
           `}
         </article>
 
         <article class="sp-card sp-kpi-card">
           <div class="sp-kpi-label">Last Published</div>
-          <div class="text-sm font-extrabold text-[var(--sp-text)] leading-snug sp-tabular">
-            <span class="block sm:inline">${escapeHtml(publishedDate)}<span class="hidden sm:inline">, </span></span><span class="block sm:inline whitespace-nowrap">${escapeHtml(publishedTime)}</span>
+          <div class="flex items-baseline gap-x-1.5 gap-y-0.5 flex-wrap">
+            <span class="sp-kpi-value whitespace-nowrap">${escapeHtml(publishedShortDate)}</span>
+            <span class="sp-kpi-meta whitespace-nowrap">${publishedYear} &middot; ${escapeHtml(publishedTime)}</span>
           </div>
-          <div class="inline-flex items-center gap-1.5 text-[11px] text-[var(--sp-muted)]">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <div class="sp-kpi-sub inline-flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
             <span>Verified instructor release</span>
           </div>
         </article>
@@ -714,10 +715,6 @@
       <!-- Breakdown Section Header -->
       <div class="flex items-center justify-between gap-3 flex-wrap pt-1 no-print sp-animate-in sp-stagger-3">
         <h2 class="text-xs font-extrabold uppercase tracking-[0.08em] text-[var(--sp-muted)]">Scores &amp; Percentiles</h2>
-        <button type="button" id="sp-print-btn" class="sp-btn-ghost inline-flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-          <span>Print Summary</span>
-        </button>
       </div>
 
       <div class="space-y-4">${categoriesHtml}</div>
@@ -812,11 +809,145 @@
       });
     });
 
-    const printBtn = document.getElementById('sp-print-btn');
-    if (printBtn) printBtn.addEventListener('click', () => window.print());
-
     root.querySelectorAll('[data-open-ask-prof]').forEach(btn => {
       btn.addEventListener('click', () => openAskProfDialog());
+    });
+
+    bindCategoryAccordionFallback(root);
+
+    if (state.distResizeObserver) {
+      state.distResizeObserver.disconnect();
+      state.distResizeObserver = null;
+    }
+
+    const distChart = root.querySelector('[data-dist-chart]');
+    if (distChart) {
+      const runLayout = () => layoutDistributionLabels(distChart);
+      runLayout();
+      requestAnimationFrame(runLayout);
+      if (typeof ResizeObserver === 'function') {
+        state.distResizeObserver = new ResizeObserver(runLayout);
+        state.distResizeObserver.observe(distChart);
+      }
+    }
+  }
+
+  function bindCategoryAccordionFallback(root) {
+    const supportsNative = typeof CSS !== 'undefined'
+      && typeof CSS.supports === 'function'
+      && CSS.supports('interpolate-size', 'allow-keywords')
+      && CSS.supports('selector(::details-content)');
+    if (supportsNative) return;
+
+    const prefersReduced = () => typeof window !== 'undefined'
+      && typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    root.querySelectorAll('details.sp-cat-card').forEach(details => {
+      const summary = details.querySelector(':scope > summary.sp-cat-header');
+      const content = details.querySelector(':scope > .sp-table-wrapper');
+      if (!summary || !content || typeof content.animate !== 'function') return;
+
+      let activeAnim = null;
+      let isClosing = false;
+
+      summary.addEventListener('click', (e) => {
+        if (prefersReduced()) return;
+        e.preventDefault();
+
+        const currentHeight = content.getBoundingClientRect().height;
+        if (activeAnim) {
+          activeAnim.cancel();
+          activeAnim = null;
+        }
+
+        if (details.open && !isClosing) {
+          isClosing = true;
+          details.classList.add('is-closing');
+          content.style.overflow = 'hidden';
+          activeAnim = content.animate([
+            { height: `${currentHeight}px`, opacity: 1, transform: 'translateY(0)' },
+            { height: '0px', opacity: 0, transform: 'translateY(-10px)' }
+          ], { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+          activeAnim.onfinish = () => {
+            details.open = false;
+            details.classList.remove('is-closing');
+            content.style.overflow = '';
+            isClosing = false;
+            activeAnim = null;
+          };
+          activeAnim.oncancel = () => {
+            details.classList.remove('is-closing');
+            content.style.overflow = '';
+            isClosing = false;
+          };
+        } else {
+          isClosing = false;
+          details.classList.remove('is-closing');
+          const startHeight = details.open ? currentHeight : 0;
+          details.open = true;
+          const targetHeight = content.scrollHeight;
+          content.style.overflow = 'hidden';
+          activeAnim = content.animate([
+            { height: `${startHeight}px`, opacity: startHeight > 0 ? 0.5 : 0, transform: 'translateY(-10px)' },
+            { height: `${targetHeight}px`, opacity: 1, transform: 'translateY(0)' }
+          ], { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+          activeAnim.onfinish = () => {
+            content.style.overflow = '';
+            activeAnim = null;
+          };
+          activeAnim.oncancel = () => {
+            content.style.overflow = '';
+          };
+        }
+      });
+    });
+  }
+
+  function layoutDistributionLabels(chartEl) {
+    if (!chartEl) return;
+    const track = chartEl.querySelector('.sp-dist-track');
+    const topLabels = [...chartEl.querySelectorAll('.sp-dist-axis-top .sp-dist-label')];
+    const botLabels = [...chartEl.querySelectorAll('.sp-dist-axis-bottom .sp-dist-label')];
+    if (!track || topLabels.length !== 5 || botLabels.length !== 5) return;
+
+    const width = track.clientWidth;
+    if (width <= 0) return;
+
+    const gap = width < 380 ? 4 : 6;
+    const items = topLabels.map((topEl, i) => {
+      const botEl = botLabels[i];
+      const posPct = Number(topEl.getAttribute('data-dist-pos')) || 0;
+      const w = Math.max(topEl.offsetWidth, botEl.offsetWidth, 16);
+      const tickX = (posPct / 100) * width;
+      let x = i === 0 ? 0 : (i === 4 ? width - w : tickX - w / 2);
+      x = Math.max(0, Math.min(width - w, x));
+      return { topEl, botEl, w, x };
+    });
+
+    // Forward pass: push right to prevent overlaps
+    for (let i = 1; i < items.length; i++) {
+      const minX = items[i - 1].x + items[i - 1].w + gap;
+      if (items[i].x < minX) items[i].x = minX;
+    }
+
+    // Clamp right edge and backward pass: push left if overflowing right
+    const last = items[items.length - 1];
+    if (last.x + last.w > width) {
+      last.x = Math.max(0, width - last.w);
+    }
+    for (let i = items.length - 2; i >= 0; i--) {
+      const maxX = items[i + 1].x - items[i].w - gap;
+      if (items[i].x > maxX) items[i].x = Math.max(0, maxX);
+    }
+
+    // Center both top label and bottom % on the same resolved x so pairs stay aligned
+    items.forEach(({ topEl, botEl, w, x }) => {
+      const center = x + w / 2;
+      topEl.style.left = `${center.toFixed(1)}px`;
+      topEl.style.transform = 'translateX(-50%)';
+      botEl.style.left = `${center.toFixed(1)}px`;
+      botEl.style.transform = 'translateX(-50%)';
     });
   }
 
@@ -1085,19 +1216,69 @@
     }
   }
 
+  function isAllowedPortalEmail(email) {
+    if (typeof isAllowedInstitutionalEmail === 'function') {
+      return isAllowedInstitutionalEmail(email);
+    }
+    return /^[^\s@]+@msugensan\.edu\.ph$/i.test(String(email || '').trim().toLowerCase());
+  }
+
   async function initAuthHandlers() {
     const sb = await getPortalSupabaseClient();
+    const allowedDomain = typeof ALLOWED_STUDENT_EMAIL_DOMAIN === 'string'
+      ? ALLOWED_STUDENT_EMAIL_DOMAIN
+      : 'msugensan.edu.ph';
 
     const emailForm = document.getElementById('sp-otp-email-form');
     const verifyForm = document.getElementById('sp-otp-verify-form');
     const googleBtn = document.getElementById('sp-google-btn');
     const signOutBtn = document.getElementById('sp-signout-btn');
 
+    let isRejectingUnauthorized = false;
+
+    async function handleSession(session) {
+      const user = session ? session.user : null;
+      if (!user) {
+        state.user = null;
+        showView('auth');
+        return;
+      }
+
+      const email = String(user.email || '').trim().toLowerCase();
+      if (!isAllowedPortalEmail(email)) {
+        if (isRejectingUnauthorized) return;
+        isRejectingUnauthorized = true;
+        try {
+          state.user = null;
+          state.allRecords = [];
+          state.records = [];
+          state.selectedRecordId = null;
+          await sb.auth.signOut();
+          showView('auth');
+          showAuthAlert(
+            `Access restricted: "${email || 'this account'}" is not an @${allowedDomain} email. Please sign in with your @${allowedDomain} institutional account.`,
+            'error'
+          );
+        } finally {
+          isRejectingUnauthorized = false;
+        }
+        return;
+      }
+
+      state.user = user;
+      await loadStudentRecords();
+    }
+
     if (emailForm) {
       emailForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const email = (document.getElementById('sp-student-email')?.value || '').trim().toLowerCase();
         if (!email || !email.includes('@')) return;
+        if (!isAllowedPortalEmail(email)) {
+          verifyForm?.classList.add('hidden');
+          showAuthAlert(`Only @${allowedDomain} institutional emails are allowed in the Student Portal.`, 'error');
+          return;
+        }
         const btn = document.getElementById('sp-send-otp-btn');
         if (btn) btn.disabled = true;
         try {
@@ -1126,6 +1307,10 @@
         const token = (document.getElementById('sp-student-otp')?.value || '').trim();
         const email = state.otpEmail || (document.getElementById('sp-student-email')?.value || '').trim().toLowerCase();
         if (!email || !token) return;
+        if (!isAllowedPortalEmail(email)) {
+          showAuthAlert(`Only @${allowedDomain} institutional emails are allowed in the Student Portal.`, 'error');
+          return;
+        }
         const btn = document.getElementById('sp-verify-otp-btn');
         if (btn) btn.disabled = true;
         try {
@@ -1146,7 +1331,11 @@
           const { error } = await sb.auth.signInWithOAuth({
             provider: 'google',
             options: {
-              redirectTo: window.location.href.split('#')[0]
+              redirectTo: window.location.href.split('#')[0],
+              queryParams: {
+                hd: allowedDomain,
+                prompt: 'select_account'
+              }
             }
           });
           if (error) throw error;
@@ -1162,26 +1351,17 @@
         state.user = null;
         state.records = [];
         state.selectedRecordId = null;
+        showAuthAlert('');
         showView('auth');
       });
     }
 
     sb.auth.onAuthStateChange((_event, session) => {
-      state.user = session ? session.user : null;
-      if (state.user) {
-        loadStudentRecords();
-      } else {
-        showView('auth');
-      }
+      handleSession(session);
     });
 
     const { data: { session } } = await sb.auth.getSession();
-    state.user = session ? session.user : null;
-    if (state.user) {
-      await loadStudentRecords();
-    } else {
-      showView('auth');
-    }
+    await handleSession(session);
   }
 
   document.addEventListener('DOMContentLoaded', () => {

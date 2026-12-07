@@ -11,6 +11,13 @@ const PORTAL_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_5lbQYOu-hhc_FrREIvHSXw_I
 const PORTAL_SUPABASE_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js';
 const DEFAULT_STUDENT_PORTAL_URL = 'https://jfvp3769.github.io/course-management/student.html';
 const DEFAULT_INSTRUCTOR_EMAIL = 'johnfrancis.pedroso@msugensan.edu.ph';
+const ALLOWED_STUDENT_EMAIL_DOMAIN = 'msugensan.edu.ph';
+const ALLOWED_STUDENT_EMAIL_REGEX = /^[^\s@]+@msugensan\.edu\.ph$/i;
+
+function isAllowedInstitutionalEmail(email) {
+  const normalized = String(email || '').trim().toLowerCase();
+  return ALLOWED_STUDENT_EMAIL_REGEX.test(normalized);
+}
 
 let _portalSupabaseClient = null;
 let _portalSupabaseLoadPromise = null;

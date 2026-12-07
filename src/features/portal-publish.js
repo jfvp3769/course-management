@@ -207,14 +207,21 @@ function buildPortalPublishPayloads(selectedSectionKeys, privacySettings) {
       ? (evaluatedBySubject.get(courseCode) || []).filter(ev => !ev.excluded)
       : [];
 
-    // Check missing or duplicate emails
+    // Check missing, non-institutional, or duplicate emails
+    const isAllowedEmail = (em) => (typeof isAllowedInstitutionalEmail === 'function')
+      ? isAllowedInstitutionalEmail(em)
+      : /^[^\s@]+@msugensan\.edu\.ph$/i.test(String(em || '').trim().toLowerCase());
+
     const seenEmails = new Set();
     let missingEmailCount = 0;
+    let nonInstitutionalEmailCount = 0;
     let duplicateEmailCount = 0;
     evals.forEach(ev => {
       const email = String(ev.student.email || '').trim().toLowerCase();
       if (!email || !email.includes('@')) {
         missingEmailCount++;
+      } else if (!isAllowedEmail(email)) {
+        nonInstitutionalEmailCount++;
       } else if (seenEmails.has(email)) {
         duplicateEmailCount++;
       } else {
@@ -223,6 +230,9 @@ function buildPortalPublishPayloads(selectedSectionKeys, privacySettings) {
     });
     if (missingEmailCount > 0) {
       warnings.push(`${secKey}: ${missingEmailCount} student(s) have no valid email and won't be able to sign in.`);
+    }
+    if (nonInstitutionalEmailCount > 0) {
+      warnings.push(`${secKey}: ${nonInstitutionalEmailCount} student(s) do not use an @msugensan.edu.ph email and were skipped.`);
     }
     if (duplicateEmailCount > 0) {
       warnings.push(`${secKey}: ${duplicateEmailCount} duplicate student email(s) detected.`);
@@ -338,7 +348,7 @@ function buildPortalPublishPayloads(selectedSectionKeys, privacySettings) {
 
     evals.forEach(ev => {
       const email = String(ev.student.email || '').trim().toLowerCase();
-      if (!email || !email.includes('@')) return; // Cannot authenticate without a valid email
+      if (!isAllowedEmail(email)) return; // Only @msugensan.edu.ph institutional emails are allowed in the student portal
 
       const canRankSection = !ev.excluded && activeSectionEvals.length >= minCohort;
       const canRankSubject = !ev.excluded && hasMultiSectionSubject && activeSubjectEvals.length >= minCohort;
