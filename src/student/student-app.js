@@ -1267,11 +1267,18 @@
     const signOutBtn = document.getElementById('sp-signout-btn');
 
     let isRejectingUnauthorized = false;
+    let activeUserKey = null;
+    let loadingUserKey = null;
 
-    async function handleSession(session) {
+    async function handleSession(session, eventName = '') {
       const user = session ? session.user : null;
       if (!user) {
+        activeUserKey = null;
+        loadingUserKey = null;
         state.user = null;
+        state.allRecords = [];
+        state.records = [];
+        state.selectedRecordId = null;
         showView('auth');
         return;
       }
@@ -1281,6 +1288,8 @@
         if (isRejectingUnauthorized) return;
         isRejectingUnauthorized = true;
         try {
+          activeUserKey = null;
+          loadingUserKey = null;
           state.user = null;
           state.allRecords = [];
           state.records = [];
@@ -1297,8 +1306,24 @@
         return;
       }
 
+      const userKey = user.id || email;
       state.user = user;
-      await loadStudentRecords();
+
+      // Skip redundant reloads on duplicate INITIAL_SESSION / getSession(),
+      // TOKEN_REFRESHED, or tab-focus SIGNED_IN events for the same user.
+      if (eventName === 'TOKEN_REFRESHED' || activeUserKey === userKey || loadingUserKey === userKey) {
+        return;
+      }
+
+      loadingUserKey = userKey;
+      try {
+        await loadStudentRecords();
+        activeUserKey = userKey;
+      } finally {
+        if (loadingUserKey === userKey) {
+          loadingUserKey = null;
+        }
+      }
     }
 
     if (googleBtn) {
@@ -1324,7 +1349,10 @@
     if (signOutBtn) {
       signOutBtn.addEventListener('click', async () => {
         await sb.auth.signOut();
+        activeUserKey = null;
+        loadingUserKey = null;
         state.user = null;
+        state.allRecords = [];
         state.records = [];
         state.selectedRecordId = null;
         showAuthAlert('');
@@ -1332,12 +1360,21 @@
       });
     }
 
-    sb.auth.onAuthStateChange((_event, session) => {
-      handleSession(session);
+    let initialSessionReceived = false;
+    sb.auth.onAuthStateChange((event, session) => {
+      if (event === 'INITIAL_SESSION') {
+        initialSessionReceived = true;
+      }
+      // Defer async Supabase queries out of the auth callback to avoid lock contention
+      setTimeout(() => {
+        handleSession(session, event);
+      }, 0);
     });
 
     const { data: { session } } = await sb.auth.getSession();
-    await handleSession(session);
+    if (!initialSessionReceived) {
+      await handleSession(session, 'INITIAL_SESSION');
+    }
   }
 
   document.addEventListener('DOMContentLoaded', () => {
