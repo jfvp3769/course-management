@@ -53,6 +53,12 @@
       e.preventDefault();
     }
 
+    // Auto-close any parent gradebook dropdown menu upon selecting an option (except the toggles themselves)
+    if (!actionName.startsWith('toggleGradebook')) {
+      const parentMenu = target.closest('#gradebook-enroll-menu, #gradebook-more-menu, #gradebook-comms-menu');
+      if (parentMenu) parentMenu.classList.add('hidden');
+    }
+
     // 1. Check ActionRegistry first
     const handler = ActionRegistry.get(actionName);
     if (typeof handler === 'function') {
@@ -89,6 +95,15 @@
         }
       }
 
+      // Close gradebook dropdown menus if clicking outside their wrappers
+      ['gradebook-enroll-menu-wrap', 'gradebook-more-menu-wrap', 'gradebook-comms-menu-wrap'].forEach(wrapId => {
+        const wrap = document.getElementById(wrapId);
+        if (wrap && !wrap.contains(e.target)) {
+          const menu = wrap.querySelector('#gradebook-enroll-menu, #gradebook-more-menu, #gradebook-comms-menu');
+          if (menu && !menu.classList.contains('hidden')) menu.classList.add('hidden');
+        }
+      });
+
       const target = e.target.closest('[data-action]');
       if (!target) return;
       dispatchAction(target.dataset.action, e, target, 'click');
@@ -119,8 +134,13 @@
 
     // 5. Keydown events (grid navigation)
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && typeof window.closeStudentEmailMenu === 'function') {
-        window.closeStudentEmailMenu();
+      if (e.key === 'Escape') {
+        if (typeof window.closeStudentEmailMenu === 'function') {
+          window.closeStudentEmailMenu();
+        }
+        if (typeof window.closeGradebookMenus === 'function') {
+          window.closeGradebookMenus();
+        }
       }
       const target = e.target.closest('[data-action-keydown]');
       if (!target) return;
@@ -199,6 +219,36 @@
     },
     switchTab: (e, target, data) => {
       if (typeof window.switchTab === 'function') window.switchTab(data.tab);
+    },
+    toggleMeetingCompletedFromDashboard: (e, target, data) => {
+      if (typeof window.toggleMeetingCompletedFromDashboard === 'function') {
+        window.toggleMeetingCompletedFromDashboard(e, target, data);
+      }
+    },
+    jumpToLessonFromDashboard: (e, target, data) => {
+      if (typeof window.jumpToLessonFromDashboard === 'function') {
+        window.jumpToLessonFromDashboard(e, target, data);
+      }
+    },
+    jumpToSectionGradebook: (e, target, data) => {
+      if (typeof window.jumpToSectionGradebook === 'function') {
+        window.jumpToSectionGradebook(e, target, data);
+      }
+    },
+    jumpToCalendarFromDashboard: (e, target, data) => {
+      if (typeof window.jumpToCalendarFromDashboard === 'function') {
+        window.jumpToCalendarFromDashboard(e, target, data);
+      }
+    },
+    triggerBackupFromDashboard: (e, target, data) => {
+      if (typeof window.triggerBackupFromDashboard === 'function') {
+        window.triggerBackupFromDashboard(e, target, data);
+      }
+    },
+    executeDashboardActionItem: (e, target, data) => {
+      if (typeof window.executeDashboardActionItem === 'function') {
+        window.executeDashboardActionItem(e, target, data);
+      }
     },
     toggleTabSidebar: (e, target, data) => {
       if (typeof window.toggleTabSidebar === 'function') window.toggleTabSidebar(data.tab);
@@ -401,6 +451,21 @@
     openClassroomModal: (e, target, data) => {
       if (typeof window.openClassroomModal === 'function') window.openClassroomModal(data.course, data.section);
     },
+    closeClassroomScoresModal: () => {
+      if (typeof window.closeClassroomScoresModal === 'function') window.closeClassroomScoresModal();
+    },
+    confirmClassroomScoresImport: () => {
+      if (typeof window.confirmClassroomScoresImport === 'function') window.confirmClassroomScoresImport();
+    },
+    onClassroomTargetSectionChange: (e, target) => {
+      if (typeof window.onClassroomTargetSectionChange === 'function') window.onClassroomTargetSectionChange(target.value);
+    },
+    triggerGradebookImportScores: () => {
+      if (typeof window.triggerGradebookImportScores === 'function') window.triggerGradebookImportScores();
+    },
+    importGradebookScoresCSV: (e) => {
+      if (typeof window.importGradebookScoresCSV === 'function') window.importGradebookScoresCSV(e);
+    },
     // Roster
     toggleStudentEmailMenu: (e, target, data) => {
       if (e) e.stopPropagation();
@@ -477,6 +542,21 @@
     jumpToMatrixDate: (e, target, data) => {
       if (typeof window.jumpToMatrixDate === 'function') window.jumpToMatrixDate(data.date, data.course || '', data.section || '', data.isSchool === 'true');
     },
+    // Gradebook Menus & Action Toggles
+    toggleGradebookEnrollMenu: (e) => {
+      if (typeof window.toggleGradebookEnrollMenu === 'function') window.toggleGradebookEnrollMenu(e);
+    },
+    toggleGradebookMoreMenu: (e) => {
+      if (typeof window.toggleGradebookMoreMenu === 'function') window.toggleGradebookMoreMenu(e);
+    },
+    toggleGradebookCommsMenu: (e) => {
+      if (typeof window.toggleGradebookCommsMenu === 'function') window.toggleGradebookCommsMenu(e);
+    },
+    highlightDuplicateStudentInGradebook: (e, target, data) => {
+      if (typeof window.highlightDuplicateStudentInGradebook === 'function') {
+        window.highlightDuplicateStudentInGradebook(e, target, data);
+      }
+    },
     // Gradebook Table & Sorting
     toggleGradebookSort: (e, target, data) => {
       if (typeof window.toggleGradebookSort === 'function') window.toggleGradebookSort(data.sort);
@@ -504,10 +584,10 @@
       if (typeof window.handleGradeGridKey === 'function') window.handleGradeGridKey(e, parseInt(data.row, 10), parseInt(data.col, 10));
     },
     updateDynamicScore: (e, target, data) => {
-      if (typeof window.updateDynamicScore === 'function') window.updateDynamicScore(data.student, data.sub, target.value, false);
+      if (typeof window.updateDynamicScore === 'function') window.updateDynamicScore(data.student, data.sub, target.value, false, data.section || '');
     },
     updateDynamicScoreCommit: (e, target, data) => {
-      if (typeof window.updateDynamicScore === 'function') window.updateDynamicScore(data.student, data.sub, target.value, true);
+      if (typeof window.updateDynamicScore === 'function') window.updateDynamicScore(data.student, data.sub, target.value, true, data.section || '');
     },
     updateGradeStatusOverride: (e, target, data) => {
       if (typeof window.updateGradeStatusOverride === 'function') window.updateGradeStatusOverride(data.student, target.value, data.section);
@@ -570,6 +650,159 @@
       const input = document.getElementById('vault-search-input');
       if (input) input.value = '';
       if (typeof window.searchVaultTips === 'function') window.searchVaultTips();
+    },
+
+    // Student 360 Profile & Consultation Drawer
+    openStudentProfile: (e, target, data) => {
+      if (typeof window.openStudentProfile === 'function') window.openStudentProfile(e, target, data);
+    },
+    closeStudentProfile: () => {
+      if (typeof window.closeStudentProfile === 'function') window.closeStudentProfile();
+    },
+    switchStudentProfileTab: (e, target, data) => {
+      if (typeof window.switchStudentProfileTab === 'function') window.switchStudentProfileTab(e, target, data);
+    },
+    navigateStudentProfile: (e, target, data) => {
+      if (typeof window.navigateStudentProfile === 'function') window.navigateStudentProfile(e, target, data);
+    },
+    updateWhatIfScoreInput: (e, target, data) => {
+      if (typeof window.updateWhatIfScoreInput === 'function') window.updateWhatIfScoreInput(e, target, data);
+    },
+    updateWhatIfScoreSlider: (e, target, data) => {
+      if (typeof window.updateWhatIfScoreSlider === 'function') window.updateWhatIfScoreSlider(e, target, data);
+    },
+    updateWhatIfSubScoreInput: (e, target, data) => {
+      if (typeof window.updateWhatIfSubScoreInput === 'function') window.updateWhatIfSubScoreInput(e, target, data);
+    },
+    updateWhatIfSubScoreSlider: (e, target, data) => {
+      if (typeof window.updateWhatIfSubScoreSlider === 'function') window.updateWhatIfSubScoreSlider(e, target, data);
+    },
+    setWhatIfCategoryPreset: (e, target, data) => {
+      if (typeof window.setWhatIfCategoryPreset === 'function') window.setWhatIfCategoryPreset(e, target, data);
+    },
+    setWhatIfSubScorePreset: (e, target, data) => {
+      if (typeof window.setWhatIfSubScorePreset === 'function') window.setWhatIfSubScorePreset(e, target, data);
+    },
+    resetWhatIfSimulation: () => {
+      if (typeof window.resetWhatIfSimulation === 'function') window.resetWhatIfSimulation();
+    },
+    saveNewConsultationNote: () => {
+      if (typeof window.saveNewConsultationNote === 'function') window.saveNewConsultationNote();
+    },
+    deleteConsultationNote: (e, target, data) => {
+      if (typeof window.deleteConsultationNote === 'function') window.deleteConsultationNote(e, target, data);
+    },
+    copyAllStudentNotes: () => {
+      if (typeof window.copyAllStudentNotes === 'function') window.copyAllStudentNotes();
+    },
+
+    // Syllabus Distributor & Backlog Manager
+    openSyllabusDistributorModal: () => {
+      if (typeof window.openSyllabusDistributorModal === 'function') window.openSyllabusDistributorModal();
+    },
+    closeSyllabusDistributorModal: () => {
+      if (typeof window.closeSyllabusDistributorModal === 'function') window.closeSyllabusDistributorModal();
+    },
+    switchSyllabusDistributorTab: (e, target, data) => {
+      if (typeof window.switchSyllabusDistributorTab === 'function') window.switchSyllabusDistributorTab(e, target, data);
+    },
+    onSyllabusCourseSelectChange: () => {
+      if (typeof window.onSyllabusCourseSelectChange === 'function') window.onSyllabusCourseSelectChange();
+    },
+    distributeSingleBacklogItem: (e, target, data) => {
+      if (typeof window.distributeSingleBacklogItem === 'function') window.distributeSingleBacklogItem(e, target, data);
+    },
+    removeBacklogItem: (e, target, data) => {
+      if (typeof window.removeBacklogItem === 'function') window.removeBacklogItem(e, target, data);
+    },
+    clearSyllabusBacklog: () => {
+      if (typeof window.clearSyllabusBacklog === 'function') window.clearSyllabusBacklog();
+    },
+    loadSampleSyllabusOutline: () => {
+      if (typeof window.loadSampleSyllabusOutline === 'function') window.loadSampleSyllabusOutline();
+    },
+    executeAutoDistributeSyllabus: () => {
+      if (typeof window.executeAutoDistributeSyllabus === 'function') window.executeAutoDistributeSyllabus();
+    },
+
+    // Global Command Palette
+    openCommandPalette: () => {
+      if (typeof window.openCommandPalette === 'function') window.openCommandPalette();
+    },
+    closeCommandPalette: () => {
+      if (typeof window.closeCommandPalette === 'function') window.closeCommandPalette();
+    },
+    onCommandPaletteInputChange: (e) => {
+      if (typeof window.onCommandPaletteInputChange === 'function') window.onCommandPaletteInputChange(e);
+    },
+    executeCommandPaletteResult: (e, target, data) => {
+      if (typeof window.executeCommandPaletteResult === 'function') window.executeCommandPaletteResult(e, target, data);
+    },
+
+    // Lesson Planner Assessment Linking
+    onLessonModalTypeChange: () => {
+      if (typeof window.onLessonModalTypeChange === 'function') window.onLessonModalTypeChange();
+    },
+    toggleLessonAssessmentLinkFields: () => {
+      if (typeof window.toggleLessonAssessmentLinkFields === 'function') window.toggleLessonAssessmentLinkFields();
+    },
+
+    // Quick Grade Single-Activity Score Entry
+    openQuickGradeModal: (e, target, data) => {
+      if (typeof window.openQuickGradeModal === 'function') window.openQuickGradeModal(data.subId || '');
+    },
+    closeQuickGradeModal: () => {
+      if (typeof window.closeQuickGradeModal === 'function') window.closeQuickGradeModal();
+    },
+    onQuickGradeActivityChange: (e, target) => {
+      if (typeof window.onQuickGradeActivityChange === 'function') window.onQuickGradeActivityChange(target.value);
+    },
+    navigateQuickGradeActivity: (e, target, data) => {
+      if (typeof window.navigateQuickGradeActivity === 'function') window.navigateQuickGradeActivity(parseInt(data.delta, 10) || 0);
+    },
+    onQuickGradeSearchInput: (e, target) => {
+      if (typeof window.onQuickGradeSearchInput === 'function') window.onQuickGradeSearchInput(target.value);
+    },
+    handleQuickGradeSearchKey: (e) => {
+      if (typeof window.handleQuickGradeSearchKey === 'function') window.handleQuickGradeSearchKey(e);
+    },
+    onQuickGradeStackModeChange: (e, target) => {
+      if (typeof window.onQuickGradeStackModeChange === 'function') window.onQuickGradeStackModeChange(target.checked);
+    },
+    setQuickGradeFilter: (e, target, data) => {
+      if (typeof window.setQuickGradeFilter === 'function') window.setQuickGradeFilter(data.filter);
+    },
+    resetQuickGradeViewFilter: () => {
+      if (typeof window.resetQuickGradeViewFilter === 'function') window.resetQuickGradeViewFilter();
+    },
+    onQuickGradeSortChange: (e, target) => {
+      if (typeof window.onQuickGradeSortChange === 'function') window.onQuickGradeSortChange(target.value);
+    },
+    toggleQuickGradeBulkBar: () => {
+      if (typeof window.toggleQuickGradeBulkBar === 'function') window.toggleQuickGradeBulkBar();
+    },
+    onQuickGradeScoreInput: (e, target, data) => {
+      if (typeof window.onQuickGradeScoreInput === 'function') window.onQuickGradeScoreInput(target, data);
+    },
+    onQuickGradeScoreBlur: (e, target, data) => {
+      if (typeof window.onQuickGradeScoreBlur === 'function') window.onQuickGradeScoreBlur(target, data);
+    },
+    quickGradeSetRowScore: (e, target, data) => {
+      if (typeof window.quickGradeSetRowScore === 'function') {
+        window.quickGradeSetRowScore(data.student, data.section || '', parseFloat(data.score) || 0, parseInt(data.rowIdx, 10));
+      }
+    },
+    handleQuickGradeScoreKey: (e, target, data) => {
+      if (typeof window.handleQuickGradeScoreKey === 'function') window.handleQuickGradeScoreKey(e, target, data);
+    },
+    quickGradeFillScores: (e, target, data) => {
+      if (typeof window.quickGradeFillScores === 'function') window.quickGradeFillScores(data.mode);
+    },
+    applyQuickGradePaste: () => {
+      if (typeof window.applyQuickGradePaste === 'function') window.applyQuickGradePaste();
+    },
+    undoQuickGradeBulk: () => {
+      if (typeof window.undoQuickGradeBulk === 'function') window.undoQuickGradeBulk();
     }
   });
 

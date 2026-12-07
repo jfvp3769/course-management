@@ -41,7 +41,10 @@ function openGradingScaleModal() {
       ` : ''}
     `;
 
-    if (selectedSec && allSections.includes(selectedSec)) {
+    if (selectedSec && typeof isGradebookSubjectScope === 'function' && isGradebookSubjectScope(selectedSec)) {
+      const subCode = selectedSec.slice('subject:'.length).trim();
+      scopeSelect.value = subjects.includes(subCode) ? `subject:${subCode}` : '__default__';
+    } else if (selectedSec && allSections.includes(selectedSec)) {
       scopeSelect.value = `section:${selectedSec}`;
     } else {
       scopeSelect.value = '__default__';

@@ -65,6 +65,22 @@ function closeLostDaysModal() {
 }
 
 function selectRosterSection(sec) {
+  const gradebookFilter = document.getElementById('gradebook-section-select');
+  if (gradebookFilter) {
+    let matchedVal = '';
+    for (let i = 0; i < gradebookFilter.options.length; i++) {
+      const optVal = gradebookFilter.options[i].value;
+      if (optVal === sec || optVal.endsWith(' - ' + sec) || optVal.includes(sec)) {
+        matchedVal = optVal;
+        break;
+      }
+    }
+    if (matchedVal) {
+      gradebookFilter.value = matchedVal;
+      if (typeof renderGradebook === 'function') renderGradebook();
+      return;
+    }
+  }
   const filter = document.getElementById('roster-section-filter');
   if (filter) {
     let matchedVal = '';
@@ -81,14 +97,15 @@ function selectRosterSection(sec) {
 }
 
 function updateRosterSidebar() {
+  if (!studentRoster) return;
   const breakdown = document.getElementById('roster-sections-breakdown');
   const totalBadge = document.getElementById('roster-total-students-badge');
   const healthStatus = document.getElementById('roster-health-status');
-  if (!breakdown || !studentRoster) return;
+  const healthWidget = document.getElementById('roster-widget-health');
 
   if (totalBadge) totalBadge.innerText = studentRoster.length + ' Total';
 
-  // 1. Only display valid active sections
+  // 1. Only display valid active sections if breakdown container is in DOM
   const validSections = new Set();
   if (courseData && courseData.subjects) {
     courseData.subjects.forEach(sub => {
@@ -96,39 +113,41 @@ function updateRosterSidebar() {
     });
   }
 
-  const secCounts = {};
-  validSections.forEach(s => { secCounts[s] = 0; });
-  studentRoster.forEach(s => {
-    if (validSections.has(s.section)) {
-      secCounts[s.section] = (secCounts[s.section] || 0) + 1;
-    }
-  });
+  if (breakdown) {
+    const secCounts = {};
+    validSections.forEach(s => { secCounts[s] = 0; });
+    studentRoster.forEach(s => {
+      if (validSections.has(s.section)) {
+        secCounts[s.section] = (secCounts[s.section] || 0) + 1;
+      }
+    });
 
-  const sections = Array.from(validSections);
-  if (sections.length === 0) {
-    breakdown.innerHTML = '<div class="text-slate-400 italic text-[11px] py-2 text-center">No active sections.</div>';
-  } else {
-    const maxCount = sections.reduce((max, sec) => Math.max(max, secCounts[sec] || 0), 0);
-    breakdown.innerHTML = sections.map(sec => {
-      const count = secCounts[sec] || 0;
-      const pct = maxCount > 0 ? Math.round((count / maxCount) * 100) : 0;
-      return `
-        <!-- Delegated only: src/core/events.js dispatches data-action, so an extra
-             inline onclick here would (a) run the handler twice per click and
-             (b) embed the section name in a JS string literal, which breaks for
-             names containing an apostrophe (escapeHtml is not enough - see jsAttr). -->
-        <div data-action="selectRosterSection" data-section="${escapeHtml(sec)}" title="Click to filter table by ${escapeHtml(sec)}"
-          class="space-y-1 p-2 rounded-lg bg-slate-50 dark:bg-[#141d2b] hover:bg-slate-100 dark:hover:bg-[#1a2638] transition-all cursor-pointer border border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600 hover:shadow-2xs group">
-          <div class="flex justify-between text-xs font-bold">
-            <span class="text-slate-800 dark:text-slate-100 group-hover:text-[var(--app-header-primary)] dark:group-hover:text-[var(--app-header-accent)] transition-colors truncate">${escapeHtml(sec)}</span>
-            <span class="text-indigo-700 dark:text-indigo-300 font-mono text-[11px]">${count}</span>
+    const sections = Array.from(validSections);
+    if (sections.length === 0) {
+      breakdown.innerHTML = '<div class="text-slate-400 italic text-[11px] py-2 text-center">No active sections.</div>';
+    } else {
+      const maxCount = sections.reduce((max, sec) => Math.max(max, secCounts[sec] || 0), 0);
+      breakdown.innerHTML = sections.map(sec => {
+        const count = secCounts[sec] || 0;
+        const pct = maxCount > 0 ? Math.round((count / maxCount) * 100) : 0;
+        return `
+          <!-- Delegated only: src/core/events.js dispatches data-action, so an extra
+               inline onclick here would (a) run the handler twice per click and
+               (b) embed the section name in a JS string literal, which breaks for
+               names containing an apostrophe (escapeHtml is not enough - see jsAttr). -->
+          <div data-action="selectRosterSection" data-section="${escapeHtml(sec)}" title="Click to filter table by ${escapeHtml(sec)}"
+            class="space-y-1 p-2 rounded-lg bg-slate-50 dark:bg-[#141d2b] hover:bg-slate-100 dark:hover:bg-[#1a2638] transition-all cursor-pointer border border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600 hover:shadow-2xs group">
+            <div class="flex justify-between text-xs font-bold">
+              <span class="text-slate-800 dark:text-slate-100 group-hover:text-[var(--app-header-primary)] dark:group-hover:text-[var(--app-header-accent)] transition-colors truncate">${escapeHtml(sec)}</span>
+              <span class="text-indigo-700 dark:text-indigo-300 font-mono text-[11px]">${count}</span>
+            </div>
+            <div class="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-1.5 overflow-hidden">
+              <div class="bg-indigo-600 dark:bg-indigo-500 h-full rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
           </div>
-          <div class="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-1.5 overflow-hidden">
-            <div class="bg-indigo-600 dark:bg-indigo-500 h-full rounded-full transition-all duration-300" style="width: ${pct}%"></div>
-          </div>
-        </div>
-      `;
-    }).join('');
+        `;
+      }).join('');
+    }
   }
 
   // 2. Health status: only check duplicate IDs between sections of the same subject
@@ -148,13 +167,10 @@ function updateRosterSidebar() {
     });
 
     if (dupes.length === 0) {
-      healthStatus.innerHTML = `
-        <div class="p-2 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 text-[11px] font-bold flex items-center gap-1.5">
-          <span>✓</span>
-          <span>Student IDs unique within each subject</span>
-        </div>
-      `;
+      if (healthWidget) healthWidget.classList.add('hidden');
+      healthStatus.innerHTML = '';
     } else {
+      if (healthWidget) healthWidget.classList.remove('hidden');
       healthStatus.innerHTML = `
         <div class="p-2 bg-rose-50 border border-rose-200 rounded-lg text-rose-900 text-[11px]">
           <span class="font-bold">⚠️ Duplicate in Same Subject:</span> ${dupes.join(', ')}
@@ -190,6 +206,17 @@ function dispatchEmail({ to = '', bcc = '', subject = '', body = '' }) {
 }
 
 function getCurrentlyFilteredRosterEmails() {
+  const gradebookRows = document.querySelectorAll('#gradebook-table-body tr');
+  if (gradebookRows.length > 0) {
+    const emails = [];
+    gradebookRows.forEach(r => {
+      if (r.style.display !== 'none') {
+        const email = r.getAttribute('data-email');
+        if (email && email.trim()) emails.push(email.trim());
+      }
+    });
+    if (emails.length > 0) return emails;
+  }
   const rows = document.querySelectorAll('#student-table-body tr');
   const emails = [];
   rows.forEach(r => {
@@ -214,8 +241,9 @@ function sendIndividualStudentEmail(email, section, firstName = '', lastName = '
 
 function emailFilteredStudentsBCC() {
   const emails = getCurrentlyFilteredRosterEmails();
-  const secFilter = document.getElementById('roster-section-filter')?.value || 'All Sections';
-  const gradeFilter = document.getElementById('roster-grade-filter')?.value || 'all';
+  const rawFilter = document.getElementById('gradebook-section-select')?.value || document.getElementById('roster-section-filter')?.value || '';
+  const secFilter = (typeof getGradebookScopeInfo === 'function' && rawFilter) ? getGradebookScopeInfo(rawFilter).label : (rawFilter || 'All Sections');
+  const gradeFilter = document.getElementById('gradebook-grade-filter')?.value || document.getElementById('roster-grade-filter')?.value || 'all';
 
   if (emails.length === 0) {
     showToast("No students found in current filtered view.", "⚠️");
@@ -231,20 +259,23 @@ function emailFilteredStudentsBCC() {
 }
 
 function emailSectionBCC() {
-  const filter = document.getElementById('roster-section-filter');
+  const filter = document.getElementById('gradebook-section-select') || document.getElementById('roster-section-filter');
   const selectedSec = filter ? filter.value : '';
-  const list = studentRoster.filter(s => !selectedSec || s.section === selectedSec);
+  const scopeLabel = (typeof getGradebookScopeInfo === 'function' && selectedSec) ? getGradebookScopeInfo(selectedSec).label : (selectedSec || 'All Sections');
+  const list = studentRoster.filter(s =>
+    typeof matchesGradebookScope === 'function' ? matchesGradebookScope(s.section, selectedSec) : (!selectedSec || s.section === selectedSec)
+  );
   const emails = list.map(s => s.email).filter(Boolean);
 
   if (emails.length === 0) {
-    showToast("No emails found for this section.", "⚠️");
+    showToast("No emails found for this selection.", "⚠️");
     return;
   }
 
-  const subject = `Course Announcement: ${selectedSec || 'All Sections'}`;
+  const subject = `Course Announcement: ${scopeLabel}`;
   dispatchEmail({ bcc: emails.join(','), subject });
   const targetAccount = semesterConfig.facultyEmail ? ` from ${semesterConfig.facultyEmail}` : '';
-  showToast(`Drafting announcement to all ${emails.length} students in ${selectedSec || 'all sections'}${targetAccount}.`, '📢');
+  showToast(`Drafting announcement to all ${emails.length} students in ${scopeLabel}${targetAccount}.`, '📢');
 }
 
 function copySectionEmails() {
@@ -252,9 +283,11 @@ function copySectionEmails() {
   let emails = filteredEmails;
 
   if (emails.length === 0) {
-    const filter = document.getElementById('roster-section-filter');
+    const filter = document.getElementById('gradebook-section-select') || document.getElementById('roster-section-filter');
     const selectedSec = filter ? filter.value : '';
-    const list = studentRoster.filter(s => !selectedSec || s.section === selectedSec);
+    const list = studentRoster.filter(s =>
+      typeof matchesGradebookScope === 'function' ? matchesGradebookScope(s.section, selectedSec) : (!selectedSec || s.section === selectedSec)
+    );
     emails = list.map(s => s.email).filter(Boolean);
   }
 

@@ -11,20 +11,23 @@ function openExportImportModal(defaultTab = null) {
 
   // Automatically route to the active workspace tab if none is specified
   if (!defaultTab || typeof defaultTab !== 'string') {
-    const mainTabs = ['planner', 'timetable', 'calendar', 'roster', 'gradebook'];
+    const mainTabs = ['dashboard', 'planner', 'timetable', 'calendar', 'gradebook'];
     const activeMainTab = mainTabs.find(t => {
       const el = document.getElementById('tab-content-' + t);
       return el && !el.classList.contains('hidden');
-    }) || 'planner';
+    }) || 'dashboard';
 
     const tabMapping = {
+      dashboard: 'planner',
       planner: 'planner',
       timetable: 'courses',
       calendar: 'planner',
-      roster: 'roster',
+      roster: 'grades',
       gradebook: 'grades'
     };
     defaultTab = tabMapping[activeMainTab] || 'planner';
+  } else if (defaultTab === 'roster') {
+    defaultTab = 'grades';
   }
 
   // Populate roster export sections
@@ -43,6 +46,11 @@ function openExportImportModal(defaultTab = null) {
         const count = studentRoster.filter(s => s.section === secKey).length;
         return `<option value="${escapeHtml(secKey)}">Section: ${escapeHtml(secKey)} (${count} Students)</option>`;
       }).join('');
+
+    const activeSec = (document.getElementById('gradebook-section-select') || {}).value;
+    if (activeSec && allSections.includes(activeSec)) {
+      secSelect.value = activeSec;
+    }
   }
 
   switchExportImportTab(defaultTab);
@@ -56,7 +64,8 @@ function closeExportImportModal() {
 }
 
 function switchExportImportTab(tabId) {
-  const tabs = ['planner', 'courses', 'roster', 'grades', 'backup'];
+  if (tabId === 'roster') tabId = 'grades';
+  const tabs = ['planner', 'courses', 'grades', 'backup'];
   tabs.forEach(t => {
     const btn = document.getElementById('ei-tab-' + t);
     const panel = document.getElementById('ei-panel-' + t);
@@ -255,6 +264,7 @@ function importRosterCSVFile(event) {
       const content = e.target.result;
       const lines = content.split(/\r?\n/).filter(Boolean);
       let addedCount = 0;
+      let skippedCount = 0;
 
       for (let i = (lines[0].toLowerCase().includes('id') ? 1 : 0); i < lines.length; i++) {
         const line = lines[i];
@@ -267,9 +277,18 @@ function importRosterCSVFile(event) {
           const section = parts[4] ? parts[4] : 'Main';
 
           if (id && last) {
-            if (!studentRoster.some(s => s.id === id && s.section === section)) {
+            const courseCode = section.includes(' - ') ? section.split(' - ')[0].trim() : section.trim();
+            const isDuplicate = studentRoster.some(s => {
+              if (s.id !== id) return false;
+              const sCourse = (s.section || '').includes(' - ') ? (s.section || '').split(' - ')[0].trim() : (s.section || '').trim();
+              return sCourse === courseCode;
+            });
+
+            if (!isDuplicate) {
               studentRoster.push({ id, last, first, email, section, scores: {}, qz: 85, lab: 85, p1: 85, p2: 85, fin: 85 });
               addedCount++;
+            } else {
+              skippedCount++;
             }
           }
         }
@@ -284,7 +303,11 @@ function importRosterCSVFile(event) {
       }
       saveAppState(false);
       Render.only('roster', 'gradebook', 'rosterSidebar');
-      showToast("Imported " + addedCount + " students into roster!");
+      if (skippedCount > 0) {
+        showToast("Imported " + addedCount + " students into roster. Skipped " + skippedCount + " duplicate(s).", "ℹ️");
+      } else {
+        showToast("Imported " + addedCount + " students into roster!");
+      }
     } catch (err) {
       console.error(err);
       showToast("Error parsing roster file.", "⚠️");
@@ -296,8 +319,19 @@ function importRosterCSVFile(event) {
 
 // Import Scores into Gradebook
 function importGradebookScoresCSV(event) {
-  const file = event.target.files[0];
+  const file = event && event.target ? (event.target.files ? event.target.files[0] : null) : (event instanceof File ? event : null);
   if (!file) return;
+
+  // Use the advanced Google Classroom & Gradebook CSV importer with interactive column mapping
+  if (typeof processScoresCSVFile === 'function') {
+    processScoresCSVFile(file);
+    if (event.target) event.target.value = "";
+    const eiModal = document.getElementById('export-import-modal');
+    if (eiModal && !eiModal.classList.contains('hidden')) {
+      closeExportImportModal();
+    }
+    return;
+  }
 
   const reader = new FileReader();
   reader.onload = (e) => {
@@ -353,7 +387,9 @@ function importGradebookScoresCSV(event) {
         const studentId = parts[idColIdx];
         if (!studentId) continue;
 
-        const student = studentRoster.find(s => s.id === studentId && (!selectedSec || s.section === selectedSec));
+        const student = studentRoster.find(s => s.id === studentId && (
+          typeof matchesGradebookScope === 'function' ? matchesGradebookScope(s.section, selectedSec) : (!selectedSec || s.section === selectedSec)
+        ));
         if (student) {
           if (!student.scores) student.scores = {};
           let hasScoreUpdate = false;

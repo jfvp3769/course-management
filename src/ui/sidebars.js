@@ -29,7 +29,7 @@ function toggleTabSidebar(tabId) {
 }
 
 function closeAllSidebars() {
-  ['planner', 'timetable', 'calendar', 'roster', 'gradebook'].forEach(tabId => {
+  ['planner', 'timetable', 'calendar', 'gradebook'].forEach(tabId => {
     const sidebar = document.getElementById('sidebar-' + tabId);
     if (sidebar && sidebar.classList.contains('tab-sidebar-expanded')) {
       sidebar.classList.remove('tab-sidebar-expanded');
@@ -86,11 +86,6 @@ const MIN_WIDGET_HEIGHTS = {
   'calendar-widget-deadlines': 130,
   'calendar-widget-lost-days': 130,
   'calendar-widget-distribution': 160,
-  'roster-widget-enrollment': 130,
-  'roster-widget-communications': 210,
-  'roster-widget-health': 95,
-  'gradebook-widget-errors': 100,
-  'gradebook-widget-atrisk': 100,
   'gradebook-widget-stats': 130
 };
 
@@ -324,7 +319,7 @@ function initDraggableSidebarWidgets(sidebarId) {
 }
 
 function initSidebarStates() {
-  ['planner', 'timetable', 'calendar', 'roster', 'gradebook'].forEach(tabId => {
+  ['planner', 'timetable', 'calendar', 'gradebook'].forEach(tabId => {
     const isCollapsed = localStorage.getItem('sidebar_collapsed_' + tabId) === '1';
     const sidebar = document.getElementById('sidebar-' + tabId);
     if (sidebar) {
@@ -340,16 +335,16 @@ function initSidebarStates() {
     }
   });
 
-  ['sidebar-planner', 'sidebar-timetable', 'sidebar-calendar', 'sidebar-roster', 'sidebar-gradebook'].forEach(sId => {
+  ['sidebar-planner', 'sidebar-timetable', 'sidebar-calendar', 'sidebar-gradebook'].forEach(sId => {
     initDraggableSidebarWidgets(sId);
   });
 }
 
 function updateTabSidebar(tabId) {
+  if (tabId === 'roster') tabId = 'gradebook';
   if (tabId === 'planner') updatePlannerSidebar();
   if (tabId === 'timetable') updateTimetableSidebar();
   if (tabId === 'calendar') updateCalendarSidebar();
-  if (tabId === 'roster') updateRosterSidebar();
   if (tabId === 'gradebook') updateGradebookSidebar();
   initDraggableSidebarWidgets('sidebar-' + tabId);
 }
@@ -358,6 +353,5 @@ function updateAllSidebars() {
   updatePlannerSidebar();
   updateTimetableSidebar();
   updateCalendarSidebar();
-  updateRosterSidebar();
   updateGradebookSidebar();
 }

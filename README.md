@@ -1,4 +1,4 @@
-# Faculty Course & Lesson Manager (v2.6.0)
+# Faculty Course & Lesson Manager (v2.8.0)
 
 [![Offline Ready](https://img.shields.io/badge/Offline-100%25%20Ready-success?style=flat-square&logo=pwa)](index.html)
 [![Zero Build](https://img.shields.io/badge/Build%20Step-Zero%20Bundler-blue?style=flat-square)](index.html)
@@ -14,13 +14,17 @@ Engineered with an uncompromising commitment to local privacy and zero server de
 ## Table of Contents
 1. [Project Overview](#project-overview)
 2. [Key Capabilities & Workspaces](#key-capabilities--workspaces)
-   - [1. Lesson Planner: Monthly View & Weekly View Matrix](#1-lesson-planner-monthly-view--weekly-view-matrix)
-   - [2. Weekly Timetable & Room Conflict Auditor](#2-weekly-timetable--room-conflict-auditor)
-   - [3. Academic Calendar & Lost Days Engine](#3-academic-calendar--lost-days-engine)
-   - [4. Class List (Roster) & Faculty Communications](#4-class-list-roster--faculty-communications)
-   - [5. Class Record & Offline Gradebook](#5-class-record--offline-gradebook)
-   - [6. Visual Themes & Custom Color Palettes](#6-visual-themes--custom-color-palettes)
-   - [7. Data Center, Vault & Custom Branding](#7-data-center-vault--custom-branding)
+   - [1. Faculty Command Center & Executive Landing Page](#1-faculty-command-center--executive-landing-page)
+   - [2. Student 360° Profile & Consultation Drawer](#2-student-360-profile--consultation-drawer)
+   - [3. Lesson Planner: Monthly View & Weekly View Matrix](#3-lesson-planner-monthly-view--weekly-view-matrix)
+   - [4. Syllabus Topic Distributor & Backlog Auto-Scheduler](#4-syllabus-topic-distributor--backlog-auto-scheduler)
+   - [5. Weekly Timetable & Room Conflict Auditor](#5-weekly-timetable--room-conflict-auditor)
+   - [6. Academic Calendar & Lost Days Engine](#6-academic-calendar--lost-days-engine)
+   - [7. Class List (Roster) & Faculty Communications](#7-class-list-roster--faculty-communications)
+   - [8. Class Record & Offline Gradebook](#8-class-record--offline-gradebook)
+   - [9. Global Command Palette & Keyboard Workflow](#9-global-command-palette--keyboard-workflow)
+   - [10. Visual Themes & Custom Color Palettes](#10-visual-themes--custom-color-palettes)
+   - [11. Data Center, Vault & Custom Branding](#11-data-center-vault--custom-branding)
 3. [Quick Start & Instructions](#quick-start--instructions)
 4. [Keyboard Shortcuts](#keyboard-shortcuts)
 5. [Architecture & Code Organization](#architecture--code-organization)
@@ -48,7 +52,29 @@ Modern academic environments demand reliable digital tools that remain fully fun
 
 ## Key Capabilities & Workspaces
 
-### 1. Lesson Planner: Monthly View & Weekly View Matrix
+### 1. Faculty Command Center & Executive Landing Page
+- **Default Teacher Landing Page**: Serves as the primary operational entry point when loading the application, presenting an executive bird's-eye view of active semester operations.
+- **Real-Time Flight Board for Today's Classes**: Chronological day schedule featuring course badges, meeting counts (`Mtg #X`), time ranges, assigned classrooms, syllabus lesson topic, dynamic status indicators (In Progress with countdown timer, Upcoming, Completed, Concluded), Google Classroom direct links, and a 1-click "Mark Complete" toggle.
+- **Top Executive KPI Cards**:
+  - *Term Pacing*: Active week of total term weeks, percentage elapsed progress bar, and remaining instructional days.
+  - *Teaching Load*: Total weekly contact hours, subject and section counts, and real-time room conflict counter.
+  - *Student Enrollment & Standing*: Total enrolled students, overall class average, and cohort pass rate percentage.
+  - *Academic Radar*: At-risk student alert badge with 1-click Gradebook cohort filtering and score entry error warnings.
+  - *Syllabus Delivery*: Completed curriculum meetings versus planned term lessons with live completion percentage.
+- **Course Sections Performance & Pacing Matrix**: Granular per-section overview tracking syllabus pace, meeting progress bars, section average scores, pass rate percentages, and at-risk student indicators with direct 1-click Gradebook jumping.
+- **Academic Deadlines & Milestones Horizon (Next 14 Days)**: 2-week rolling feed of institutional milestones, midterm/final exams, and holidays with time-sensitive countdown pills (`Today`, `Tomorrow`, `Xd left`) and 1-click calendar jumps.
+- **Automated Instructor Action Radar & Health Checks**: Proactive diagnostic engine monitoring upcoming unassigned lesson plans in the next 7 days, score input errors, students needing consultation, room double-booking collisions, and weekly backup reminders.
+
+### 2. Student 360° Profile & Consultation Drawer
+- **Comprehensive Student Inspector**: Clicking any student's name in the Class Record, Roster, or Dashboard opens a dedicated slide-out consultation profile drawer.
+- **Performance Breakdown & Category Mastery**: Side-by-side comparison of the student's category scores against the section class average (`+8.5% above avg` / `-12.0% below avg`) with full sub-activity score itemization.
+- **"What-If" Grade Forecast & Consultation Calculator**: Interactive simulation sliders allowing instructors to model hypothetical scores and see projected term grades in real time during advising sessions. Features a **pinned sticky cockpit banner** (`sticky top-0`) that stays permanently anchored in view as you scroll down through long lists of categories and sub-activities, alongside in-place reactive DOM updates for continuous 60fps dragging without jitter or lost focus.
+- **Granular Sub-Activity Adjustment**: Expandable sub-activity controls under each category to simulate individual quiz, lab, exam, or project scores (e.g. `45 / 50 pts`) with automatic two-way synchronization between sub-activities, category weighted percentages, and overall term outcomes. Quick preset chips (`0%`, `75% Pass`, `100% Max`) enable rapid scenario modeling.
+- **Target Grade Advisory Solver**: Computes the exact minimum score required on remaining assignments to secure target grades (e.g. `3.00 Passing` or `2.00 Honors`), with clear warnings if mathematically unattainable.
+- **Private Faculty Notes & Advising Log**: Timestamped consultation records, medical excuse tracking, INC completion agreements, and behavioral notes stored securely in browser storage, with 1-click clipboard export.
+- **In-Section Student Navigator**: Quick `▲ Prev` and `▼ Next` shortcuts to browse across students in the same class without leaving the consultation drawer.
+
+### 3. Lesson Planner: Monthly View & Weekly View Matrix
 - **Monthly View (1-Month Calendar)**: Standard 7-column monthly calendar grid showing all scheduled class sessions across the semester with intuitive previous/next month navigation, month select dropdown, and instant "Today" jumping.
 - **Compact Class Pills with "+X more" Overflow**: Each scheduled session displays a sleek color-coded class pill with course badge, meeting number (`M#1`), start time, and activity type/topic. Automatically handles busy days (up to 6+ classes per day) by displaying the top 2 classes and a "+X more classes ▾" badge.
 - **Day Schedule Inspector**: Interactive modal flyout opened by clicking any day card or "+X more" badge, presenting the complete agenda for that date with start/end time, room/venue, meeting count badges (`Mtg #X of Y` • `Z left`), activity topic, and one-click `Edit`, `Copy`, and `Paste` actions.
@@ -63,20 +89,45 @@ Modern academic environments demand reliable digital tools that remain fully fun
 - **Syllabus Backlog Drawer**: Stashes unassigned syllabus topics and learning outcomes in a dedicated slide-out drawer for flexible schedule planning.
 - **Curriculum Pacing & Progress**: Real-time sidebar metrics tracking curriculum completion percentages, assigned lesson count, and upcoming topics.
 
-### 2. Weekly Timetable & Room Conflict Auditor
+### 3. Lesson Planner: Monthly View & Weekly View Matrix
+- **Monthly View (1-Month Calendar)**: Standard 7-column monthly calendar grid showing all scheduled class sessions across the semester with intuitive previous/next month navigation, month select dropdown, and instant "Today" jumping.
+- **Planner ↔ Gradebook Assessment Linking**: When scheduling a `Quiz`, `Exam`, `Laboratory`, or `Seatwork` activity, a single checkbox automatically creates the corresponding sub-activity column in the section's Class Record with configurable max score and category weights.
+- **Compact Class Pills with "+X more" Overflow**: Each scheduled session displays a sleek color-coded class pill with course badge, meeting number (`M#1`), start time, and activity type/topic. Automatically handles busy days (up to 6+ classes per day) by displaying the top 2 classes and a "+X more classes ▾" badge.
+- **Day Schedule Inspector**: Interactive modal flyout opened by clicking any day card or "+X more" badge, presenting the complete agenda for that date with start/end time, room/venue, meeting count badges (`Mtg #X of Y` • `Z left`), activity topic, and one-click `Edit`, `Copy`, and `Paste` actions.
+- **View Switcher (Monthly View vs. Weekly View)**: Seamless 1-click toggle between the high-level monthly calendar overview and the detailed week-by-week multi-section matrix table.
+- **Matrix Grid View (Weekly View)**: Interactive multi-section table grid mapping each teaching date across all course sections with distinctive weekday vs. weekend visual rhythm.
+- **Meeting Count & Remaining Term Badges**: Every planned activity card and scheduled empty slot displays crisp meeting indices (`Mtg #X`) and remaining meeting pills (`Y left` or `Final Mtg`), giving instructors immediate term pacing visibility.
+- **Meeting Context Banner**: The Lesson Planner modal features a real-time meeting context banner showing `Meeting #X of Y`, remaining meetings in the term, and celebration tags for final meetings or out-of-schedule special sessions.
+- **Context-Aware Cross-Section Copy & Paste**: Copying lesson plans between sections preserves pedagogical topics, activity types, and notes while dynamically inheriting the destination section's start time, end time, and assigned classroom venue.
+- **Interactive Drag & Drop**: Drag lecture cards, exam checkpoints, and laboratory sessions across calendar dates and sections to easily reschedule lessons.
+- **Multi-Level Undo/Redo Engine**: 50-step action history (`Ctrl+Z` / `Ctrl+Y`) for confident planning and instant reversal of mistakes.
+- **Interactive Column Resizing**: Drag column dividers to adjust course section widths, with a double-click reset to restore default balanced widths.
+- **Syllabus Backlog Drawer**: Stashes unassigned syllabus topics and learning outcomes in a dedicated slide-out drawer for flexible schedule planning.
+- **Curriculum Pacing & Progress**: Real-time sidebar metrics tracking curriculum completion percentages, assigned lesson count, and upcoming topics.
+
+### 4. Syllabus Topic Distributor & Backlog Auto-Scheduler
+- **Bulk Lecture Outline Distribution**: Paste 15–30 lecture topics directly from your course syllabus PDF/document to automatically distribute them across scheduled semester meetings in chronological order.
+- **Automatic Academic Calendar Awareness**: Intelligently skips institutional holidays, official university exam periods, declared weather/typhoon suspensions, and scheduled no-class dates.
+- **Distribution Modes**: Choose between *"Fill Empty Slots Only"* (preserving existing planned sessions) or *"Sequential Overwrite"* (re-sequencing all upcoming term meetings).
+- **Automated Keyword Type Detection**: Automatically classifies entries into `Lecture`, `Quiz`, `Exam`, `Laboratory`, or `Seatwork` based on outline topic names.
+- **Backlog Overflow Queue**: Surplus topics beyond the semester's meeting capacity are automatically saved to the Syllabus Backlog for later insertion into make-up classes or future terms.
+- **Instant Multi-Level Undo**: Fully integrated with the planner history stack (`Ctrl+Z`) for zero-risk syllabus automation.
+
+### 5. Weekly Timetable & Room Conflict Auditor
 - **Weekly Schedule Grid**: 7:00 AM – 6:00 PM weekly grid displaying subject meeting hours, classroom assignments, section tags, and color-coded course badges.
 - **Automated Collision & Conflict Auditor**: Instantly detects and warns of overlapping class hours or double-booked rooms across courses in real time.
 - **Faculty Teaching Load Summary**: Accurately summarizes total lecture units, laboratory contact hours, and daily teaching load distributions.
 - **Today's Pocket Agenda**: Day-by-day quick agenda filter allowing instructors to view today's schedule at a glance during busy teaching days.
 
-### 3. Academic Calendar & Lost Days Engine
+### 6. Academic Calendar & Lost Days Engine
 - **Semester Timeline**: Full academic calendar tracking institutional holidays, exam periods, midterms, and university events.
 - **Lost Teaching Days Impact Engine**: Automatically checks calendar events against scheduled class meeting days, quantifying lost instructional hours per course section.
 - **Event Distribution & Filtering**: Categorizes events (Holidays, Exams, Milestones, Activities) with single-click filtering and inset highlight rings.
 - **No-Class Overrides**: Configure school-wide suspensions, local weather disruptions, or course-specific class cancellations with custom reasons.
 
-### 4. Class List (Roster) & Faculty Communications
+### 7. Class List (Roster) & Faculty Communications
 - **Default Last Name (A-Z) Sorting**: Roster automatically sorts alphabetically by Last Name A-Z with 3-state cycling (A-Z `▲`, Z-A `▼`, default reset `▲`).
+- **Student 360° Profile Integration**: 1-click access to any student's complete academic record, score comparison radar, and consultation log directly from the roster table.
 - **Automatic Placement for Late Enrollments**: Enrolling a student via single-student entry, bulk paste, or CSV import immediately positions them in alphabetical order rather than appending them to the bottom.
 - **Student Roster Management**: ID, Last Name, First Name, Gender, Email, and Section assignment with instant sorting and multi-column search.
 - **Enrollment Capacity Meters**: Live capacity and gender breakdown progress meters per course section.
@@ -84,7 +135,9 @@ Modern academic environments demand reliable digital tools that remain fully fun
 - **One-Click Broadcast Emailing**: Generates pre-addressed `mailto:` BCC email drafts targeting active search results, failing students, or entire sections with a single click.
 - **RFC 4180 CSV Import/Export**: Import rosters from university SIS spreadsheet exports or copy-paste directly from Excel/Google Sheets.
 
-### 5. Class Record & Offline Gradebook
+### 8. Class Record & Offline Gradebook
+- **Interactive Student 360° Profile**: Clicking any student's name in the Gradebook table opens their comprehensive consultation drawer with category variance analysis and advising notes.
+- **Google Classroom & Forms Auto-Score Extraction**: 1-click import of CSV files downloaded from Google Classroom (*"Download these grades as CSV"* or *"Download all grades as CSV"*) and Google Forms quiz sheets. Automatically detects format, auto-matches students via Institutional Email, Student ID, or Name, provides interactive visual column mapping with sample previews, and recalculates weighted grades on confirmation. Drag-and-drop CSV directly onto the Gradebook table or trigger from the header toolbar.
 - **Default Student Name (A-Z) Sorting & Auto-Update**: Gradebook automatically maintains alphabetical order (A-Z) by default and instantly incorporates late-added students into their proper position.
 - **Dynamic Weighted Grading**: Fully customizable weighted grading categories (e.g., Quizzes 20%, Laboratory 20%, Midterm Exam 30%, Final Project 30%) with arbitrary sub-activities and max scores.
 - **Institutional Scale Evaluation**: Real-time conversion to official numeric grades (1.00–5.00) with automatic academic status flags (Passed, Incomplete, Failed, Dropped).
@@ -95,14 +148,19 @@ Modern academic environments demand reliable digital tools that remain fully fun
 - **Grade Distribution Histogram**: Toggle between 5 grouped tiers (Superior, Very Good, Passing, Incomplete, Failed) or the full 11-grade institutional scale.
 - **Spreadsheet Keyboard Navigation**: Arrow-key and Enter-key grid navigation, in-place reactive recalculation, category collapsing, and CSV Class Record export.
 
-### 6. Visual Themes & Custom Color Palettes
+### 9. Global Command Palette & Keyboard Workflow
+- **Universal Omnibox (`Ctrl + K` / `Cmd + K`)**: Instant keyboard search accessible from anywhere in the portal with arrow-key navigation and Enter-to-select.
+- **Live Search Indexing**: Instant fuzzy search across all enrolled students (by name, ID, section, email), course sections, academic calendar holidays, navigation tabs, and system tools.
+- **Quick Keyboard Actions**: Trigger database backups, open theme settings, manage subjects, auto-distribute syllabus topics, or declare suspensions without touching the mouse.
+
+### 10. Visual Themes & Custom Color Palettes
 - **Visual Theme & Appearance Modal**: Dedicated modal accessible directly from the top header Theme button for streamlined personalization.
 - **Header Color Palettes**: Choose from 8 rich preset gradients (Heritage Maroon, Academic Navy, Ocean Sapphire, Forest Emerald, Royal Violet, Executive Slate, Mahogany Bronze, Deep Teal) or create a bespoke institutional palette using RGB/Hex color pickers.
 - **Workspace Window Background Canvases**: 5 distinct canvas palettes (Cool Slate, Studio Minimal, Warm Sand, Glacier Blue, Sage Green) with high-contrast light and dark variations.
-- **Universal Themed Modals**: Consistent dynamic gradient headers, themed subtitles, and matching primary buttons across all 10 application dialogs and modals.
+- **Universal Themed Modals**: Consistent dynamic gradient headers, themed subtitles, and matching primary buttons across all application dialogs and modals.
 - **Translucent Glass Action Buttons**: Modern semi-transparent header buttons (`bg-white/10` with glass borders) featuring theme-reactive icons and labels that dynamically synchronize with the active date text color.
 
-### 7. Data Center, Vault & Custom Branding
+### 11. Data Center, Vault & Custom Branding
 - **Complete Portal Backup & Restore**: One-click JSON backup export and restore of the entire portal database with schema validation and orphaned student record cleanup.
 - **Monotonic Grading Scale Editor**: Customize section or course-level cutoff scales with descending monotonic validation ($1.00 > 1.25 > \dots > 3.00$).
 - **Custom Institutional Branding**: Set your school or department name, upload custom SVG/PNG institution logos, and customize course color badges.
@@ -248,7 +306,43 @@ All user data is stored entirely on the client side via the browser's `localStor
 
 ## Version History & Changelog
 
-### Version 2.6.0 (September 2026) — *Current Release*
+### Version 2.8.0 (November 2026) — *Current Release*
+- **Student 360° Profile & Consultation Drawer**:
+  - **Comprehensive Student Inspector**: Clicking any student in the Class Record, Roster, or Dashboard opens a slide-out profile drawer (`#student-profile-drawer`).
+  - **Individual Performance Radar & Class Average Comparison**: Shows student category score percentages alongside section class averages with difference pills (`+8.5% vs Avg`), plus itemized sub-activity score cards.
+  - **"What-If" Grade Forecast & Consultation Calculator**: Interactive simulation sliders allow faculty to test hypothetical scores with real-time recalculation of projected term grades and institutional marks. Built with a **sticky floating cockpit banner** (`sticky top-0`) that stays permanently in view while scrolling down, plus in-place reactive DOM mutation so slider dragging is continuous and buttery-smooth without element re-creation.
+  - **Granular Sub-Activity Adjustment & Presets**: Expandable accordion under each category allows fine-tuning individual quizzes, problem sets, exams, and projects (e.g. `45 / 50 pts`) with instant two-way synchronization: modifying a sub-activity recalculates the category percentage and term grade, while moving a category slider proportionally scales its sub-activities. Includes quick preset chips (`0%`, `75% Pass`, `100% Max`).
+  - **Target Grade Advisory Solver**: Computes minimum scores required on remaining coursework to secure target grades (e.g. `3.00 Passing` or `2.00 Honors`), warning if mathematically unattainable.
+  - **Private Faculty Notes & Advising Log**: Timestamped consultation records, medical excuse tracking, and INC completion agreements with tag selectors and 1-click clipboard export.
+  - **In-Section Student Navigator**: Quick `▲ Prev` and `▼ Next` shortcuts to browse through students in the same class without closing the drawer.
+- **Workflow & Quality-of-Life Enhancements**:
+  - **Planner ↔ Gradebook Assessment Linking**: When planning a `Quiz`, `Exam`, `Laboratory`, or `Seatwork` activity, a simple checkbox automatically generates the corresponding sub-activity column in the section's Class Record with configurable max score and category weights.
+  - **Syllabus Topic Distributor & Backlog Auto-Scheduler**: Paste raw lecture outlines (15–30 topics) and bulk-distribute them across scheduled semester meetings in chronological order while intelligently skipping weekends, official holidays, and declared suspensions.
+  - **Syllabus Backlog Manager**: Displaced lessons from calendar suspensions or surplus outline topics are saved into a dedicated queue for 1-click re-insertion.
+  - **Global Command Palette (`Ctrl + K` / `Cmd + K`)**: Instant keyboard-first omnibox with fuzzy search across enrolled students, course sections, academic milestones, navigation tabs, and system actions.
+  - **Header Search Quick Launcher**: Added translucent glass search button (`.header-btn-search`) in the primary portal header for mouse-friendly access to the Command Palette.
+- **Service Worker & Module Pipeline Upgrade**:
+  - Bumped service worker cache to `faculty-course-manager-v2.77`.
+  - Added `student-profile.js`, `syllabus-distributor.js`, and `command-palette.js` to offline caching and module registries.
+
+### Version 2.7.0 (November 2026)
+- **Faculty Command Center & Executive Landing Page Dashboard**:
+  - **Default Landing Experience**: Promoted the Dashboard tab (`#tab-btn-dashboard`, `#tab-content-dashboard`) as the premier initial landing view on boot, delivering an immediate high-level cockpit for instructors.
+  - **Live Today's Flight Board**: Chronological timetable feed displaying all classes scheduled for the current day with course badge, meeting sequence (`Mtg #X`), time block, assigned room, syllabus activity topic, Google Classroom direct link, and one-click "Mark Complete" toggle. Real-time class state badges distinguish between *In Progress* (with animated pulse indicator and live remaining-minutes countdown), *Upcoming*, *Completed*, and *Concluded*.
+  - **Top Executive Metric Cards (5 KPI Grid)**:
+    - *Term Pacing*: Active week vs. total weeks, visual progress bar, percentage elapsed, and remaining instructional days.
+    - *Weekly Teaching Load*: Contact hours per week, active subjects and sections count, and real-time room conflict monitor.
+    - *Student Roster & Cohort Performance*: Total enrolled students, overall pass rate percentage, and aggregate class average.
+    - *Academic Radar*: Real-time at-risk student count ($> 3.00$, INC, 5.00) with 1-click gradebook cohort filtering and score entry error indicators.
+    - *Syllabus Delivery Progress*: Delivered lessons count vs. planned curriculum with live completion percentage.
+  - **Course Sections Performance & Pacing Overview**: Multi-section comparison cards tracking syllabus pacing progress bars, section average scores, passing percentages, and section-specific at-risk student count with 1-click Gradebook deep linking.
+  - **Academic Horizon (Upcoming 14-Day Deadlines & Milestones)**: Rolling chronological agenda tracking holidays, exams, midterms, and university events with days-left badges (`Today`, `Tomorrow`, `Xd left`) and 1-click calendar jumps.
+  - **Automated Instructor Action Radar & Health Checks**: Proactive diagnostic engine monitoring unassigned lesson plans in the next 7 days, score input errors in Class Record, at-risk students needing intervention, timetable classroom collisions, and periodic data backup reminders.
+- **Service Worker & Module Pipeline Upgrade**:
+  - Bumped service worker cache to `faculty-course-manager-v2.70` with instant offline caching for `src/features/dashboard.js`.
+  - Registered `dashboard` across `Render.views()`, `Render.only()`, and event delegation engine.
+
+### Version 2.6.0 (September 2026)
 - **Semester Schedule & Activity Matrix: Monthly View**:
   - **1-Month Calendar Grid**: Added a full 7-column monthly calendar view (`#planner-calendar-view-container`) as the default visual experience for the Semester Schedule & Activity Matrix.
   - **Compact Class Pills with "+X more" Overflow**: Each scheduled session displays a sleek color-coded class pill with course badge, meeting number (`M#1`), start time, and activity type/topic. Automatically handles busy days (up to 6+ classes per day) by displaying the top 2 classes and a "+X more classes ▾" badge.

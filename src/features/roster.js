@@ -145,6 +145,9 @@ window.toggleRosterSort = toggleRosterSort;
 window.getRosterSortIndicator = getRosterSortIndicator;
 
 function renderStudentRoster() {
+  if (typeof renderGradebook === 'function') {
+    renderGradebook();
+  }
   const tbody = document.getElementById('student-table-body');
   const filterSelect = document.getElementById('roster-section-filter');
   if (!tbody) return;
@@ -230,8 +233,16 @@ function renderStudentRoster() {
           <tr data-student-id="${escapeHtml(s.id)}" data-section="${escapeHtml(s.section)}" data-grade="${escapeHtml(gradeText)}" data-status="${escapeHtml(res.msu.status || '')}" data-email="${escapeHtml(s.email)}" class="${rowClass} hover:bg-blue-50/60 dark:hover:bg-[#24344d] transition border-b border-slate-200 dark:border-slate-700 group">
             <td class="py-2.5 px-4 font-mono text-[11px] text-slate-600 dark:text-slate-400 font-semibold whitespace-nowrap">${escapeHtml(s.dateAdded || '2026-08-10')}</td>
             <td class="py-2.5 px-4 font-mono font-bold text-slate-800 dark:text-slate-100 whitespace-nowrap">${escapeHtml(s.id)}</td>
-            <td class="py-2.5 px-4 font-bold text-slate-900 dark:text-slate-100">${escapeHtml(s.last)}</td>
-            <td class="py-2.5 px-4 text-slate-700 dark:text-slate-200 font-medium">${escapeHtml(s.first)}</td>
+            <td class="py-2.5 px-4 font-bold text-slate-900 dark:text-slate-100">
+              <button type="button" data-action="openStudentProfile" data-student-id="${escapeHtml(s.id)}" class="hover:text-blue-600 dark:hover:text-blue-400 hover:underline cursor-pointer transition text-left font-bold" title="Click to view Student 360° Profile">
+                ${escapeHtml(s.last)}
+              </button>
+            </td>
+            <td class="py-2.5 px-4 text-slate-700 dark:text-slate-200 font-medium">
+              <button type="button" data-action="openStudentProfile" data-student-id="${escapeHtml(s.id)}" class="hover:text-blue-600 dark:hover:text-blue-400 hover:underline cursor-pointer transition text-left font-medium" title="Click to view Student 360° Profile">
+                ${escapeHtml(s.first)}
+              </button>
+            </td>
             <td class="py-2.5 px-3 text-center whitespace-nowrap">
               <span class="grade-msu-cell inline-block px-2 py-0.5 rounded font-mono font-black text-xs border ${gradeBadgeClass}" title="Weighted Score: ${res.total.toFixed(2)}% • Status: ${escapeHtml(res.msu.status)}">
                 ${escapeHtml(gradeText)}
@@ -239,6 +250,10 @@ function renderStudentRoster() {
             </td>
             <td class="py-2.5 px-4 text-center whitespace-nowrap">
               <div class="flex items-center justify-center gap-2">
+                <button type="button" data-action="openStudentProfile" data-student-id="${escapeHtml(s.id)}" class="text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300 font-semibold text-xs hover:underline inline-flex items-center gap-1 cursor-pointer" title="Open Student 360° Profile & Notes">
+                  <span>Profile</span>
+                </button>
+                <span class="text-slate-300 dark:text-slate-600">|</span>
                 <button type="button" data-action="toggleStudentEmailMenu" data-email="${escapeHtml(s.email)}" data-section="${escapeHtml(s.section)}" data-first="${escapeHtml(s.first)}" data-last="${escapeHtml(s.last)}" class="roster-email-btn text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 font-semibold text-xs hover:underline inline-flex items-center gap-1 cursor-pointer" title="Email options: Copy or Send email">
                   <svg class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
                   <span>Email</span>
@@ -258,6 +273,9 @@ function renderStudentRoster() {
 }
 
 function filterStudentTable() {
+  if (typeof renderGradebook === 'function') {
+    renderGradebook();
+  }
   const term = (document.getElementById('roster-search')?.value || '').toLowerCase().trim();
   const secFilter = document.getElementById('roster-section-filter')?.value || '';
   const gradeFilter = document.getElementById('roster-grade-filter')?.value || 'all';
@@ -369,26 +387,31 @@ function removeStudent(studentId, section = null) {
 }
 
 function removeAllStudentsFromSection() {
-  const filterSelect = document.getElementById('roster-section-filter');
+  const filterSelect = document.getElementById('gradebook-section-select') || document.getElementById('roster-section-filter');
   const sec = filterSelect ? filterSelect.value : '';
   if (!sec) {
     showToast("Please select a section first.", "⚠️");
     return;
   }
 
-  const count = studentRoster.filter(s => s.section === sec || sec.endsWith(' - ' + s.section) || (s.section && sec.includes(s.section))).length;
+  const scopeInfo = (typeof getGradebookScopeInfo === 'function') ? getGradebookScopeInfo(sec) : { isSubject: false, label: sec };
+  const matchesTarget = (s) => (typeof matchesGradebookScope === 'function' && scopeInfo.isSubject)
+    ? matchesGradebookScope(s.section, sec)
+    : (s.section === sec || sec.endsWith(' - ' + s.section) || (s.section && sec.includes(s.section)));
+
+  const count = studentRoster.filter(matchesTarget).length;
   if (count === 0) {
-    showToast(`No enrolled students in ${sec} to remove.`, "ℹ️");
+    showToast(`No enrolled students in ${scopeInfo.label || sec} to remove.`, "ℹ️");
     return;
   }
 
   showConfirmation(
-    `Remove All Students in ${sec}?`,
-    `Are you sure you want to remove all ${count} enrolled student(s) from ${sec}? This action cannot be undone.`,
+    `Remove All Students in ${scopeInfo.label || sec}?`,
+    `Are you sure you want to remove all ${count} enrolled student(s) from ${scopeInfo.label || sec}? This action cannot be undone.`,
     () => {
-      studentRoster = studentRoster.filter(s => !(s.section === sec || sec.endsWith(' - ' + s.section) || (s.section && sec.includes(s.section))));
+      studentRoster = studentRoster.filter(s => !matchesTarget(s));
       Render.after('enrollment');
-      showToast(`Removed all ${count} student(s) from ${sec}.`);
+      showToast(`Removed all ${count} student(s) from ${scopeInfo.label || sec}.`);
     }
   );
 }
@@ -400,7 +423,9 @@ function openBulkImportModal() {
     sub.sections.forEach(sec => allSections.push(sub.code + ' - ' + sec));
   });
 
-  const currentSelectedSection = document.getElementById('roster-section-filter')?.value;
+  const rawSelected = document.getElementById('gradebook-section-select')?.value || document.getElementById('roster-section-filter')?.value;
+  const scopeInfo = (typeof getGradebookScopeInfo === 'function' && rawSelected) ? getGradebookScopeInfo(rawSelected) : null;
+  const currentSelectedSection = (scopeInfo && scopeInfo.isSubject) ? (scopeInfo.sections[0] || '') : rawSelected;
 
   secSelect.innerHTML = allSections.map(s => `
         <option value="${s}" ${s === currentSelectedSection ? 'selected' : ''}>${escapeHtml(s)}</option>
@@ -457,34 +482,68 @@ function commitBulkImport() {
     return;
   }
 
+  const targetCourse = targetSec.includes(' - ') ? targetSec.split(' - ')[0].trim() : targetSec.trim();
+  const seenInBatch = new Set();
+  const skippedDuplicates = [];
+  let enrolledCount = 0;
+
   parsedBulkStudents.forEach(st => {
-    if (!studentRoster.some(s => s.id === st.id && s.section === targetSec)) {
-      studentRoster.push({
-        id: st.id,
-        last: st.last,
-        first: st.first,
-        email: st.email,
-        section: targetSec,
-        dateAdded: new Date().toISOString().slice(0, 10),
-        qz: 85,
-        lab: 85,
-        p1: 85,
-        p2: 85,
-        fin: 85
-      });
+    if (!st || !st.id) return;
+    if (seenInBatch.has(st.id)) {
+      skippedDuplicates.push({ id: st.id, reason: 'Duplicate in pasted rows' });
+      return;
     }
+    seenInBatch.add(st.id);
+
+    const existingInCourse = (studentRoster || []).find(s => {
+      if (s.id !== st.id) return false;
+      const sCourse = (s.section || '').includes(' - ') ? (s.section || '').split(' - ')[0].trim() : (s.section || '').trim();
+      return sCourse === targetCourse;
+    });
+
+    if (existingInCourse) {
+      skippedDuplicates.push({ id: st.id, section: existingInCourse.section });
+      return;
+    }
+
+    studentRoster.push({
+      id: st.id,
+      last: st.last,
+      first: st.first,
+      email: st.email,
+      section: targetSec,
+      dateAdded: new Date().toISOString().slice(0, 10),
+      qz: 85,
+      lab: 85,
+      p1: 85,
+      p2: 85,
+      fin: 85
+    });
+    enrolledCount++;
   });
+
+  if (enrolledCount === 0 && skippedDuplicates.length > 0) {
+    showToast(`No students enrolled: ${skippedDuplicates.length} student(s) already enrolled in ${targetCourse}.`, "⚠️");
+    return;
+  }
 
   sortStudentRosterByName();
   rosterSortState = { col: 'name', direction: 'asc' };
+  if (typeof gradebookSortState !== 'undefined') {
+    gradebookSortState = { col: 'name', direction: 'asc' };
+  }
   saveAppState();
   closeBulkImportModal();
-  const filterSelect = document.getElementById('roster-section-filter');
+  const filterSelect = document.getElementById('gradebook-section-select') || document.getElementById('roster-section-filter');
   if (filterSelect) {
     filterSelect.value = targetSec;
   }
   Render.views('enrollment');
-  showToast('Enrolled ' + parsedBulkStudents.length + ' students into ' + targetSec + '!');
+  if (skippedDuplicates.length > 0) {
+    showToast(`Enrolled ${enrolledCount} students into ${targetSec}. Skipped ${skippedDuplicates.length} duplicate(s) already in ${targetCourse}.`, "ℹ️");
+  } else {
+    showToast(`Enrolled ${enrolledCount} students into ${targetSec}!`);
+  }
 }
 
 function openAddSingleStudentModal() {
@@ -494,7 +553,9 @@ function openAddSingleStudentModal() {
     sub.sections.forEach(sec => allSections.push(sub.code + ' - ' + sec));
   });
 
-  const currentSelectedSection = document.getElementById('roster-section-filter')?.value;
+  const rawSelected = document.getElementById('gradebook-section-select')?.value || document.getElementById('roster-section-filter')?.value;
+  const scopeInfo = (typeof getGradebookScopeInfo === 'function' && rawSelected) ? getGradebookScopeInfo(rawSelected) : null;
+  const currentSelectedSection = (scopeInfo && scopeInfo.isSubject) ? (scopeInfo.sections[0] || '') : rawSelected;
 
   secSelect.innerHTML = allSections.map(s => `
         <option value="${s}" ${s === currentSelectedSection ? 'selected' : ''}>${escapeHtml(s)}</option>
@@ -525,8 +586,25 @@ function saveSingleStudent() {
   const email = document.getElementById('stud-email').value.trim();
   const section = document.getElementById('stud-section').value;
 
-  if (!id || !last || !first) {
-    showToast("ID, Last Name, and First Name are required.", "⚠️");
+  if (!id || !last || !first || !section) {
+    showToast("ID, Last Name, First Name, and Section are required.", "⚠️");
+    return;
+  }
+
+  // Cross-section duplicate enrollment validation
+  const targetCourse = section.includes(' - ') ? section.split(' - ')[0].trim() : section.trim();
+  const existingInCourse = (studentRoster || []).find(s => {
+    if (s.id !== id) return false;
+    const sCourse = (s.section || '').includes(' - ') ? (s.section || '').split(' - ')[0].trim() : (s.section || '').trim();
+    return sCourse === targetCourse;
+  });
+
+  if (existingInCourse) {
+    if (existingInCourse.section === section) {
+      showToast(`Student ID ${id} is already enrolled in ${section}.`, "⚠️");
+    } else {
+      showToast(`Student ID ${id} is already enrolled in ${existingInCourse.section} of ${targetCourse}. Each student can only be enrolled in one section per course.`, "⚠️");
+    }
     return;
   }
 
@@ -546,9 +624,12 @@ function saveSingleStudent() {
 
   sortStudentRosterByName();
   rosterSortState = { col: 'name', direction: 'asc' };
+  if (typeof gradebookSortState !== 'undefined') {
+    gradebookSortState = { col: 'name', direction: 'asc' };
+  }
   saveAppState();
   closeSingleStudentModal();
-  const filterSelect = document.getElementById('roster-section-filter');
+  const filterSelect = document.getElementById('gradebook-section-select') || document.getElementById('roster-section-filter');
   if (filterSelect && section) {
     filterSelect.value = section;
   }

@@ -17,7 +17,7 @@
  * Bump CACHE_NAME on every release; `activate` purges older caches.
  * ========================================================================== */
 
-const CACHE_NAME = 'faculty-course-manager-v2.65';
+const CACHE_NAME = 'faculty-course-manager-v2.77';
 
 const SHELL = [
   './',
@@ -61,9 +61,14 @@ const MODULES = [
   './src/features/no-class.js',
   './src/features/roster.js',
   './src/features/gradebook.js',
+  './src/features/quick-grade.js',
   './src/features/grading-scale.js',
   './src/features/grading-criteria.js',
   './src/features/present-week.js',
+  './src/features/dashboard.js',
+  './src/features/student-profile.js',
+  './src/features/syllabus-distributor.js',
+  './src/features/command-palette.js',
   './src/io/data-center.js',
   './src/ui/tabs.js',
   './src/ui/color-picker.js',

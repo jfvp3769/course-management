@@ -6,7 +6,8 @@
 
 function switchTab(tabId) {
   saveAppState(true);
-  const tabs = ['planner', 'timetable', 'calendar', 'roster', 'gradebook'];
+  if (tabId === 'roster') tabId = 'gradebook';
+  const tabs = ['dashboard', 'planner', 'timetable', 'calendar', 'gradebook'];
   const root = document.documentElement;
   const curAccent = root.style.getPropertyValue('--app-header-accent') || '#daa520';
   const curTabText = root.style.getPropertyValue('--app-header-tab-text') || '#fde047';
@@ -40,9 +41,11 @@ function switchTab(tabId) {
     }
   });
 
+  if (tabId === 'dashboard') {
+    if (typeof renderDashboard === 'function') renderDashboard();
+  }
   if (tabId === 'timetable') renderWeeklyTimetable();
   if (tabId === 'calendar') renderAcademicCalendarTable();
-  if (tabId === 'roster') renderStudentRoster();
   if (tabId === 'gradebook') renderGradebook();
   if (tabId === 'planner') {
     Render.only('scrollbars', 'progress');

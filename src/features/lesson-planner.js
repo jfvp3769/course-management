@@ -94,6 +94,7 @@ function openLessonModal(dateKey, subject, section, isWeekend) {
     }
   }
   updateUndoButtonState();
+  updateLessonModalAssessmentLinkUI(subject, section, entry);
 
   document.getElementById('lesson-modal').classList.remove('hidden');
 }
@@ -108,6 +109,117 @@ function toggleModalCompleteQuick() {
   if (select) select.value = (select.value === 'Completed') ? 'Planned' : 'Completed';
 }
 if (typeof window !== 'undefined') window.toggleModalCompleteQuick = toggleModalCompleteQuick;
+
+function onLessonModalTypeChange() {
+  if (!currentEditingCell) return;
+  const { subject, section } = currentEditingCell;
+  updateLessonModalAssessmentLinkUI(subject, section);
+}
+
+function toggleLessonAssessmentLinkFields() {
+  const checkbox = document.getElementById('modal-link-gradebook');
+  const fields = document.getElementById('modal-assessment-link-fields');
+  if (checkbox && fields) {
+    if (checkbox.checked) fields.classList.remove('hidden');
+    else fields.classList.add('hidden');
+  }
+}
+
+function updateLessonModalAssessmentLinkUI(subject, section, entry) {
+  const container = document.getElementById('modal-assessment-link-container');
+  const checkbox = document.getElementById('modal-link-gradebook');
+  const fields = document.getElementById('modal-assessment-link-fields');
+  const catSelect = document.getElementById('modal-gradebook-category');
+  const pointsInput = document.getElementById('modal-gradebook-max-points');
+  const typeSelect = document.getElementById('modal-type');
+
+  if (!container || !checkbox || !catSelect || !typeSelect) return;
+
+  const currentType = typeSelect.value;
+  const isEvaluative = ['Quiz', 'Exam', 'Laboratory', 'Seatwork'].includes(currentType);
+
+  if (!isEvaluative) {
+    container.classList.add('hidden');
+    checkbox.checked = false;
+    if (fields) fields.classList.add('hidden');
+    return;
+  }
+
+  container.classList.remove('hidden');
+
+  // Populate categories for this section
+  const sectionKey = `${subject} - ${section}`;
+  const config = (typeof getGradingConfig === 'function')
+    ? getGradingConfig(sectionKey)
+    : (typeof DEFAULT_GRADING_CONFIG !== 'undefined' ? DEFAULT_GRADING_CONFIG : { categories: [] });
+
+  catSelect.innerHTML = config.categories.map(c => `
+    <option value="${escapeHtml(c.id)}">${escapeHtml(c.name)} (${c.weight}%)</option>
+  `).join('');
+
+  // Default selection based on type
+  if (currentType === 'Quiz') {
+    const quizCat = config.categories.find(c => c.id === 'cat_quiz' || c.name.toLowerCase().includes('quiz'));
+    if (quizCat) catSelect.value = quizCat.id;
+    if (pointsInput) pointsInput.value = 50;
+  } else if (currentType === 'Exam') {
+    const examCat = config.categories.find(c => c.id === 'cat_fin' || c.name.toLowerCase().includes('exam') || c.id === 'cat_p1');
+    if (examCat) catSelect.value = examCat.id;
+    if (pointsInput) pointsInput.value = 100;
+  } else if (currentType === 'Laboratory') {
+    const labCat = config.categories.find(c => c.id === 'cat_lab' || c.name.toLowerCase().includes('lab'));
+    if (labCat) catSelect.value = labCat.id;
+    if (pointsInput) pointsInput.value = 100;
+  } else if (currentType === 'Seatwork') {
+    if (pointsInput) pointsInput.value = 25;
+  }
+}
+
+function linkAssessmentToGradebook(subject, section, catId, subName, maxScore) {
+  const sectionKey = `${subject} - ${section}`;
+  if (!courseData.gradingConfigs) courseData.gradingConfigs = {};
+
+  const existing = (typeof getGradingConfig === 'function')
+    ? getGradingConfig(sectionKey)
+    : JSON.parse(JSON.stringify(DEFAULT_GRADING_CONFIG));
+
+  const config = JSON.parse(JSON.stringify(existing));
+  const category = config.categories.find(c => c.id === catId) || config.categories[0];
+  if (!category) return false;
+
+  if (!Array.isArray(category.subActivities)) category.subActivities = [];
+
+  const existingSub = category.subActivities.find(s => s.name.trim().toLowerCase() === subName.trim().toLowerCase());
+  if (existingSub) {
+    existingSub.maxScore = maxScore;
+  } else {
+    const subId = `sub_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+    const newCount = category.subActivities.length + 1;
+    const equalWeight = Math.round((100 / newCount) * 10) / 10;
+    category.subActivities.push({
+      id: subId,
+      name: subName,
+      maxScore: maxScore,
+      weight: equalWeight
+    });
+    category.subActivities.forEach(s => { s.weight = equalWeight; });
+  }
+
+  courseData.gradingConfigs[sectionKey] = config;
+
+  if (Array.isArray(studentRoster)) {
+    studentRoster.filter(s => s.section === sectionKey).forEach(s => {
+      if (typeof ensureStudentScores === 'function') {
+        ensureStudentScores(s, config);
+      }
+    });
+  }
+
+  if (typeof Render !== 'undefined' && Render.views) {
+    Render.views('grades');
+  }
+  return true;
+}
 
 function saveLessonModalData() {
   if (!currentEditingCell) return;
@@ -134,10 +246,26 @@ function saveLessonModalData() {
     plannerEntries[cellKey] = savedData;
   }
 
+  // Handle Assessment linking to Gradebook
+  let linkedMsg = '';
+  const linkCheckbox = document.getElementById('modal-link-gradebook');
+  if (linkCheckbox && linkCheckbox.checked) {
+    const catSelect = document.getElementById('modal-gradebook-category');
+    const pointsInput = document.getElementById('modal-gradebook-max-points');
+    const catId = catSelect ? catSelect.value : '';
+    const maxScore = pointsInput ? (parseFloat(pointsInput.value) || 50) : 50;
+    const subName = topic || activity || `${type} on ${dateKey}`;
+
+    const created = linkAssessmentToGradebook(subject, section, catId, subName, maxScore);
+    if (created) {
+      linkedMsg = ' & linked to Class Record';
+    }
+  }
+
   saveAppState();
   closeLessonModal();
   Render.views('lesson');
-  showToast('Lesson saved for ' + subject + ' (' + section + ') on ' + dateKey);
+  showToast('Lesson saved for ' + subject + ' (' + section + ') on ' + dateKey + linkedMsg + '!');
 }
 
 function clearLessonModalData() {
@@ -557,4 +685,10 @@ function moveToNextViableSlotFromModal() {
   closeLessonModal();
   Render.views('planner');
   showToast('Moved activity to next viable slot (' + nextDateKey + ').', '▶');
+}
+
+if (typeof window !== 'undefined') {
+  window.onLessonModalTypeChange = onLessonModalTypeChange;
+  window.toggleLessonAssessmentLinkFields = toggleLessonAssessmentLinkFields;
+  window.linkAssessmentToGradebook = linkAssessmentToGradebook;
 }

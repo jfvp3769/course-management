@@ -5,6 +5,48 @@
  * scale mapping, category collapse/reorder and CSV export.
  * ======================================================================== */
 
+function isGradebookSubjectScope(scopeValue) {
+  return typeof scopeValue === 'string' && scopeValue.startsWith('subject:');
+}
+
+function getGradebookScopeInfo(scopeValue) {
+  if (isGradebookSubjectScope(scopeValue)) {
+    const courseCode = scopeValue.slice('subject:'.length).trim();
+    const sub = (typeof courseData !== 'undefined' && courseData && Array.isArray(courseData.subjects))
+      ? courseData.subjects.find(s => s.code === courseCode)
+      : null;
+    const sections = sub ? (sub.sections || []).map(sec => `${sub.code} - ${sec}`) : [];
+    return {
+      isSubject: true,
+      courseCode,
+      sectionKey: '',
+      sections,
+      raw: scopeValue,
+      label: sections.length > 0 ? `${courseCode} (All ${sections.length} Sections)` : `${courseCode} (All Sections)`
+    };
+  }
+  const clean = typeof scopeValue === 'string' ? scopeValue : '';
+  const courseCode = clean.includes(' - ') ? clean.split(' - ')[0].trim() : clean.trim();
+  return {
+    isSubject: false,
+    courseCode,
+    sectionKey: clean,
+    sections: clean ? [clean] : [],
+    raw: clean,
+    label: clean
+  };
+}
+
+function matchesGradebookScope(studentSection, scopeValue) {
+  if (!scopeValue) return true;
+  if (isGradebookSubjectScope(scopeValue)) {
+    const courseCode = scopeValue.slice('subject:'.length).trim();
+    if (!courseCode || !studentSection) return false;
+    return studentSection === courseCode || studentSection.startsWith(courseCode + ' - ');
+  }
+  return studentSection === scopeValue;
+}
+
 function autoBalanceSubActivities(category) {
   if (!category.subActivities || category.subActivities.length === 0) return;
   const n = category.subActivities.length;
@@ -27,25 +69,37 @@ function getActiveGradingScale(sectionKey) {
   }
 
   if (sectionKey) {
-    // 1. Direct section-level scale override
-    if (courseData.gradingScales.sections[sectionKey]) {
-      return {
-        scale: courseData.gradingScales.sections[sectionKey],
-        isDefault: false,
-        scopeType: 'section',
-        scopeKey: sectionKey
-      };
-    }
+    if (isGradebookSubjectScope(sectionKey)) {
+      const subCode = sectionKey.slice('subject:'.length).trim();
+      if (subCode && courseData.gradingScales.subjects[subCode]) {
+        return {
+          scale: courseData.gradingScales.subjects[subCode],
+          isDefault: false,
+          scopeType: 'subject',
+          scopeKey: subCode
+        };
+      }
+    } else {
+      // 1. Direct section-level scale override
+      if (courseData.gradingScales.sections[sectionKey]) {
+        return {
+          scale: courseData.gradingScales.sections[sectionKey],
+          isDefault: false,
+          scopeType: 'section',
+          scopeKey: sectionKey
+        };
+      }
 
-    // 2. Subject-level scale inheritance
-    const subCode = sectionKey.includes(' - ') ? sectionKey.split(' - ')[0].trim() : sectionKey.trim();
-    if (subCode && courseData.gradingScales.subjects[subCode]) {
-      return {
-        scale: courseData.gradingScales.subjects[subCode],
-        isDefault: false,
-        scopeType: 'subject',
-        scopeKey: subCode
-      };
+      // 2. Subject-level scale inheritance
+      const subCode = sectionKey.includes(' - ') ? sectionKey.split(' - ')[0].trim() : sectionKey.trim();
+      if (subCode && courseData.gradingScales.subjects[subCode]) {
+        return {
+          scale: courseData.gradingScales.subjects[subCode],
+          isDefault: false,
+          scopeType: 'subject',
+          scopeKey: subCode
+        };
+      }
     }
   }
 
@@ -105,6 +159,22 @@ const getMsuGrade = getInstitutionalGrade; // Backward compatibility alias
 
 function getGradingConfig(sectionKey) {
   if (!courseData.gradingConfigs) courseData.gradingConfigs = {};
+  if (sectionKey && isGradebookSubjectScope(sectionKey)) {
+    const code = sectionKey.slice('subject:'.length).trim();
+    if (code && courseData.gradingConfigs[code]) {
+      return courseData.gradingConfigs[code];
+    }
+    const sub = (courseData.subjects || []).find(s => s.code === code);
+    if (sub && Array.isArray(sub.sections)) {
+      for (const sec of sub.sections) {
+        const key = `${sub.code} - ${sec}`;
+        if (courseData.gradingConfigs[key]) {
+          return courseData.gradingConfigs[key];
+        }
+      }
+    }
+    return DEFAULT_GRADING_CONFIG;
+  }
   if (sectionKey && courseData.gradingConfigs[sectionKey]) {
     return courseData.gradingConfigs[sectionKey];
   }
@@ -203,7 +273,8 @@ function renderGradingScaleDrawer(sectionKey) {
   const gridEl = document.getElementById('grading-scale-cards-grid');
 
   if (titleEl) {
-    titleEl.innerText = sectionKey ? `Grading Scale: ${sectionKey}` : 'Default Institutional Grading Scale';
+    const scopeInfo = getGradebookScopeInfo(sectionKey);
+    titleEl.innerText = scopeInfo.label ? `Grading Scale: ${scopeInfo.label}` : 'Default Institutional Grading Scale';
   }
   if (badgeEl) {
     if (scopeType === 'section') {
@@ -259,7 +330,17 @@ function handleCategoryDrop(e, targetIdx) {
   draggedCategoryIdx = null;
   
   if (!courseData.gradingConfigs) courseData.gradingConfigs = {};
-  courseData.gradingConfigs[selectedSec] = config;
+  const scopeInfo = getGradebookScopeInfo(selectedSec);
+  if (scopeInfo.isSubject) {
+    courseData.gradingConfigs[scopeInfo.courseCode] = config;
+    scopeInfo.sections.forEach(secKey => {
+      if (courseData.gradingConfigs[secKey]) {
+        courseData.gradingConfigs[secKey] = JSON.parse(JSON.stringify(config));
+      }
+    });
+  } else {
+    courseData.gradingConfigs[selectedSec] = config;
+  }
   
   saveAppState();
   renderGradebook();
@@ -353,7 +434,7 @@ function renderGradebookStats(selectedSec, studentsList, config) {
   }
 }
 
-function _renderGradebookHeader(thead, config, categoryPalette, isUnbalanced, totalCatWeight) {
+function _renderGradebookHeader(thead, config, categoryPalette, isUnbalanced, totalCatWeight, isSubjectScope = false) {
   if (!thead) return;
 
   let tier1Html = `
@@ -370,6 +451,14 @@ function _renderGradebookHeader(thead, config, categoryPalette, isUnbalanced, to
               ${getGradebookSortIndicator('name')}
             </div>
           </th>
+          ${isSubjectScope ? `
+          <th rowspan="2" data-action="toggleGradebookSort" data-sort="section" class="py-1 px-2 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-200 cursor-pointer select-none hover:bg-slate-200 dark:hover:bg-slate-800 transition" title="Click to sort by Section (A-Z / Z-A)">
+            <div class="flex items-center justify-center gap-1">
+              <span>Section</span>
+              ${getGradebookSortIndicator('section')}
+            </div>
+          </th>
+          ` : ''}
       `;
 
   let tier2Html = `
@@ -412,10 +501,13 @@ function _renderGradebookHeader(thead, config, categoryPalette, isUnbalanced, to
           const isLast = (subIdx === cat.subActivities.length - 1);
           const borderClass = isLast ? catTheme.groupBorder : 'border-r border-slate-200 dark:border-slate-700';
           tier2Html += `
-                <th data-action="toggleGradebookSort" data-sort="sub_${escapeHtml(sub.id)}" class="py-0.5 px-1 text-center whitespace-nowrap ${catTheme.tier2} ${borderClass} cursor-pointer select-none hover:brightness-95 transition" title="Click to sort by ${escapeHtml(sub.name)} score (Highest/Lowest)">
+                <th data-action="toggleGradebookSort" data-sort="sub_${escapeHtml(sub.id)}" class="py-0.5 px-1 text-center whitespace-nowrap ${catTheme.tier2} ${borderClass} cursor-pointer select-none hover:brightness-95 transition group/subhead" title="Click to sort by ${escapeHtml(sub.name)} score (Highest/Lowest)">
                   <div class="flex items-center justify-center gap-0.5 leading-tight">
                     <span class="font-bold text-slate-800 dark:text-slate-100 text-[10px] truncate max-w-[85px]" title="${escapeHtml(sub.name)}">${escapeHtml(sub.name)}</span>
                     ${getGradebookSortIndicator('sub_' + sub.id)}
+                    <button type="button" data-action="openQuickGradeModal" data-sub-id="${escapeHtml(sub.id)}" data-stop-propagation="true" class="ml-0.5 p-0.5 rounded hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-300 opacity-70 group-hover/subhead:opacity-100 transition cursor-pointer inline-flex items-center justify-center" title="Quick Grade ${escapeHtml(sub.name)}" aria-label="Quick Grade ${escapeHtml(sub.name)}">
+                      <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    </button>
                   </div>
                   <div class="text-[8.5px] text-slate-500 dark:text-slate-400 font-mono font-medium leading-none mt-0.5">${sub.maxScore} pts • ${sub.weight}%</div>
                 </th>
@@ -453,6 +545,7 @@ function _renderGradebookHeader(thead, config, categoryPalette, isUnbalanced, to
           </th>
           <th rowspan="2" class="py-1 px-1.5 text-center bg-slate-200 dark:bg-slate-900 font-black border-r border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 min-w-[75px] text-xs">Final Grade</th>
           <th rowspan="2" class="py-1 px-2 text-center bg-slate-100 dark:bg-slate-900 border-l border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 font-bold min-w-[124px] w-[124px] text-xs">Status</th>
+          <th rowspan="2" class="py-1 px-3 text-center bg-slate-100 dark:bg-slate-900 border-l border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 font-bold whitespace-nowrap text-xs">Actions</th>
         </tr>
       `;
   tier2Html += `</tr>`;
@@ -475,10 +568,11 @@ function _filterAndSortGradebookStudents(sectionStudents, config, selectedSec, g
       if (!gradebookCohortFilter.studentIds.includes(s.id)) return false;
     }
     if (searchTerm) {
-      const searchTarget = `${s.id || ''} ${s.last || ''} ${s.first || ''} ${s.email || ''}`.toLowerCase();
+      const searchTarget = `${s.id || ''} ${s.last || ''} ${s.first || ''} ${s.email || ''} ${s.section || ''}`.toLowerCase();
       if (!searchTarget.includes(searchTerm)) return false;
     }
-    const res = gradeCache.get(s.id) || calculateStudentGrade(s, config, selectedSec);
+    const cacheKey = `${s.section || ''}__${s.id}`;
+    const res = gradeCache.get(cacheKey) || gradeCache.get(s.id) || calculateStudentGrade(s, config, s.section || selectedSec);
     const matchesGrade = (gradeFilter === 'all') || (res.msu.grade === gradeFilter);
     const matchesStatus = (statusFilter === 'all') || (res.msu.status.toLowerCase() === statusFilter.toLowerCase());
     return matchesGrade && matchesStatus;
@@ -490,10 +584,28 @@ function _filterAndSortGradebookStudents(sectionStudents, config, selectedSec, g
       const cmp = (a.id || '').localeCompare(b.id || '', undefined, { numeric: true, sensitivity: 'base' });
       return gradebookSortState.direction === 'asc' ? cmp : -cmp;
     });
+  } else if (gradebookSortState.col === 'section') {
+    filtered.sort((a, b) => {
+      const cmp = (a.section || '').localeCompare(b.section || '', undefined, { numeric: true, sensitivity: 'base' });
+      if (cmp !== 0) return gradebookSortState.direction === 'asc' ? cmp : -cmp;
+      const nameA = `${a.last || ''}, ${a.first || ''}`.trim().toLowerCase();
+      const nameB = `${b.last || ''}, ${b.first || ''}`.trim().toLowerCase();
+      return nameA.localeCompare(nameB, undefined, { sensitivity: 'base' });
+    });
+  } else if (gradebookSortState.col === 'date') {
+    filtered.sort((a, b) => {
+      const dA = a.dateAdded || '2026-08-10';
+      const dB = b.dateAdded || '2026-08-10';
+      const cmp = dA.localeCompare(dB);
+      if (cmp !== 0) return gradebookSortState.direction === 'asc' ? cmp : -cmp;
+      const nameA = `${a.last || ''}, ${a.first || ''}`.trim().toLowerCase();
+      const nameB = `${b.last || ''}, ${b.first || ''}`.trim().toLowerCase();
+      return gradebookSortState.direction === 'asc' ? nameA.localeCompare(nameB) : -nameA.localeCompare(nameB);
+    });
   } else if (gradebookSortState.col === 'total') {
     filtered.sort((a, b) => {
-      const gradeA = (gradeCache.get(a.id) || calculateStudentGrade(a, config, selectedSec)).total || 0;
-      const gradeB = (gradeCache.get(b.id) || calculateStudentGrade(b, config, selectedSec)).total || 0;
+      const gradeA = (gradeCache.get(`${a.section || ''}__${a.id}`) || gradeCache.get(a.id) || calculateStudentGrade(a, config, a.section || selectedSec)).total || 0;
+      const gradeB = (gradeCache.get(`${b.section || ''}__${b.id}`) || gradeCache.get(b.id) || calculateStudentGrade(b, config, b.section || selectedSec)).total || 0;
       return gradebookSortState.direction === 'asc' ? (gradeA - gradeB) : (gradeB - gradeA);
     });
   } else if (gradebookSortState.col && gradebookSortState.col.startsWith('sub_')) {
@@ -520,8 +632,8 @@ function _filterAndSortGradebookStudents(sectionStudents, config, selectedSec, g
     let targetCat = config.categories.find(c => c.id === catCol || 'cat_' + c.id === catCol);
     const actualCatId = targetCat ? targetCat.id : catCol.replace(/^cat_cat_/, 'cat_');
     filtered.sort((a, b) => {
-      const gradeA = gradeCache.get(a.id) || calculateStudentGrade(a, config, selectedSec);
-      const gradeB = gradeCache.get(b.id) || calculateStudentGrade(b, config, selectedSec);
+      const gradeA = gradeCache.get(`${a.section || ''}__${a.id}`) || gradeCache.get(a.id) || calculateStudentGrade(a, config, a.section || selectedSec);
+      const gradeB = gradeCache.get(`${b.section || ''}__${b.id}`) || gradeCache.get(b.id) || calculateStudentGrade(b, config, b.section || selectedSec);
       const valA = (gradeA.categoryTotals && gradeA.categoryTotals[actualCatId] !== undefined) ? gradeA.categoryTotals[actualCatId] : 0;
       const valB = (gradeB.categoryTotals && gradeB.categoryTotals[actualCatId] !== undefined) ? gradeB.categoryTotals[actualCatId] : 0;
       return gradebookSortState.direction === 'asc' ? (valA - valB) : (valB - valA);
@@ -541,14 +653,36 @@ function _filterAndSortGradebookStudents(sectionStudents, config, selectedSec, g
   return filtered;
 }
 
-function _renderGradebookStudentRows(tbody, filtered, config, selectedSec, gradeCache, categoryPalette, isUnbalanced) {
+function _renderGradebookStudentRows(tbody, filtered, config, selectedSec, gradeCache, categoryPalette, isUnbalanced, isSubjectScope = false) {
+  const scopeInfo = getGradebookScopeInfo(selectedSec);
+  const selectedCourseCode = scopeInfo.courseCode;
+  const duplicateIdSetInSubject = new Set();
+  if (Array.isArray(studentRoster)) {
+    const idSectionsMap = new Map();
+    studentRoster.forEach(other => {
+      if (other && other.id && other.section) {
+        const otherCourse = other.section.includes(' - ') ? other.section.split(' - ')[0].trim() : other.section.trim();
+        if (otherCourse === selectedCourseCode) {
+          if (!idSectionsMap.has(other.id)) idSectionsMap.set(other.id, new Set());
+          idSectionsMap.get(other.id).add(other.section);
+        }
+      }
+    });
+    idSectionsMap.forEach((secSet, id) => {
+      if (secSet.size > 1) duplicateIdSetInSubject.add(id);
+    });
+  }
+
   tbody.innerHTML = filtered.map((s, rowIdx) => {
-    const gradeResult = gradeCache.get(s.id) || calculateStudentGrade(s, config, selectedSec);
+    const cacheKey = `${s.section || ''}__${s.id}`;
+    const gradeResult = gradeCache.get(cacheKey) || gradeCache.get(s.id) || calculateStudentGrade(s, config, s.section || selectedSec);
+    const isDuplicate = duplicateIdSetInSubject.has(s.id);
+    const shortSec = (s.section || '').includes(' - ') ? s.section.split(' - ').slice(1).join(' - ') : (s.section || '');
     let colIdx = 0;
     const isEven = (rowIdx % 2 === 0);
     const rowClass = isEven
-      ? 'grade-row-even bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100'
-      : 'grade-row-odd bg-[#f1f5f9] dark:bg-[#1e293b] text-slate-800 dark:text-slate-100';
+      ? 'grade-row-even roster-row-even bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100'
+      : 'grade-row-odd roster-row-odd bg-[#f1f5f9] dark:bg-[#1e293b] text-slate-800 dark:text-slate-100';
     const stickyCellBg = isEven
       ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100'
       : 'bg-[#f1f5f9] dark:bg-[#1e293b] text-slate-800 dark:text-slate-100';
@@ -580,6 +714,7 @@ function _renderGradebookStudentRows(tbody, filtered, config, selectedSec, grade
                   <td class="py-2 px-1 text-center ${cellBorder}">
                     <input type="number" min="0" max="${maxScore}" step="any"
                       data-student="${escapeHtml(s.id)}"
+                      data-section="${escapeHtml(s.section)}"
                       data-sub="${escapeHtml(sub.id)}"
                       data-row="${rowIdx}"
                       data-col="${colIdx}"
@@ -602,11 +737,19 @@ function _renderGradebookStudentRows(tbody, filtered, config, selectedSec, grade
     });
 
     return `
-          <tr id="grade-row-${escapeHtml(s.id)}" data-student-id="${escapeHtml(s.id)}" class="${rowClass} hover:bg-blue-50/60 dark:hover:bg-[#24344d] transition border-b border-slate-200 dark:border-slate-700 group">
-            <td class="sticky-grade-col-1 py-2.5 px-2.5 font-mono font-bold text-slate-800 dark:text-slate-100 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap ${stickyCellBg}">${escapeHtml(s.id)}</td>
-            <td class="sticky-grade-col-2 py-2.5 px-3 font-bold text-slate-900 dark:text-slate-100 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap ${stickyCellBg} overflow-hidden" title="${escapeHtml(s.last)}, ${escapeHtml(s.first)}">
-              <div class="truncate max-w-[216px]">${escapeHtml(s.last)}, ${escapeHtml(s.first)}</div>
+          <tr id="grade-row-${escapeHtml(s.id)}" data-student-id="${escapeHtml(s.id)}" data-section="${escapeHtml(s.section)}" data-grade="${escapeHtml(gradeResult.msu.grade)}" data-status="${escapeHtml(gradeResult.msu.status || '')}" data-email="${escapeHtml(s.email)}" data-date="${escapeHtml(s.dateAdded || '2026-08-10')}" class="${rowClass} hover:bg-blue-50/60 dark:hover:bg-[#24344d] transition border-b border-slate-200 dark:border-slate-700 group">
+            <td class="sticky-grade-col-1 py-2.5 px-2.5 font-mono font-bold text-slate-800 dark:text-slate-100 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap ${stickyCellBg}">${escapeHtml(s.id)}${isDuplicate ? ' <span class="text-amber-500 font-bold ml-1 cursor-help" title="⚠️ Duplicate enrollment detected in another section of this subject">⚠️</span>' : ''}</td>
+            <td class="sticky-grade-col-2 py-2.5 px-3 font-bold text-slate-900 dark:text-slate-100 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap ${stickyCellBg} overflow-hidden" title="${escapeHtml(s.last)}, ${escapeHtml(s.first)} • Added: ${escapeHtml(s.dateAdded || '2026-08-10')} • Click to open Student 360° Profile">
+              <button type="button" data-action="openStudentProfile" data-student-id="${escapeHtml(s.id)}" class="text-left font-bold text-slate-900 dark:text-slate-100 hover:text-blue-600 dark:hover:text-blue-400 hover:underline transition truncate max-w-[216px] cursor-pointer inline-flex items-center gap-1 group/name">
+                <span class="truncate">${escapeHtml(s.last)}, ${escapeHtml(s.first)}</span>
+                <span class="text-[10px] text-blue-500 opacity-0 group-hover/name:opacity-100 transition shrink-0">↗</span>
+              </button>
             </td>
+            ${isSubjectScope ? `
+            <td class="py-2 px-2 text-center border-r border-slate-200 dark:border-slate-700 whitespace-nowrap">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-extrabold font-mono bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600" title="${escapeHtml(s.section)}">${escapeHtml(shortSec)}</span>
+            </td>
+            ` : ''}
             ${cellsHtml}
             ${isUnbalanced ? '<td class="py-2 px-1 text-center border-r border-rose-200 dark:border-rose-800 bg-rose-50/40 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 font-bold text-xs" title="Total weight does not equal 100%">⚠️</td>' : ''}
             <td class="py-2.5 px-2 text-center font-extrabold text-xs font-mono text-slate-800 dark:text-slate-200 border-r border-slate-200 dark:border-slate-700 grade-total-cell">${(parseFloat(gradeResult.total) || 0).toFixed(2)}%</td>
@@ -623,20 +766,35 @@ function _renderGradebookStudentRows(tbody, filtered, config, selectedSec, grade
                 <option value="DRP" ${s.statusOverride === 'DRP' ? 'selected' : ''}>DRP</option>
               </select>
             </td>
+            <td class="py-2 px-3 text-center border-l border-slate-200 dark:border-slate-700 whitespace-nowrap">
+              <div class="flex items-center justify-center gap-2">
+                <button type="button" data-action="toggleStudentEmailMenu" data-email="${escapeHtml(s.email)}" data-section="${escapeHtml(s.section)}" data-first="${escapeHtml(s.first)}" data-last="${escapeHtml(s.last)}" class="roster-email-btn text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 font-semibold text-xs hover:underline inline-flex items-center gap-1 cursor-pointer" title="Email options: Copy or Send email">
+                  <svg class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                  <span>Email</span>
+                  <svg class="w-2.5 h-2.5 text-blue-500/80 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+                </button>
+                <span class="text-slate-300 dark:text-slate-600">|</span>
+                <button type="button" data-action="removeStudent" data-id="${escapeHtml(s.id)}" data-section="${escapeHtml(s.section)}" class="text-rose-600 hover:text-rose-800 dark:text-rose-400 dark:hover:text-rose-300 font-semibold text-xs hover:underline cursor-pointer">
+                  Remove
+                </button>
+              </div>
+            </td>
           </tr>
         `;
   }).join('');
 }
 
-function _renderGradebookFooter(tfoot, filtered, config, selectedSec, gradeCache, categoryPalette, isUnbalanced) {
+function _renderGradebookFooter(tfoot, filtered, config, selectedSec, gradeCache, categoryPalette, isUnbalanced, isSubjectScope = false) {
   if (!tfoot) return;
 
+  const scopeInfo = getGradebookScopeInfo(selectedSec);
   let footCellsHtml = '';
   let classSumTotal = 0;
   let passCount = 0;
 
   filtered.forEach(s => {
-    const res = gradeCache.get(s.id) || calculateStudentGrade(s, config, selectedSec);
+    const cacheKey = `${s.section || ''}__${s.id}`;
+    const res = gradeCache.get(cacheKey) || gradeCache.get(s.id) || calculateStudentGrade(s, config, s.section || selectedSec);
     classSumTotal += res.total;
     if (res.msu.status === 'Passed') passCount++;
   });
@@ -652,7 +810,7 @@ function _renderGradebookFooter(tfoot, filtered, config, selectedSec, gradeCache
     if (isCollapsed) {
       let catSum = 0;
       filtered.forEach(s => {
-        const res = calculateStudentGrade(s, config, selectedSec);
+        const res = calculateStudentGrade(s, config, s.section || selectedSec);
         catSum += (res.categoryTotals && res.categoryTotals[cat.id]) ? res.categoryTotals[cat.id] : 0;
       });
       const catAvg = filtered.length > 0 ? (catSum / filtered.length) : 0;
@@ -693,6 +851,11 @@ function _renderGradebookFooter(tfoot, filtered, config, selectedSec, gradeCache
           <td class="sticky-grade-foot-2 py-2.5 px-3 font-bold text-slate-800 dark:text-slate-100 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap bg-slate-100 dark:bg-slate-900 text-xs">
             Class Mean (${filtered.length} Students)
           </td>
+          ${isSubjectScope ? `
+          <td class="py-2.5 px-2 text-center font-mono font-bold text-[10px] text-slate-500 dark:text-slate-400 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap bg-slate-100 dark:bg-slate-900">
+            ${scopeInfo.sections.length} Secs
+          </td>
+          ` : ''}
           ${footCellsHtml}
           ${isUnbalanced ? '<td class="py-2 px-1 text-center border-r border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 font-bold text-xs">—</td>' : ''}
           <td class="py-2.5 px-2 text-center font-black text-xs font-mono text-slate-900 dark:text-slate-100 bg-slate-200 dark:bg-slate-900 border-r border-slate-300 dark:border-slate-700">
@@ -704,6 +867,7 @@ function _renderGradebookFooter(tfoot, filtered, config, selectedSec, gradeCache
           <td class="py-2.5 px-2 text-center bg-slate-100 dark:bg-slate-900 border-l border-slate-200 dark:border-slate-700 whitespace-nowrap min-w-[124px] w-[124px]">
             <span class="text-[11px] font-black ${passRate >= 75 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}">${passRate.toFixed(2)}% Pass</span>
           </td>
+          <td class="py-2.5 px-3 text-center bg-slate-100 dark:bg-slate-900 border-l border-slate-200 dark:border-slate-700 whitespace-nowrap text-slate-400 dark:text-slate-500 text-xs">—</td>
         </tr>
       `;
 }
@@ -715,16 +879,35 @@ function renderGradebook() {
   if (!tbody) return;
 
   const allSections = [];
-  courseData.subjects.forEach(sub => {
-    sub.sections.forEach(sec => allSections.push(sub.code + ' - ' + sec));
+  const validValues = new Set();
+  let optionsHtml = '';
+  (courseData.subjects || []).forEach(sub => {
+    const secs = sub.sections || [];
+    if (secs.length === 0) return;
+    const subSections = secs.map(sec => sub.code + ' - ' + sec);
+    subSections.forEach(s => {
+      allSections.push(s);
+      validValues.add(s);
+    });
+    const subjectScopeVal = `subject:${sub.code}`;
+    const hasMultiple = subSections.length > 1;
+    if (hasMultiple) validValues.add(subjectScopeVal);
+
+    const groupLabel = (sub.title && sub.title !== sub.code) ? `${sub.code} — ${sub.title}` : sub.code;
+    optionsHtml += `<optgroup label="${escapeHtml(groupLabel)}">`;
+    if (hasMultiple) {
+      optionsHtml += `<option value="${escapeHtml(subjectScopeVal)}">All ${escapeHtml(sub.code)} (${subSections.length} Sections)</option>`;
+    }
+    subSections.forEach(s => {
+      optionsHtml += `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`;
+    });
+    optionsHtml += `</optgroup>`;
   });
 
   if (secSelect) {
     const prevVal = secSelect.value;
-    secSelect.innerHTML = allSections.map(s => `
-          <option value="${s}">${escapeHtml(s)}</option>
-        `).join('');
-    if (prevVal && allSections.includes(prevVal)) {
+    secSelect.innerHTML = optionsHtml;
+    if (prevVal && validValues.has(prevVal)) {
       secSelect.value = prevVal;
     } else if (allSections.length > 0) {
       secSelect.value = allSections[0];
@@ -732,6 +915,8 @@ function renderGradebook() {
   }
 
   const selectedSec = secSelect ? secSelect.value : (allSections[0] || '');
+  const scopeInfo = getGradebookScopeInfo(selectedSec);
+  const isSubjectScope = scopeInfo.isSubject;
 
   if (typeof lastRenderedGradebookSection !== 'undefined' && lastRenderedGradebookSection && lastRenderedGradebookSection !== selectedSec) {
     if (typeof gradebookCohortFilter !== 'undefined') gradebookCohortFilter = null;
@@ -741,7 +926,7 @@ function renderGradebook() {
   // Icon-only Google Classroom link container
   const gradebookClassroomContainer = document.getElementById('gradebook-classroom-btn-container');
   if (gradebookClassroomContainer) {
-    if (selectedSec) {
+    if (selectedSec && !isSubjectScope) {
       const parts = selectedSec.split(' - ');
       const code = parts[0];
       const sec = parts[1];
@@ -775,7 +960,7 @@ function renderGradebook() {
   const collapseIcon = document.getElementById('gradebook-collapse-icon');
   const allCollapsed = config.categories.length > 0 && config.categories.every(c => gradebookCollapsedCats[c.id]);
   if (collapseText && collapseIcon) {
-    collapseText.innerText = allCollapsed ? 'Expand Sub-activities' : 'Collapse Sub-activities';
+    collapseText.innerText = allCollapsed ? 'Expand' : 'Collapse';
     collapseIcon.innerText = allCollapsed ? '⊟' : '⊞';
   }
 
@@ -801,6 +986,9 @@ function renderGradebook() {
       weightAlertEl.classList.add('hidden');
     }
   }
+
+  // Check duplicate student ID alert across sections of the same subject
+  checkGradebookDuplicateAlert();
 
   const categoryPalette = [
     {
@@ -848,23 +1036,48 @@ function renderGradebook() {
   ];
 
   // 1. Render 2-tier spreadsheet header
-  _renderGradebookHeader(thead, config, categoryPalette, isUnbalanced, totalCatWeight);
+  _renderGradebookHeader(thead, config, categoryPalette, isUnbalanced, totalCatWeight, isSubjectScope);
 
-  // Filter students by selected section
-  const sectionStudents = studentRoster.filter(s => s.section === selectedSec);
+  // Filter students by selected section or subject scope
+  const sectionStudents = studentRoster.filter(s => matchesGradebookScope(s.section, selectedSec));
   sectionStudents.forEach(s => ensureStudentScores(s, config));
 
   // Memoize student grade calculations for this render pass to eliminate O(N log N) recalculations
   const gradeCache = new Map();
   sectionStudents.forEach(s => {
-    gradeCache.set(s.id, calculateStudentGrade(s, config, selectedSec));
+    const res = calculateStudentGrade(s, config, s.section || selectedSec);
+    gradeCache.set(`${s.section || ''}__${s.id}`, res);
   });
 
-  // Update statistics drawer with all enrolled students in section
+  // Update statistics drawer with all enrolled students in section/subject
   renderGradebookStats(selectedSec, sectionStudents, config);
 
   // 2. Filter & Sort students
   const filtered = _filterAndSortGradebookStudents(sectionStudents, config, selectedSec, gradeCache);
+
+  // Update section count badge and action buttons state
+  const countBadge = document.getElementById('gradebook-count-badge');
+  if (countBadge) {
+    if (filtered.length !== sectionStudents.length) {
+      countBadge.textContent = `Showing: ${filtered.length} of ${sectionStudents.length} Students`;
+    } else if (isSubjectScope) {
+      countBadge.textContent = `${scopeInfo.courseCode} (${scopeInfo.sections.length} Sections): ${sectionStudents.length} Students`;
+    } else {
+      countBadge.textContent = `Section Count: ${sectionStudents.length} Students`;
+    }
+  }
+
+  const removeAllBtn = document.getElementById('gradebook-remove-all-btn');
+  if (removeAllBtn) {
+    removeAllBtn.disabled = sectionStudents.length === 0;
+    removeAllBtn.style.opacity = sectionStudents.length === 0 ? '0.5' : '1';
+    removeAllBtn.style.pointerEvents = sectionStudents.length === 0 ? 'none' : 'auto';
+  }
+  const emailFilteredBtn = document.getElementById('roster-email-filtered-btn');
+  if (emailFilteredBtn) {
+    emailFilteredBtn.disabled = filtered.length === 0;
+    emailFilteredBtn.style.opacity = filtered.length === 0 ? '0.5' : '1';
+  }
 
   const tfoot = document.getElementById('gradebook-table-foot');
 
@@ -877,27 +1090,28 @@ function renderGradebook() {
 
     tbody.innerHTML = `
           <tr>
-            <td colspan="30" class="py-8 text-center text-slate-400 italic">
+            <td colspan="35" class="py-8 text-center text-slate-400 italic">
               ${isFilteredOut
             ? `<div class="space-y-2.5 py-4">
-                     <p class="text-slate-600 dark:text-slate-300 font-medium">No students in ${escapeHtml(selectedSec)} match the current filter ${gradebookCohortFilter ? `(<strong>${escapeHtml(gradebookCohortFilter.label)}</strong>)` : ''}.</p>
+                     <p class="text-slate-600 dark:text-slate-300 font-medium">No students in ${escapeHtml(scopeInfo.label || selectedSec)} match the current filter ${gradebookCohortFilter ? `(<strong>${escapeHtml(gradebookCohortFilter.label)}</strong>)` : ''}.</p>
                      <button type="button" data-action="resetGradebookFilters" class="px-3 py-1.5 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-600 font-bold rounded-lg text-xs shadow-2xs transition inline-flex items-center gap-1.5 active:scale-95">
                        <span>✕</span><span>Reset Filters</span>
                      </button>
                    </div>`
-            : `No students enrolled in section ${escapeHtml(selectedSec)}. Use the Class List tab to enroll students.`}
+            : `No students enrolled in ${isSubjectScope ? escapeHtml(scopeInfo.label) : 'section ' + escapeHtml(selectedSec)}. Use the "+ Single Student" or "Paste Class List" buttons above to enroll students.`}
             </td>
           </tr>
         `;
     if (typeof updateGradebookResetFilterButton === 'function') updateGradebookResetFilterButton();
+    if (typeof updateGradebookSidebar === 'function') updateGradebookSidebar();
     return;
   }
 
   // 3. Render Student Rows
-  _renderGradebookStudentRows(tbody, filtered, config, selectedSec, gradeCache, categoryPalette, isUnbalanced);
+  _renderGradebookStudentRows(tbody, filtered, config, selectedSec, gradeCache, categoryPalette, isUnbalanced, isSubjectScope);
 
   // 4. Render Class Average Summary Footer (tfoot)
-  _renderGradebookFooter(tfoot, filtered, config, selectedSec, gradeCache, categoryPalette, isUnbalanced);
+  _renderGradebookFooter(tfoot, filtered, config, selectedSec, gradeCache, categoryPalette, isUnbalanced, isSubjectScope);
 
   if (typeof updateGradebookResetFilterButton === 'function') {
     updateGradebookResetFilterButton();
@@ -960,12 +1174,13 @@ function updateGradeStatusOverride(studentId, overrideVal, section) {
 }
 
 // High Performance In-Place Reactive Score Update
-function updateDynamicScore(studentId, subId, val, immediate = false) {
+function updateDynamicScore(studentId, subId, val, immediate = false, studentSection = '') {
   const secSelect = document.getElementById('gradebook-section-select');
   const sectionKey = secSelect ? secSelect.value : '';
+  const targetSection = studentSection || (!isGradebookSubjectScope(sectionKey) ? sectionKey : '');
 
-  // Find student matching both ID and current section
-  let student = studentRoster.find(s => s.id === studentId && (s.section === sectionKey || !sectionKey));
+  // Find student matching both ID and target section
+  let student = studentRoster.find(s => s.id === studentId && (targetSection ? s.section === targetSection : matchesGradebookScope(s.section, sectionKey)));
   if (!student) {
     student = studentRoster.find(s => s.id === studentId);
   }
@@ -975,8 +1190,8 @@ function updateDynamicScore(studentId, subId, val, immediate = false) {
     student.scores = {};
   }
 
-  const activeSection = sectionKey || student.section;
-  const config = getGradingConfig(activeSection);
+  const activeSection = student.section || targetSection || sectionKey;
+  const config = getGradingConfig(sectionKey || activeSection);
 
   // Sub-activity max score validation
   let targetSub = null;
@@ -991,10 +1206,14 @@ function updateDynamicScore(studentId, subId, val, immediate = false) {
   const numVal = Math.max(0, parseFloat(val) || 0);
   student.scores[subId] = numVal;
 
-  const gradeResult = calculateStudentGrade(student, config, sectionKey);
+  const gradeResult = calculateStudentGrade(student, config, activeSection);
   const isOverMax = (parseFloat(val) || 0) > maxScore;
 
-  const inputEl = document.querySelector(`input[data-student="${studentId}"][data-sub="${subId}"]`);
+  const escId = (typeof CSS !== 'undefined' && CSS.escape) ? CSS.escape(studentId) : studentId.replace(/"/g, '\\"');
+  const escSec = (typeof CSS !== 'undefined' && CSS.escape) ? CSS.escape(student.section || '') : (student.section || '').replace(/"/g, '\\"');
+  const escSub = (typeof CSS !== 'undefined' && CSS.escape) ? CSS.escape(subId) : subId.replace(/"/g, '\\"');
+  const inputEl = document.querySelector(`input[data-student="${escId}"][data-section="${escSec}"][data-sub="${escSub}"]`)
+    || document.querySelector(`input[data-student="${escId}"][data-sub="${escSub}"]`);
   if (inputEl) {
     if (isOverMax) {
       inputEl.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-700', 'ring-2', 'ring-rose-400', 'font-black');
@@ -1015,7 +1234,8 @@ function updateDynamicScore(studentId, subId, val, immediate = false) {
   if (subId.startsWith('sub_p2')) student.p2 = gradeResult.categoryTotals['cat_p2'] || student.p2;
   if (subId.startsWith('sub_fin')) student.fin = gradeResult.categoryTotals['cat_fin'] || student.fin;
 
-  const row = document.getElementById('grade-row-' + studentId);
+  const row = document.querySelector(`tr[data-student-id="${escId}"][data-section="${escSec}"]`)
+    || document.getElementById('grade-row-' + studentId);
   if (row) {
     // Update category summary cells if in collapsed mode
     config.categories.forEach(cat => {
@@ -1060,7 +1280,7 @@ function exportGradebookCSV() {
   const selectedSec = secSelect ? secSelect.value : '';
   const config = getGradingConfig(selectedSec);
 
-  let headerRow = ['Student ID', 'Last Name', 'First Name', 'Section'];
+  let headerRow = ['Student ID', 'Last Name', 'First Name', 'Email', 'Date Added', 'Section'];
   config.categories.forEach(cat => {
     if (cat.subActivities && cat.subActivities.length > 0) {
       cat.subActivities.forEach(sub => {
@@ -1074,10 +1294,10 @@ function exportGradebookCSV() {
 
   let csv = headerRow.map(h => `"${h.replace(/"/g, '""')}"`).join(',') + '\n';
 
-  const filtered = studentRoster.filter(s => !selectedSec || s.section === selectedSec);
+  const filtered = studentRoster.filter(s => matchesGradebookScope(s.section, selectedSec));
   filtered.forEach(s => {
-    const gradeResult = calculateStudentGrade(s, config, selectedSec);
-    const row = [s.id, s.last, s.first, s.section];
+    const gradeResult = calculateStudentGrade(s, config, s.section || selectedSec);
+    const row = [s.id, s.last, s.first, s.email || '', s.dateAdded || '2026-08-10', s.section];
     config.categories.forEach(cat => {
       if (cat.subActivities && cat.subActivities.length > 0) {
         cat.subActivities.forEach(sub => {
@@ -1092,11 +1312,184 @@ function exportGradebookCSV() {
     csv += row.map(val => `"${String(val).replace(/"/g, '""')}"`).join(',') + '\n';
   });
 
+  const scopeInfo = getGradebookScopeInfo(selectedSec);
+  const fileTag = scopeInfo.isSubject
+    ? `${scopeInfo.courseCode}_All_Sections_`
+    : (selectedSec ? selectedSec.replace(/[^a-zA-Z0-9_-]/g, '_') + '_' : '');
   const blob = new Blob([csv], { type: 'text/csv' });
   const url = window.URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.setAttribute('href', url);
-  a.setAttribute('download', 'Class_Record_' + (selectedSec ? selectedSec.replace(/[^a-zA-Z0-9_-]/g, '_') + '_' : '') + new Date().toISOString().slice(0, 10) + '.csv');
+  a.setAttribute('download', 'Class_Record_' + fileTag + new Date().toISOString().slice(0, 10) + '.csv');
   a.click();
   showToast("Class Record CSV exported!");
 }
+
+function toggleGradebookEnrollMenu(e) {
+  if (e) e.stopPropagation();
+  const menu = document.getElementById('gradebook-enroll-menu');
+  const moreMenu = document.getElementById('gradebook-more-menu');
+  const commsMenu = document.getElementById('gradebook-comms-menu');
+  if (moreMenu) moreMenu.classList.add('hidden');
+  if (commsMenu) commsMenu.classList.add('hidden');
+  if (menu) menu.classList.toggle('hidden');
+}
+
+function toggleGradebookMoreMenu(e) {
+  if (e) e.stopPropagation();
+  const menu = document.getElementById('gradebook-more-menu');
+  const enrollMenu = document.getElementById('gradebook-enroll-menu');
+  const commsMenu = document.getElementById('gradebook-comms-menu');
+  if (enrollMenu) enrollMenu.classList.add('hidden');
+  if (commsMenu) commsMenu.classList.add('hidden');
+  if (menu) menu.classList.toggle('hidden');
+}
+
+function toggleGradebookCommsMenu(e) {
+  if (e) e.stopPropagation();
+  const menu = document.getElementById('gradebook-comms-menu');
+  const enrollMenu = document.getElementById('gradebook-enroll-menu');
+  const moreMenu = document.getElementById('gradebook-more-menu');
+  if (enrollMenu) enrollMenu.classList.add('hidden');
+  if (moreMenu) moreMenu.classList.add('hidden');
+  if (menu) menu.classList.toggle('hidden');
+}
+
+function closeGradebookMenus() {
+  ['gradebook-enroll-menu', 'gradebook-more-menu', 'gradebook-comms-menu'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('hidden');
+  });
+}
+
+function findDuplicateStudentsInSameSubject() {
+  const validSections = new Set();
+  if (typeof courseData !== 'undefined' && courseData && courseData.subjects) {
+    courseData.subjects.forEach(sub => {
+      if (Array.isArray(sub.sections)) {
+        sub.sections.forEach(sec => validSections.add(`${sub.code} - ${sec}`));
+      }
+    });
+  }
+
+  const subjectIdMap = new Map();
+  const dupes = [];
+
+  if (!Array.isArray(studentRoster)) return dupes;
+
+  studentRoster.forEach(s => {
+    if (!s || !s.id) return;
+    if (validSections.size > 0 && !validSections.has(s.section)) return;
+    const courseCode = (s.section || '').includes(' - ') ? (s.section || '').split(' - ')[0].trim() : (s.section || '').trim();
+    if (!courseCode) return;
+    const key = `${courseCode}__${s.id}`;
+    if (subjectIdMap.has(key)) {
+      const entry = subjectIdMap.get(key);
+      if (!entry.sections.includes(s.section)) {
+        entry.sections.push(s.section);
+        const existing = dupes.find(d => d.key === key);
+        if (!existing) {
+          dupes.push({
+            key,
+            id: s.id,
+            name: `${s.last || ''}, ${s.first || ''}`.trim().replace(/^,\s*|,\s*$/g, '') || s.id,
+            courseCode,
+            sections: entry.sections
+          });
+        }
+      }
+    } else {
+      subjectIdMap.set(key, { student: s, sections: [s.section] });
+    }
+  });
+
+  return dupes;
+}
+
+function checkGradebookDuplicateAlert() {
+  const alertEl = document.getElementById('gradebook-duplicate-id-alert');
+  const msgEl = document.getElementById('gradebook-duplicate-id-msg');
+  const actionsEl = document.getElementById('gradebook-duplicate-id-actions');
+  if (!alertEl) return;
+
+  const duplicates = findDuplicateStudentsInSameSubject();
+  if (!duplicates || duplicates.length === 0) {
+    alertEl.classList.add('hidden');
+    if (msgEl) msgEl.innerHTML = '';
+    return;
+  }
+
+  alertEl.classList.remove('hidden');
+
+  const firstDupe = duplicates[0];
+  const sec1 = firstDupe.sections[0] || '';
+  const sec2 = firstDupe.sections[1] || '';
+  const sec1Short = sec1.includes(' - ') ? sec1.split(' - ')[1] : sec1;
+  const sec2Short = sec2.includes(' - ') ? sec2.split(' - ')[1] : sec2;
+
+  if (msgEl) {
+    if (duplicates.length === 1) {
+      msgEl.innerHTML = `Student ID <strong class="underline decoration-amber-500 font-bold text-amber-950 dark:text-amber-100">${escapeHtml(firstDupe.id)}</strong> (${escapeHtml(firstDupe.name)}) is enrolled in multiple sections of <strong>${escapeHtml(firstDupe.courseCode)}</strong> (<em>${escapeHtml(firstDupe.sections.join(' & '))}</em>). Each student can only be enrolled in one section per course.`;
+    } else {
+      msgEl.innerHTML = `Found <strong class="underline decoration-amber-500 font-bold text-amber-950 dark:text-amber-100">${duplicates.length} duplicate student enrollments</strong> across sections of the same subject (e.g., ID <strong class="font-bold">${escapeHtml(firstDupe.id)}</strong> in ${escapeHtml(firstDupe.courseCode)}: <em>${escapeHtml(firstDupe.sections.join(' & '))}</em>).`;
+    }
+  }
+
+  if (actionsEl) {
+    let buttonsHtml = '';
+    if (sec1) {
+      buttonsHtml += `
+        <button type="button" data-action="highlightDuplicateStudentInGradebook" data-student-id="${escapeHtml(firstDupe.id)}" data-section="${escapeHtml(sec1)}" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-bold rounded-lg text-xs shadow-xs transition flex items-center gap-1 cursor-pointer" title="View student in ${escapeHtml(sec1)}">
+          <span>View in ${escapeHtml(sec1Short)}</span>
+        </button>
+      `;
+    }
+    if (sec2) {
+      buttonsHtml += `
+        <button type="button" data-action="highlightDuplicateStudentInGradebook" data-student-id="${escapeHtml(firstDupe.id)}" data-section="${escapeHtml(sec2)}" class="px-3 py-1.5 bg-amber-700 hover:bg-amber-800 active:scale-95 text-white font-bold rounded-lg text-xs shadow-xs transition flex items-center gap-1 cursor-pointer" title="View student in ${escapeHtml(sec2)}">
+          <span>View in ${escapeHtml(sec2Short)}</span>
+        </button>
+      `;
+    }
+    actionsEl.innerHTML = buttonsHtml;
+  }
+}
+
+function highlightDuplicateStudentInGradebook(e, target) {
+  const btn = target || (e && e.target ? e.target.closest('[data-action="highlightDuplicateStudentInGradebook"]') : null);
+  const studentId = btn?.dataset?.studentId || '';
+  const targetSection = btn?.dataset?.section || '';
+
+  if (targetSection) {
+    const secSelect = document.getElementById('gradebook-section-select');
+    if (secSelect) {
+      secSelect.value = targetSection;
+    }
+  }
+
+  const searchInput = document.getElementById('gradebook-search');
+  if (searchInput && studentId) {
+    searchInput.value = studentId;
+  }
+
+  renderGradebook();
+
+  if (searchInput) {
+    searchInput.focus();
+  }
+
+  if (studentId) {
+    showToast(`Showing student ID ${studentId}${targetSection ? ' in ' + targetSection : ''}`, '🔍');
+  }
+}
+
+window.isGradebookSubjectScope = isGradebookSubjectScope;
+window.getGradebookScopeInfo = getGradebookScopeInfo;
+window.matchesGradebookScope = matchesGradebookScope;
+window.toggleGradebookEnrollMenu = toggleGradebookEnrollMenu;
+window.toggleGradebookMoreMenu = toggleGradebookMoreMenu;
+window.toggleGradebookCommsMenu = toggleGradebookCommsMenu;
+window.closeGradebookMenus = closeGradebookMenus;
+window.findDuplicateStudentsInSameSubject = findDuplicateStudentsInSameSubject;
+window.checkGradebookDuplicateAlert = checkGradebookDuplicateAlert;
+window.highlightDuplicateStudentInGradebook = highlightDuplicateStudentInGradebook;

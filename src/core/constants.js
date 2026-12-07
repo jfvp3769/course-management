@@ -1276,8 +1276,7 @@ const tabSidebarTitles = {
   planner: 'Planner Overview',
   timetable: 'Timetable Overview',
   calendar: 'Calendar Overview',
-  roster: 'Roster Overview',
-  gradebook: 'Gradebook Overview'
+  gradebook: 'Class Record & Roster'
 };
 
 const GUIDE_STEPS = ['setup', 'courses', 'roster', 'planner', 'gradebook', 'backup'];

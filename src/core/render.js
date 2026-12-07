@@ -21,17 +21,18 @@
 const Render = (() => {
   /** view id -> render fn. Called lazily: feature modules load after this one. */
   const VIEWS = {
+    dashboard: () => (typeof renderDashboard === 'function' ? renderDashboard() : null),
     matrix: () => (typeof renderPlannerView === 'function' ? renderPlannerView() : renderMatrixTable()),
     timetable: () => renderWeeklyTimetable(),
     calendar: () => renderAcademicCalendarTable(),
-    roster: () => renderStudentRoster(),
+    roster: () => (typeof renderGradebook === 'function' ? renderGradebook() : renderStudentRoster()),
     gradebook: () => renderGradebook(),
     progress: () => updateSemesterProgressBar(),
     sidebars: () => updateAllSidebars(),
     plannerSidebar: () => updatePlannerSidebar(),
     timetableSidebar: () => updateTimetableSidebar(),
     calendarSidebar: () => updateCalendarSidebar(),
-    rosterSidebar: () => updateRosterSidebar(),
+    rosterSidebar: () => (typeof updateGradebookSidebar === 'function' ? updateGradebookSidebar() : updateRosterSidebar()),
     gradebookSidebar: () => updateGradebookSidebar(),
     undoRedo: () => updateUndoRedoButtonState(),
     monthFilter: () => populateMonthFilter(),
@@ -45,27 +46,27 @@ const Render = (() => {
    */
   const CHANGE_SETS = {
     // a lesson cell was edited, shifted, copied or cleared
-    lesson: ['matrix', 'progress', 'plannerSidebar', 'timetableSidebar'],
-    lessonUndo: ['matrix', 'progress', 'undoRedo', 'plannerSidebar'],
+    lesson: ['dashboard', 'matrix', 'progress', 'plannerSidebar', 'timetableSidebar'],
+    lessonUndo: ['dashboard', 'matrix', 'progress', 'undoRedo', 'plannerSidebar'],
     // planner matrix only
-    planner: ['matrix', 'progress', 'plannerSidebar'],
-    plannerImport: ['matrix', 'progress', 'plannerSidebar'],
+    planner: ['dashboard', 'matrix', 'progress', 'plannerSidebar'],
+    plannerImport: ['dashboard', 'matrix', 'progress', 'plannerSidebar'],
     // weekly timetable slots
-    schedule: ['matrix', 'timetable'],
+    schedule: ['dashboard', 'matrix', 'timetable'],
     // subjects / sections added, renamed, reordered or removed
-    courses: ['matrix', 'timetable', 'roster', 'gradebook', 'progress'],
+    courses: ['dashboard', 'matrix', 'timetable', 'roster', 'gradebook', 'progress'],
     // academic calendar events
-    calendar: ['matrix', 'calendar', 'progress'],
+    calendar: ['dashboard', 'matrix', 'calendar', 'progress'],
     // semester dates changed, so the month filter must be rebuilt too
-    semester: ['monthFilter', 'matrix', 'calendar', 'progress'],
+    semester: ['dashboard', 'monthFilter', 'matrix', 'calendar', 'progress'],
     // students added, imported or removed
-    enrollment: ['roster', 'gradebook'],
-    roster: ['roster', 'gradebook', 'progress'],
+    enrollment: ['dashboard', 'roster', 'gradebook'],
+    roster: ['dashboard', 'roster', 'gradebook', 'progress'],
     // scores or grading config changed
-    grades: ['gradebook', 'gradebookSidebar'],
+    grades: ['dashboard', 'gradebook', 'gradebookSidebar'],
     // full reload: backup import, reset to defaults
     everything: [
-      'monthFilter', 'matrix', 'timetable', 'calendar', 'roster', 'gradebook',
+      'dashboard', 'monthFilter', 'matrix', 'timetable', 'calendar', 'roster', 'gradebook',
       'progress', 'scrollbars'
     ]
   };

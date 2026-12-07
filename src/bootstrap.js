@@ -52,7 +52,7 @@ function bootRender() {
   applyHeaderBranding();
   populateMonthFilter();
   Render.only(
-    'matrix', 'timetable', 'calendar', 'roster', 'gradebook', 'progress'
+    'dashboard', 'matrix', 'timetable', 'calendar', 'roster', 'gradebook', 'progress'
   );
 }
 
@@ -85,6 +85,9 @@ function bootBindings() {
   if (statusFilter) statusFilter.addEventListener('change', onGradebookDropdownFilterChange);
   if (gradebookSearch && typeof onGradebookSearchInput === 'function') {
     gradebookSearch.addEventListener('input', onGradebookSearchInput);
+  }
+  if (typeof initGradebookDragAndDrop === 'function') {
+    initGradebookDragAndDrop();
   }
 
   // One resize handler, coalesced to a frame. Previously two handlers fired on

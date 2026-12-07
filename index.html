@@ -202,6 +202,11 @@
           <span class="header-btn-label">User Guide</span>
         </button>
 
+        <button type="button" id="btn-header-command-palette" data-action="openCommandPalette" class="header-action-btn header-btn-search bg-white/10 hover:bg-white/20 active:bg-white/25 border border-white/20 hover:border-white/30 shadow-2xs transition backdrop-blur-xs flex items-center" title="Command Palette & Quick Search (Ctrl+K)" aria-label="Command Palette">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <span class="header-btn-label">Search (Ctrl+K)</span>
+        </button>
+
         <button type="button" id="btn-theme-toggle" data-action="openThemeModal" class="header-action-btn header-btn-theme bg-white/10 hover:bg-white/20 active:bg-white/25 border border-white/20 hover:border-white/30 shadow-2xs transition backdrop-blur-xs" title="Visual Theme & Appearance" aria-label="Visual Theme & Appearance">
           <span id="theme-toggle-icon" class="inline-flex items-center justify-center shrink-0">
             <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4 4 4 0 014-4c.72 0 1.4.19 2 .53L12 11l4-4a3 3 0 114.24 4.24l-4 4-2.53 3c.34.6.53 1.28.53 2a4 4 0 01-4 4h-2.76z"/></svg>
@@ -215,7 +220,11 @@
     <nav id="header-main-nav" aria-label="Main Navigation" class="max-w-7xl xl:max-w-[1440px] 2xl:max-w-[1720px] mx-auto px-3 sm:px-6 flex items-center justify-between border-t border-rose-900/60 gap-2 sm:gap-4 overflow-hidden">
       <!-- Horizontally Scrollable Tab Strip -->
       <div class="flex items-center overflow-x-auto no-scrollbar py-0.5 flex-1 min-w-0" role="tablist">
-        <button role="tab" aria-selected="true" aria-controls="tab-content-planner" data-action="switchTab" data-tab="planner" id="tab-btn-planner" class="tab-btn is-active-tab px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button role="tab" aria-selected="true" aria-controls="tab-content-dashboard" data-action="switchTab" data-tab="dashboard" id="tab-btn-dashboard" class="tab-btn is-active-tab px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button role="tab" aria-selected="false" aria-controls="tab-content-planner" data-action="switchTab" data-tab="planner" id="tab-btn-planner" class="tab-btn px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-300 hover:text-white flex items-center gap-1.5 sm:gap-2 shrink-0 transition">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
           <span>Lesson Planner Matrix</span>
         </button>
@@ -227,13 +236,9 @@
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
           <span>Academic Calendar<span class="hidden md:inline"> Events</span></span>
         </button>
-        <button role="tab" aria-selected="false" aria-controls="tab-content-roster" data-action="switchTab" data-tab="roster" id="tab-btn-roster" class="tab-btn px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-300 hover:text-white flex items-center gap-1.5 sm:gap-2 shrink-0 transition">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-          <span>Class List<span class="hidden md:inline"> (Roster)</span></span>
-        </button>
         <button role="tab" aria-selected="false" aria-controls="tab-content-gradebook" data-action="switchTab" data-tab="gradebook" id="tab-btn-gradebook" class="tab-btn px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-300 hover:text-white flex items-center gap-1.5 sm:gap-2 shrink-0 transition">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-          <span>Class Record & Grades</span>
+          <span>Class Record & Roster</span>
         </button>
       </div>
 
@@ -251,8 +256,13 @@
   <!-- Content Container -->
   <main class="flex-1 max-w-7xl xl:max-w-[1440px] 2xl:max-w-[1720px] w-full mx-auto px-3 sm:px-5 pt-4 pb-6">
 
+    <!-- ================= TAB 0: DASHBOARD LANDING PAGE ================= -->
+    <section id="tab-content-dashboard" class="tab-content mt-0 pt-0 space-y-4">
+      <!-- Rendered dynamically by src/features/dashboard.js -->
+    </section>
+
     <!-- ================= TAB 1: LESSON PLANNER MATRIX ================= -->
-    <section id="tab-content-planner" class="tab-content mt-0 pt-0 space-y-3">
+    <section id="tab-content-planner" class="tab-content mt-0 pt-0 space-y-3 hidden">
       <div class="tab-layout-container">
         <div class="tab-main-window mt-0 pt-0 space-y-3">
           <!-- Compact Unified Matrix Header & Timeline Bar -->
@@ -297,7 +307,13 @@
                 <span class="planner-btn-label">Redo</span>
               </button>
 
-              <!-- 4. Jump to Today -->
+              <!-- 4. Auto-Fill Syllabus Topics -->
+              <button type="button" id="btn-planner-syllabus" data-action="openSyllabusDistributorModal" class="planner-action-btn planner-btn-syllabus shadow-2xs" title="Auto-distribute topics from syllabus outline across scheduled class meetings">
+                <svg class="w-3.5 h-3.5 shrink-0 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                <span class="planner-btn-label">Auto-Fill Syllabus</span>
+              </button>
+
+              <!-- 5. Jump to Today -->
               <button type="button" data-action="scrollToToday" class="planner-action-btn planner-btn-today shadow-2xs" title="Jump to today's date in matrix / calendar">
                 <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
@@ -702,415 +718,297 @@
       </div>
     </section>
 
-    <!-- ================= TAB 4: CLASS LIST (ROSTER) ================= -->
-    <section id="tab-content-roster" class="tab-content mt-0 pt-0 space-y-3 hidden">
-      <div class="tab-layout-container">
-        <div class="tab-main-window mt-0 pt-0 space-y-3">
-          <div class="relative bg-white dark:bg-slate-900 rounded-xl rounded-tr-none shadow-xs border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5 mr-9 sm:mr-0 app-tab-header-card">
-            <div>
-              <h2 class="text-sm sm:text-[15px] font-extrabold text-slate-900 tracking-tight leading-snug">Student Roster & Class Lists</h2>
-              <p class="text-[11px] text-slate-500 mt-0.5 leading-tight">Manage enrolled student rosters and class records.</p>
-            </div>
-
-            <!-- Header Context & Actions -->
-            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap text-xs shrink-0">
-              <!-- Operational Student Actions (Icons, Hover Expand) -->
-              <button type="button" data-action="openBulkImportModal" class="tab-header-btn tab-btn-paste-roster shadow-2xs" title="Paste student list from Excel or Google Sheets into currently selected section">
-                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                <span class="tab-btn-label">Paste Class List</span>
-              </button>
-              <button type="button" data-action="openAddSingleStudentModal" class="tab-header-btn tab-btn-add-student shadow-2xs" title="Add a single student to currently selected section">
-                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
-                <span class="tab-btn-label">+ Single Student</span>
-              </button>
-              <button type="button" id="roster-remove-all-btn" data-action="removeAllStudentsFromSection" class="tab-header-btn tab-header-btn-danger tab-btn-remove-all shadow-2xs" title="Remove all enrolled students for this section">
-                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                <span class="tab-btn-label">Remove All Students</span>
-              </button>
-
-              <!-- Section Context: Selector -->
-              <div class="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/80 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 shadow-2xs h-8">
-                <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1">
-                  <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
-                  Section:
-                </span>
-                <select id="roster-section-filter" data-action-change="filterStudentTable" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded px-1.5 py-0.5 text-xs font-bold text-slate-800 dark:text-slate-100 shadow-2xs focus:ring-1 focus:ring-msu-maroon focus:outline-none max-w-[150px] truncate"></select>
-              </div>
-            </div>
-
-            <!-- Sidebar Docked Ear Tag Outside Top Window -->
-            <button id="btn-toggle-roster-sidebar" data-action="toggleTabSidebar" data-tab="roster" class="sidebar-docked-tag sidebar-tag-expanded group shadow-sm" title="Hide Sidebar" aria-label="Toggle Roster Sidebar">
-              <div class="flex items-center justify-center gap-2 w-full min-w-0">
-                <svg class="w-4 h-4 text-slate-600 transition-transform group-hover:-translate-x-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
-                </svg>
-                <span class="font-extrabold text-xs sm:text-sm text-slate-900 tracking-tight truncate sidebar-tab-title text-center">Roster Overview</span>
-              </div>
-              <span class="sr-only sidebar-toggle-text">Hide</span>
-            </button>
-          </div>
-
-          <!-- Main Roster Area (Permanent 100% Full Width - Zero Resizing) -->
-          <div class="w-full space-y-3">
-
-        <!-- Main Content Window / Table Card -->
-
-        <div class="bg-white main-table-card rounded-xl shadow-md border border-slate-200 overflow-hidden flex flex-col">
-
-          <!-- Table Toolbar: Quick Search & Filter Strip -->
-          <div class="px-3.5 py-2 bg-slate-50/90 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3 text-xs flex-wrap">
-            <div class="relative w-48 sm:w-64">
-              <input type="text" id="roster-search" data-action-input="filterStudentTable" placeholder="Search student..." class="w-full h-8 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg pl-7 pr-3 py-1 text-xs focus:ring-1 focus:ring-msu-maroon focus:outline-none shadow-2xs text-slate-800 dark:text-slate-100">
-              <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-            </div>
-
-            <!-- Preserved hidden count badge for state tracking -->
-            <span id="roster-count-badge" class="hidden" style="display: none !important;"></span>
-
-            <div class="flex items-center gap-2 flex-wrap ml-auto">
-              <!-- Grade Filter -->
-              <div class="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 shadow-2xs h-8">
-                <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Grade:</span>
-                <select id="roster-grade-filter" data-action-change="filterStudentTable" class="bg-transparent border-0 text-xs font-bold text-slate-700 dark:text-slate-200 focus:ring-0 p-0 cursor-pointer">
-                  <option value="all">All Grades</option>
-                  <option value="1.00">1.00</option>
-                  <option value="1.25">1.25</option>
-                  <option value="1.50">1.50</option>
-                  <option value="1.75">1.75</option>
-                  <option value="2.00">2.00</option>
-                  <option value="2.25">2.25</option>
-                  <option value="2.50">2.50</option>
-                  <option value="2.75">2.75</option>
-                  <option value="3.00">3.00</option>
-                  <option value="INC">INC</option>
-                  <option value="5.00">5.00</option>
-                  <option value="WDRW">WDRW</option>
-                  <option value="DRP">DRP</option>
-                </select>
-              </div>
-
-              <!-- Status Filter -->
-              <div class="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 shadow-2xs h-8">
-                <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Status:</span>
-                <select id="roster-status-filter" data-action-change="filterStudentTable" class="bg-transparent border-0 text-xs font-bold text-slate-700 dark:text-slate-200 focus:ring-0 p-0 cursor-pointer">
-                  <option value="all">All Status</option>
-                  <option value="Passed">Passed</option>
-                  <option value="Failed">Failed</option>
-                  <option value="Incomplete">Incomplete</option>
-                  <option value="Dropped">Dropped</option>
-                  <option value="Withdrawn">Withdrawn</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <!-- Top Scrollbar inside main content window, directly above column headers -->
-
-          <div id="roster-top-scroll-wrapper" class="dual-top-scroll"><div id="roster-top-scroll-track" style="height: 1px; width: 100%;"></div></div>
-
-          <!-- Scrollable Table Body -->
-
-          <div id="roster-scroll-wrapper" class="overflow-x-auto overflow-y-auto main-table-scroll-wrapper">
-
-            <table id="roster-table" class="w-full text-left text-xs border-collapse">
-            <thead class="sticky top-0 bg-slate-100 dark:bg-slate-900 z-10 shadow-xs">
-              <tr class="border-b border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold bg-slate-100 dark:bg-slate-900">
-                <th data-action="toggleRosterSort" data-col="date" class="py-3 px-4 cursor-pointer select-none hover:bg-slate-200 dark:hover:bg-slate-800 transition whitespace-nowrap">
-                  <div class="flex items-center gap-1">
-                    <span>Date Added</span>
-                    <span id="roster-sort-date" class="text-[10px] text-slate-400 dark:text-slate-500 opacity-60">⇅</span>
-                  </div>
-                </th>
-                <th data-action="toggleRosterSort" data-col="id" class="py-3 px-4 cursor-pointer select-none hover:bg-slate-200 dark:hover:bg-slate-800 transition whitespace-nowrap">
-                  <div class="flex items-center gap-1">
-                    <span>Student ID</span>
-                    <span id="roster-sort-id" class="text-[10px] text-slate-400 dark:text-slate-500 opacity-60">⇅</span>
-                  </div>
-                </th>
-                <th data-action="toggleRosterSort" data-col="name" class="py-3 px-4 cursor-pointer select-none hover:bg-slate-200 dark:hover:bg-slate-800 transition">
-                  <div class="flex items-center gap-1">
-                    <span>Last Name</span>
-                    <span id="roster-sort-name" class="text-[11px] app-themed-link font-black ml-1 inline-block">▲</span>
-                  </div>
-                </th>
-                <th class="py-3 px-4">First Name</th>
-                <th data-action="toggleRosterSort" data-col="grade" class="py-3 px-3 text-center cursor-pointer select-none hover:bg-slate-200 dark:hover:bg-slate-800 transition whitespace-nowrap">
-                  <div class="flex items-center justify-center gap-1">
-                    <span>Final Grade</span>
-                    <span id="roster-sort-grade" class="text-[10px] text-slate-400 dark:text-slate-500 opacity-60">⇅</span>
-                  </div>
-                </th>
-                <th class="py-3 px-4 text-center whitespace-nowrap">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="student-table-body" class="divide-y divide-slate-200 dark:divide-slate-700"></tbody>
-          </table>
-        </div>
-        <div class="main-table-bottom-resizer" data-target="roster-scroll-wrapper" data-tab="roster" title="Drag to adjust window height • Double-click to reset to auto-fit">
-          <div class="main-resizer-grip"></div>
-        </div>
-        </div>
-      </div>
-    </div>
-
-      <aside id="sidebar-roster" class="tab-sidebar tab-sidebar-expanded w-full xl:w-80 shrink-0 space-y-3" aria-label="Roster Sidebar Widgets">
-        <!-- Card 1: Section Enrollment Meters -->
-        <div id="roster-widget-enrollment" class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-              <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-              Enrollment by Section
-            </span>
-            <span id="roster-total-students-badge" class="text-[10px] font-bold px-1.5 py-0.5 bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-200 rounded border border-indigo-200 dark:border-indigo-700">0 Total</span>
-          </div>
-          <div id="roster-sections-breakdown" class="space-y-2 text-xs"></div>
-        </div>
-
-        <!-- Card 2: Section Broadcast & Communications -->
-        <div id="roster-widget-communications" class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs space-y-2.5">
-          <div class="flex items-center justify-between shrink-0">
-            <span class="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider flex items-center gap-1.5 widget-title">
-              <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-              Section Communications
-            </span>
-          </div>
-          <p class="text-[11px] text-slate-500">Broadcast notices to the entire section or target only your active filtered results.</p>
-          <div id="roster-communications-actions" class="flex flex-col gap-2">
-            <button type="button" id="roster-email-filtered-btn" data-action="emailFilteredStudentsBCC" class="px-3 py-2 bg-blue-50 dark:bg-blue-950/70 hover:bg-blue-100 dark:hover:bg-blue-900/90 text-blue-900 dark:text-blue-200 rounded-lg text-xs font-bold flex items-center justify-between border border-blue-300 dark:border-blue-700 hover:border-blue-400 dark:hover:border-blue-600 transition-all shadow-2xs hover:shadow-xs cursor-pointer" title="Send BCC email to students matching active search or grade filter">
-              <span class="flex items-center gap-1.5">
-                <span>✉️</span>
-                <span>Email Filtered Students</span>
-              </span>
-              <span class="text-blue-700 dark:text-blue-300 font-black">BCC ↗</span>
-            </button>
-            <button type="button" data-action="emailSectionBCC" class="px-3 py-2 bg-emerald-50 dark:bg-emerald-950/70 hover:bg-emerald-100 dark:hover:bg-emerald-900/90 text-emerald-900 dark:text-emerald-200 rounded-lg text-xs font-bold flex items-center justify-between border border-emerald-300 dark:border-emerald-700 hover:border-emerald-400 dark:hover:border-emerald-600 transition-all shadow-2xs hover:shadow-xs cursor-pointer" title="Send BCC email to all enrolled students in section">
-              <span class="flex items-center gap-1.5">
-                <span>📢</span>
-                <span>Email Entire Section</span>
-              </span>
-              <span class="text-emerald-700 dark:text-emerald-300 font-black">BCC ↗</span>
-            </button>
-            <button type="button" data-action="copySectionEmails" class="px-3 py-2 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-700/80 text-slate-800 dark:text-slate-200 rounded-lg text-xs font-semibold flex items-center justify-between border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600 transition-all shadow-2xs hover:shadow-xs cursor-pointer">
-              <span class="flex items-center gap-1.5">
-                <span>📋</span>
-                <span>Copy Student Emails</span>
-              </span>
-              <span class="text-slate-500 dark:text-slate-400 font-bold">Copy</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Card 3: Roster Data Health -->
-        <div id="roster-widget-health" class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-              <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
-              Roster Health
-            </span>
-          </div>
-          <div id="roster-health-status" class="text-xs"></div>
-        </div>
-      </aside>
-      </div>
-    </section>
-
-    <!-- ================= TAB 5: CLASS RECORD & GRADES ================= -->
+    <!-- ================= TAB 4: CLASS RECORD & ROSTER ================= -->
     <section id="tab-content-gradebook" class="tab-content mt-0 pt-0 space-y-3 hidden">
       <div class="tab-layout-container">
         <div class="tab-main-window mt-0 pt-0 space-y-3">
           <div class="relative bg-white dark:bg-slate-900 rounded-xl rounded-tr-none shadow-xs border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5 mr-9 sm:mr-0 app-tab-header-card">
             <div>
-              <h2 class="text-sm sm:text-[15px] font-extrabold text-slate-900 tracking-tight leading-snug">Grading Matrix & Class Record</h2>
-              <p class="text-[11px] text-slate-500 mt-0.5 leading-tight">Grading Scale (1.00 - 5.00). Computes real-time weighted Prelim and Final grades.</p>
+              <h2 class="text-sm sm:text-[15px] font-extrabold text-slate-900 tracking-tight leading-snug">Class Record & Roster</h2>
+              <p class="text-[11px] text-slate-500 mt-0.5 leading-tight">Grading Scale (1.00 - 5.00), weighted activities, and enrolled student roster.</p>
             </div>
 
             <!-- Header Context & Actions -->
             <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap text-xs shrink-0">
-              <!-- View Toggles & Configuration Buttons (Icons, Hover Expand) -->
-              <button id="gradebook-collapse-toggle-btn" data-action="toggleAllGradebookSubActivities" class="tab-header-btn tab-btn-collapse shadow-2xs" title="Toggle between detailed sub-activities and collapsed category overview">
-                <span id="gradebook-collapse-icon" class="text-sm leading-none font-bold shrink-0">⊞</span>
-                <span id="gradebook-collapse-text" class="tab-btn-label">Collapse Sub-activities</span>
+              <!-- Combined Student Enrollment Dropdown -->
+              <div class="relative" id="gradebook-enroll-menu-wrap">
+                <button type="button" id="gradebook-enroll-btn" data-action="toggleGradebookEnrollMenu" class="tab-header-btn shadow-2xs cursor-pointer" title="Enroll students into currently selected section">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                  <span class="tab-btn-label">+ Enroll Students</span>
+                </button>
+                <div id="gradebook-enroll-menu" class="hidden absolute left-0 mt-1.5 w-52 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 py-1.5 z-50 text-xs divide-y divide-slate-100 dark:divide-slate-700/60 select-none">
+                  <button type="button" data-action="openBulkImportModal" class="w-full px-3 py-2 flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700/70 text-slate-700 dark:text-slate-200 transition font-medium text-left cursor-pointer">
+                    <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    <div>
+                      <div class="font-bold text-slate-800 dark:text-slate-100">Paste Class List</div>
+                      <div class="text-[10px] text-slate-400">Bulk import from Excel / Sheets</div>
+                    </div>
+                  </button>
+                  <button type="button" data-action="openAddSingleStudentModal" class="w-full px-3 py-2 flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700/70 text-slate-700 dark:text-slate-200 transition font-medium text-left cursor-pointer">
+                    <svg class="w-4 h-4 text-indigo-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                    <div>
+                      <div class="font-bold text-slate-800 dark:text-slate-100">+ Single Student</div>
+                      <div class="text-[10px] text-slate-400">Add individual student</div>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Direct Scores Import -->
+              <input type="file" id="gradebook-direct-import-file" accept=".csv" data-action-change="importGradebookScoresCSV" class="hidden">
+              <button type="button" data-action="triggerGradebookImportScores" class="tab-header-btn tab-btn-import-scores shadow-2xs cursor-pointer" title="Extract & Import Scores from Google Classroom or CSV">
+                <svg class="w-3.5 h-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3L1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h2V9L12 3zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 15.99l-5 2.73-5-2.73v-3.72L12 15l5-2.73v3.72z"/></svg>
+                <span class="tab-btn-label">Import Classroom / CSV</span>
               </button>
-              <button data-action="openGradingCriteriaModal" class="tab-header-btn tab-btn-criteria shadow-2xs" title="Customize Graded Activities & Weight Distribution">
+
+              <!-- View Toggles & Configuration Buttons -->
+              <button data-action="openGradingCriteriaModal" class="tab-header-btn tab-btn-criteria shadow-2xs cursor-pointer" title="Customize Graded Activities & Weight Distribution">
                 <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
                 <span class="tab-btn-label">Grading Criteria</span>
               </button>
-              <button id="gradebook-scale-toggle-btn" data-action="toggleGradingScaleDrawer" class="tab-header-btn tab-btn-scale shadow-2xs" title="View active grading scale thresholds">
+              <button id="gradebook-scale-toggle-btn" data-action="toggleGradingScaleDrawer" class="tab-header-btn tab-btn-scale shadow-2xs cursor-pointer" title="View active grading scale thresholds">
                 <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 <span class="tab-btn-label">Grading Scale</span>
               </button>
 
-              <!-- Section Context: Selector -->
+              <!-- More Section Actions Dropdown -->
+              <div class="relative" id="gradebook-more-menu-wrap">
+                <button type="button" id="gradebook-more-btn" data-action="toggleGradebookMoreMenu" class="tab-header-btn shadow-2xs cursor-pointer" title="More section actions">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+                  <span class="tab-btn-label">More Actions</span>
+                </button>
+                <div id="gradebook-more-menu" class="hidden absolute right-0 mt-1.5 w-56 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 py-1.5 z-50 text-xs divide-y divide-slate-100 dark:divide-slate-700/60 select-none">
+                  <div class="py-1">
+                    <button type="button" data-action="exportGradebookCSV" class="w-full px-3 py-2 flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700/70 text-slate-700 dark:text-slate-200 transition font-medium text-left cursor-pointer">
+                      <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                      <div>
+                        <div class="font-bold text-slate-800 dark:text-slate-100">Export Class Record (CSV)</div>
+                        <div class="text-[10px] text-slate-400">Download active section scores</div>
+                      </div>
+                    </button>
+                  </div>
+                  <div class="py-1">
+                    <button type="button" id="gradebook-remove-all-btn" data-action="removeAllStudentsFromSection" class="w-full px-3 py-2 flex items-center gap-2 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-700 dark:text-rose-400 transition font-medium text-left cursor-pointer">
+                      <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                      <div>
+                        <div class="font-bold text-rose-700 dark:text-rose-400">Remove All Students</div>
+                        <div class="text-[10px] text-rose-500/80">Clear roster for this section</div>
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Section / Subject Context: Selector -->
               <div class="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/80 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 shadow-2xs h-8">
                 <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1">
                   <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
-                  Section:
+                  Class:
                 </span>
-                <select id="gradebook-section-select" data-action-change="renderGradebook" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded px-1.5 py-0.5 text-xs font-bold text-slate-800 dark:text-slate-100 shadow-2xs focus:ring-1 focus:ring-msu-maroon focus:outline-none max-w-[150px] truncate"></select>
+                <select id="gradebook-section-select" data-action-change="renderGradebook" aria-label="Filter Class Record by Subject or Section" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded px-1.5 py-0.5 text-xs font-bold text-slate-800 dark:text-slate-100 shadow-2xs focus:ring-1 focus:ring-msu-maroon focus:outline-none max-w-[195px] truncate"></select>
               </div>
             </div>
 
-        <!-- Sidebar Docked Ear Tag Outside Top Window -->
-        <button id="btn-toggle-gradebook-sidebar" data-action="toggleTabSidebar" data-tab="gradebook" class="sidebar-docked-tag sidebar-tag-expanded group shadow-sm" title="Hide Sidebar" aria-label="Toggle Gradebook Sidebar">
-          <div class="flex items-center justify-center gap-2 w-full min-w-0">
-            <svg class="w-4 h-4 text-slate-600 transition-transform group-hover:-translate-x-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
-            </svg>
-            <span class="font-extrabold text-xs sm:text-sm text-slate-900 tracking-tight truncate sidebar-tab-title text-center">Gradebook Overview</span>
-          </div>
-          <span class="sr-only sidebar-toggle-text">Hide</span>
-        </button>
-      </div>
-
-      <!-- Active Grading Scale Reference Drawer -->
-      <div id="grading-scale-drawer" class="hidden bg-amber-50/70 dark:bg-[#141d2b] p-3 rounded-xl border border-amber-200 dark:border-amber-900/60 text-xs shadow-xs space-y-2">
-        <div class="flex items-center justify-between font-bold text-amber-950 dark:text-amber-200 flex-wrap gap-2">
-          <div class="flex items-center gap-2">
-            <span class="flex items-center gap-1.5">
-              <svg class="w-4 h-4 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-              <span id="grading-scale-drawer-title">Official Grading Scale & Equivalence</span>
-            </span>
-            <span id="grading-scale-drawer-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200 dark:bg-amber-950 dark:text-amber-300 text-amber-900">Default Scale</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <button data-action="openGradingScaleModal" class="px-2.5 py-1 bg-white dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-slate-700 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700 rounded-lg font-bold text-xs flex items-center gap-1 transition shadow-2xs">
-              <svg class="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-              <span>Customize Scale</span>
+            <!-- Sidebar Docked Ear Tag Outside Top Window -->
+            <button id="btn-toggle-gradebook-sidebar" data-action="toggleTabSidebar" data-tab="gradebook" class="sidebar-docked-tag sidebar-tag-expanded group shadow-sm" title="Hide Sidebar" aria-label="Toggle Gradebook Sidebar">
+              <div class="flex items-center justify-center gap-2 w-full min-w-0">
+                <svg class="w-4 h-4 text-slate-600 transition-transform group-hover:-translate-x-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
+                </svg>
+                <span class="font-extrabold text-xs sm:text-sm text-slate-900 tracking-tight truncate sidebar-tab-title text-center">Class Record & Roster</span>
+              </div>
+              <span class="sr-only sidebar-toggle-text">Hide</span>
             </button>
-            <button data-action="toggleGradingScaleDrawer" class="text-amber-800 dark:text-amber-400 hover:text-amber-950 dark:hover:text-amber-200 font-bold text-sm leading-none p-1">&times;</button>
           </div>
-        </div>
-        <div id="grading-scale-cards-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-12 gap-1.5 text-center font-mono">
-          <!-- Dynamic cards injected via renderGradingScaleDrawer() -->
-        </div>
-      </div>
 
-      <!-- Warning / Error Banner for Unbalanced Criteria (when total != 100%) -->
-      <div id="gradebook-weight-alert" class="hidden bg-rose-50 dark:bg-rose-950/60 border-2 border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-200 px-4 py-3 rounded-xl flex items-center justify-between gap-3 text-xs shadow-xs animate-in fade-in duration-200">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-900/80 border border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300 flex items-center justify-center shrink-0">
-            <svg class="w-5 h-5 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-          </div>
-          <div>
-            <div class="font-black text-rose-950 dark:text-rose-100 text-xs sm:text-sm flex items-center gap-2">
-              <span>Grading Configuration Error: Total Activity Percentage Does Not Add Up to 100%</span>
-            </div>
-            <p id="gradebook-weight-alert-msg" class="text-rose-800 dark:text-rose-300 text-xs mt-0.5 leading-relaxed">
-              The total percentage of configured activities does not equal 100%. Please adjust category weights.
-            </p>
-          </div>
-        </div>
-        <button type="button" data-action="openGradingCriteriaModal" class="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-bold rounded-lg text-xs shadow-xs transition shrink-0 flex items-center gap-1.5">
-          <span>Fix Grading Criteria</span>
-          <span>⚙️</span>
-        </button>
-      </div>
-
-      <!-- Main Gradebook Matrix Area (Permanent 100% Full Width - Zero Resizing) -->
-      <div class="w-full space-y-3">
-        
-        <!-- Main Content Window / Table Card -->
-
-        <div class="bg-white main-table-card rounded-xl shadow-md border border-slate-200 overflow-hidden flex flex-col">
-
-          <!-- Table Toolbar: Quick Search & Filter Strip -->
-          <div class="px-3.5 py-2 bg-slate-50/90 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3 text-xs flex-wrap">
-            <div class="relative w-48 sm:w-64">
-              <input type="text" id="gradebook-search" data-action-input="onGradebookSearchInput" placeholder="Search student..." class="w-full h-8 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg pl-7 pr-3 py-1 text-xs focus:ring-1 focus:ring-msu-maroon focus:outline-none shadow-2xs text-slate-800 dark:text-slate-100">
-              <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-            </div>
-
-            <!-- Preserved hidden reset button for state tracking -->
-            <button id="gradebook-reset-filter-btn" type="button" data-action="resetGradebookFilters" class="hidden" style="display: none !important;"><span id="gradebook-reset-filter-label"></span></button>
-
-            <div class="flex items-center gap-2 flex-wrap ml-auto">
-              <!-- Grade Filter -->
-              <div class="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 shadow-2xs h-8">
-                <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Grade:</span>
-                <select id="gradebook-grade-filter" data-action-change="onGradebookDropdownFilterChange" class="bg-transparent border-0 text-xs font-bold text-slate-700 dark:text-slate-200 focus:ring-0 p-0 cursor-pointer">
-                  <option value="all">All Grades</option>
-                  <option value="1.00">1.00</option>
-                  <option value="1.25">1.25</option>
-                  <option value="1.50">1.50</option>
-                  <option value="1.75">1.75</option>
-                  <option value="2.00">2.00</option>
-                  <option value="2.25">2.25</option>
-                  <option value="2.50">2.50</option>
-                  <option value="2.75">2.75</option>
-                  <option value="3.00">3.00</option>
-                  <option value="INC">INC</option>
-                  <option value="5.00">5.00</option>
-                  <option value="WDRW">WDRW</option>
-                  <option value="DRP">DRP</option>
-                </select>
+          <!-- Active Grading Scale Reference Drawer -->
+          <div id="grading-scale-drawer" class="hidden bg-amber-50/70 dark:bg-[#141d2b] p-3 rounded-xl border border-amber-200 dark:border-amber-900/60 text-xs shadow-xs space-y-2">
+            <div class="flex items-center justify-between font-bold text-amber-950 dark:text-amber-200 flex-wrap gap-2">
+              <div class="flex items-center gap-2">
+                <span class="flex items-center gap-1.5">
+                  <svg class="w-4 h-4 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  <span id="grading-scale-drawer-title">Official Grading Scale & Equivalence</span>
+                </span>
+                <span id="grading-scale-drawer-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200 dark:bg-amber-950 dark:text-amber-300 text-amber-900">Default Scale</span>
               </div>
-
-              <!-- Status Filter -->
-              <div class="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 shadow-2xs h-8">
-                <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Status:</span>
-                <select id="gradebook-status-filter" data-action-change="onGradebookDropdownFilterChange" class="bg-transparent border-0 text-xs font-bold text-slate-700 dark:text-slate-200 focus:ring-0 p-0 cursor-pointer">
-                  <option value="all">All Status</option>
-                  <option value="Passed">Passed</option>
-                  <option value="Failed">Failed</option>
-                  <option value="Incomplete">Incomplete</option>
-                  <option value="Dropped">Dropped</option>
-                  <option value="Withdrawn">Withdrawn</option>
-                </select>
+              <div class="flex items-center gap-2">
+                <button data-action="openGradingScaleModal" class="px-2.5 py-1 bg-white dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-slate-700 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700 rounded-lg font-bold text-xs flex items-center gap-1 transition shadow-2xs">
+                  <svg class="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                  <span>Customize Scale</span>
+                </button>
+                <button data-action="toggleGradingScaleDrawer" class="text-amber-800 dark:text-amber-400 hover:text-amber-950 dark:hover:text-amber-200 font-bold text-sm leading-none p-1">&times;</button>
               </div>
             </div>
-          </div>
-
-          <!-- Top Scrollbar inside main content window, directly above column headers -->
-
-          <div id="gradebook-top-scroll-wrapper" class="dual-top-scroll"><div id="gradebook-top-scroll-track" style="height: 1px; width: 100%;"></div></div>
-
-          <!-- Scrollable Table Body -->
-
-          <div id="gradebook-scroll-wrapper" class="overflow-auto main-table-scroll-wrapper">
-
-            <table class="w-full text-left text-xs border-collapse min-w-[850px]">
-            <thead id="gradebook-table-head" class="sticky top-0 bg-slate-100 z-35 shadow-xs">
-              <!-- Dynamic 2-tier headers injected by renderGradebook() -->
-            </thead>
-            <tbody id="gradebook-table-body" class="divide-y divide-slate-200"></tbody>
-            <tfoot id="gradebook-table-foot" class="sticky bottom-0 bg-slate-100 z-30 shadow-xs border-t-2 border-slate-300 font-bold text-xs"></tfoot>
-          </table>
-        </div>
-        <div class="main-table-bottom-resizer" data-target="gradebook-scroll-wrapper" data-tab="gradebook" title="Drag to adjust window height • Double-click to reset to auto-fit">
-          <div class="main-resizer-grip"></div>
-        </div>
-        </div>
-      </div>
-    </div>
-
-      <aside id="sidebar-gradebook" class="tab-sidebar tab-sidebar-expanded w-full xl:w-80 shrink-0 space-y-3" aria-label="Gradebook Sidebar Widgets">
-          <!-- Card 0: Input Error Radar -->
-          <div id="gradebook-widget-errors" class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs flex flex-col space-y-2">
-            <div class="flex items-center justify-between shrink-0">
-              <span class="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                <svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                Input Error Radar
-              </span>
-              <span id="gradebook-errors-badge" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 pointer-events-auto" draggable="false">0 Errors</span>
+            <div id="grading-scale-cards-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-12 gap-1.5 text-center font-mono">
+              <!-- Dynamic cards injected via renderGradingScaleDrawer() -->
             </div>
-            <p class="text-[11px] text-slate-500 shrink-0">Detects scores exceeding maximum items, negative values, or non-numeric entries. Click to focus the input cell.</p>
-            <div id="gradebook-errors-list" class="space-y-1.5 flex-1 min-h-[90px] overflow-y-auto no-scrollbar py-0.5"></div>
           </div>
 
-          <!-- Card 1: At-Risk Radar -->
-          <div id="gradebook-widget-atrisk" class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs flex flex-col space-y-2">
-            <div class="flex items-center justify-between shrink-0">
-              <span class="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                <svg class="w-3.5 h-3.5 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                At-Risk Student Radar
-              </span>
-              <span id="gradebook-atrisk-badge" class="text-[10px] font-bold px-1.5 py-0.5 rounded pointer-events-auto" draggable="false"></span>
+          <!-- Warning / Error Banner for Unbalanced Criteria (when total != 100%) -->
+          <div id="gradebook-weight-alert" class="hidden bg-rose-50 dark:bg-rose-950/60 border-2 border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-200 px-4 py-3 rounded-xl flex items-center justify-between gap-3 text-xs shadow-xs animate-in fade-in duration-200">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-900/80 border border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+              </div>
+              <div>
+                <div class="font-black text-rose-950 dark:text-rose-100 text-xs sm:text-sm flex items-center gap-2">
+                  <span>Grading Configuration Error: Total Activity Percentage Does Not Add Up to 100%</span>
+                </div>
+                <p id="gradebook-weight-alert-msg" class="text-rose-800 dark:text-rose-300 text-xs mt-0.5 leading-relaxed">
+                  The total percentage of configured activities does not equal 100%. Please adjust category weights.
+                </p>
+              </div>
             </div>
-            <p class="text-[11px] text-slate-500 shrink-0">Students with non-passing final grade (final grade > 3.00, INC, or Failed). Click to inspect in gradebook.</p>
-            <div id="gradebook-atrisk-list" class="space-y-1.5 flex-1 min-h-[90px] overflow-y-auto no-scrollbar py-0.5"></div>
+            <button type="button" data-action="openGradingCriteriaModal" class="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-bold rounded-lg text-xs shadow-xs transition shrink-0 flex items-center gap-1.5">
+              <span>Fix Grading Criteria</span>
+              <span>⚙️</span>
+            </button>
           </div>
 
-          <!-- Card 2: Class Performance -->
+          <!-- Warning Banner for Duplicate Student IDs across sections of the same subject -->
+          <div id="gradebook-duplicate-id-alert" class="hidden bg-amber-50 dark:bg-amber-950/60 border-2 border-amber-300 dark:border-amber-800 text-amber-950 dark:text-amber-200 px-4 py-3 rounded-xl flex items-center justify-between gap-3 text-xs shadow-xs animate-in fade-in duration-200 flex-wrap sm:flex-nowrap">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/80 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 flex items-center justify-center shrink-0 text-base">
+                ⚠️
+              </div>
+              <div class="min-w-0">
+                <div class="font-black text-amber-950 dark:text-amber-100 text-xs sm:text-sm flex items-center gap-2">
+                  <span>Duplicate Student Enrollment Detected</span>
+                </div>
+                <p id="gradebook-duplicate-id-msg" class="text-amber-900 dark:text-amber-300 text-xs mt-0.5 leading-relaxed truncate sm:whitespace-normal"></p>
+              </div>
+            </div>
+            <div id="gradebook-duplicate-id-actions" class="flex items-center gap-2 shrink-0 ml-auto sm:ml-0">
+              <button type="button" data-action="highlightDuplicateStudentInGradebook" id="btn-highlight-duplicate-student" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-bold rounded-lg text-xs shadow-xs transition flex items-center gap-1 cursor-pointer">
+                <span>View Duplicate</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Main Unified Matrix & Roster Area -->
+          <div class="w-full space-y-3">
+            <!-- Main Content Window / Table Card -->
+            <div class="bg-white main-table-card rounded-xl shadow-md border border-slate-200 overflow-hidden flex flex-col">
+              <!-- Table Toolbar: Quick Search, Actions & Filter Strip -->
+              <div class="relative z-40 px-3.5 py-2 bg-slate-50/90 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2.5 text-xs flex-wrap">
+                <div class="relative w-48 sm:w-60">
+                  <input type="text" id="gradebook-search" data-action-input="onGradebookSearchInput" placeholder="Search student..." class="w-full h-8 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg pl-7 pr-3 py-1 text-xs focus:ring-1 focus:ring-msu-maroon focus:outline-none shadow-2xs text-slate-800 dark:text-slate-100">
+                  <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                </div>
+
+                <!-- Section Student Count Badge -->
+                <span id="gradebook-count-badge" class="text-xs font-semibold text-slate-600 dark:text-slate-300"></span>
+
+                <!-- Preserved hidden reset button for state tracking -->
+                <button id="gradebook-reset-filter-btn" type="button" data-action="resetGradebookFilters" class="hidden" style="display: none !important;"><span id="gradebook-reset-filter-label"></span></button>
+
+                <div class="flex items-center gap-2 flex-wrap ml-auto">
+                  <!-- Quick Grade Single Activity Button -->
+                  <button id="gradebook-quick-grade-btn" type="button" data-action="openQuickGradeModal" class="h-8 px-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white border border-emerald-700 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-2xs transition cursor-pointer" title="Open focused single-activity score entry mode">
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    <span>Quick Grade</span>
+                  </button>
+
+                  <!-- Collapse Sub-activities Toggle Button -->
+                  <button id="gradebook-collapse-toggle-btn" type="button" data-action="toggleAllGradebookSubActivities" class="h-8 px-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition cursor-pointer" title="Toggle between detailed sub-activities and collapsed category overview">
+                    <span id="gradebook-collapse-icon" class="text-xs font-bold leading-none">⊞</span>
+                    <span id="gradebook-collapse-text">Collapse</span>
+                  </button>
+
+                  <!-- Broadcast & Communications Dropdown -->
+                  <div class="relative" id="gradebook-comms-menu-wrap">
+                    <button id="gradebook-comms-btn" type="button" data-action="toggleGradebookCommsMenu" class="h-8 px-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition cursor-pointer" title="Email section or copy student emails">
+                      <svg class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                      <span>Email / Copy</span>
+                      <svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+                    <div id="gradebook-comms-menu" class="hidden absolute right-0 mt-1.5 w-56 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 py-1.5 z-50 text-xs divide-y divide-slate-100 dark:divide-slate-700/60 select-none">
+                      <div class="py-1">
+                        <button type="button" id="roster-email-filtered-btn" data-action="emailFilteredStudentsBCC" class="w-full px-3 py-1.5 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-700/70 text-blue-700 dark:text-blue-300 font-semibold transition text-left cursor-pointer">
+                          <span class="flex items-center gap-2">
+                            <span>✉️</span>
+                            <span>Email Filtered</span>
+                          </span>
+                          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-blue-200">BCC</span>
+                        </button>
+                        <button type="button" data-action="emailSectionBCC" class="w-full px-3 py-1.5 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-700/70 text-emerald-700 dark:text-emerald-300 font-semibold transition text-left cursor-pointer">
+                          <span class="flex items-center gap-2">
+                            <span>📢</span>
+                            <span>Email Entire Section</span>
+                          </span>
+                          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200">BCC</span>
+                        </button>
+                      </div>
+                      <div class="py-1">
+                        <button type="button" data-action="copySectionEmails" class="w-full px-3 py-1.5 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-700/70 text-slate-700 dark:text-slate-200 font-medium transition text-left cursor-pointer">
+                          <span class="flex items-center gap-2">
+                            <span>📋</span>
+                            <span>Copy Student Emails</span>
+                          </span>
+                          <span class="text-[10px] text-slate-400">Copy</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Grade Filter -->
+                  <div class="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 shadow-2xs h-8">
+                    <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Grade:</span>
+                    <select id="gradebook-grade-filter" data-action-change="onGradebookDropdownFilterChange" class="bg-transparent border-0 text-xs font-bold text-slate-700 dark:text-slate-200 focus:ring-0 p-0 cursor-pointer">
+                      <option value="all">All Grades</option>
+                      <option value="1.00">1.00</option>
+                      <option value="1.25">1.25</option>
+                      <option value="1.50">1.50</option>
+                      <option value="1.75">1.75</option>
+                      <option value="2.00">2.00</option>
+                      <option value="2.25">2.25</option>
+                      <option value="2.50">2.50</option>
+                      <option value="2.75">2.75</option>
+                      <option value="3.00">3.00</option>
+                      <option value="INC">INC</option>
+                      <option value="5.00">5.00</option>
+                      <option value="WDRW">WDRW</option>
+                      <option value="DRP">DRP</option>
+                    </select>
+                  </div>
+
+                  <!-- Status Filter -->
+                  <div class="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 shadow-2xs h-8">
+                    <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Status:</span>
+                    <select id="gradebook-status-filter" data-action-change="onGradebookDropdownFilterChange" class="bg-transparent border-0 text-xs font-bold text-slate-700 dark:text-slate-200 focus:ring-0 p-0 cursor-pointer">
+                      <option value="all">All Status</option>
+                      <option value="Passed">Passed</option>
+                      <option value="Failed">Failed</option>
+                      <option value="Incomplete">Incomplete</option>
+                      <option value="Dropped">Dropped</option>
+                      <option value="Withdrawn">Withdrawn</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Top Scrollbar inside main content window, directly above column headers -->
+              <div id="gradebook-top-scroll-wrapper" class="dual-top-scroll"><div id="gradebook-top-scroll-track" style="height: 1px; width: 100%;"></div></div>
+
+              <!-- Scrollable Table Body -->
+              <div id="gradebook-scroll-wrapper" class="overflow-auto main-table-scroll-wrapper">
+                <table class="w-full text-left text-xs border-collapse min-w-[850px]">
+                  <thead id="gradebook-table-head" class="sticky top-0 bg-slate-100 dark:bg-slate-900 z-35 shadow-xs">
+                    <!-- Dynamic 2-tier headers injected by renderGradebook() -->
+                  </thead>
+                  <tbody id="gradebook-table-body" class="divide-y divide-slate-200 dark:divide-slate-700"></tbody>
+                  <tfoot id="gradebook-table-foot" class="sticky bottom-0 bg-slate-100 dark:bg-slate-900 z-30 shadow-xs border-t-2 border-slate-300 dark:border-slate-700 font-bold text-xs"></tfoot>
+                </table>
+              </div>
+              <div class="main-table-bottom-resizer" data-target="gradebook-scroll-wrapper" data-tab="gradebook" title="Drag to adjust window height • Double-click to reset to auto-fit">
+                <div class="main-resizer-grip"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside id="sidebar-gradebook" class="tab-sidebar tab-sidebar-expanded w-full xl:w-80 shrink-0 space-y-3" aria-label="Class Record & Roster Sidebar Widgets">
+          <!-- Class Performance (KPIs, Standings, Grade Distribution) -->
           <div id="gradebook-widget-stats" class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs flex flex-col space-y-2.5">
             <div class="flex items-center justify-between shrink-0">
               <span class="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider flex items-center gap-1.5 widget-title">
@@ -1359,7 +1257,7 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="font-bold text-slate-700 dark:text-slate-300 block mb-1">Activity Type</label>
-            <select id="modal-type" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg p-2 text-xs">
+            <select id="modal-type" data-action-change="onLessonModalTypeChange" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg p-2 text-xs">
               <option value="Lecture">Lecture & Discussion</option>
               <option value="Laboratory">Laboratory Work</option>
               <option value="Seatwork">Seatwork / Recitation</option>
@@ -1384,6 +1282,27 @@
               <option value="Rescheduled">Rescheduled</option>
               <option value="Cancelled">Cancelled</option>
             </select>
+          </div>
+        </div>
+
+        <!-- Planner ↔ Gradebook Assessment Linking Container -->
+        <div id="modal-assessment-link-container" class="p-2.5 rounded-xl border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/70 dark:bg-indigo-950/40 space-y-2 hidden">
+          <label class="flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="modal-link-gradebook" data-action-change="toggleLessonAssessmentLinkFields" class="rounded text-indigo-600 focus:ring-indigo-500">
+            <span class="font-bold text-indigo-950 dark:text-indigo-200 text-xs flex items-center gap-1.5">
+              <span>📊 Link to Class Record & Gradebook</span>
+              <span class="text-[10px] font-normal text-indigo-700 dark:text-indigo-300">(Auto-creates sub-activity column)</span>
+            </span>
+          </label>
+          <div id="modal-assessment-link-fields" class="grid grid-cols-2 gap-2 pt-1 hidden">
+            <div>
+              <label class="text-[10px] font-bold text-slate-600 dark:text-slate-300 block mb-0.5">Category</label>
+              <select id="modal-gradebook-category" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg p-1.5 text-xs font-semibold"></select>
+            </div>
+            <div>
+              <label class="text-[10px] font-bold text-slate-600 dark:text-slate-300 block mb-0.5">Max Points</label>
+              <input type="number" id="modal-gradebook-max-points" min="1" max="1000" value="50" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg p-1.5 text-xs font-mono font-bold">
+            </div>
           </div>
         </div>
 
@@ -2602,6 +2521,94 @@
     </div>
   </div>
 
+  <!-- ================= GOOGLE CLASSROOM & CSV SCORES IMPORT MODAL ================= -->
+  <div id="classroom-scores-modal" class="fixed inset-0 z-[90] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 dark:border-slate-700 max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150 text-slate-800 dark:text-slate-100">
+      <div class="app-themed-header bg-gradient-to-r from-msu-darkMaroon via-msu-maroon to-slate-900 px-5 py-3.5 text-white flex items-center justify-between border-b border-msu-gold/40 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center border border-white/20 text-emerald-400">
+            <svg class="w-5 h-5 text-current" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3L1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h2V9L12 3zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 15.99l-5 2.73-5-2.73v-3.72L12 15l5-2.73v3.72z"/></svg>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-sm sm:text-base tracking-tight leading-tight">Google Classroom & ZipGrade Score Import</h3>
+            <p id="classroom-scores-modal-subtitle" class="app-themed-subtitle text-[11px] text-amber-200/90 font-medium">Extract and map Google Classroom or ZipGrade scantron scores to Class Record</p>
+          </div>
+        </div>
+        <button type="button" aria-label="Close modal" data-action="closeClassroomScoresModal" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 hover:text-white text-xs transition" title="Close">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4 overflow-y-auto max-h-[calc(92vh-130px)]">
+        <!-- Detection Banner -->
+        <div class="p-3.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl flex items-start gap-3">
+          <div class="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0 mt-0.5 font-bold text-sm">
+            ✓
+          </div>
+          <div class="space-y-1 flex-1 text-xs">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <span id="classroom-scores-file-name" class="font-bold text-emerald-950 dark:text-emerald-100 truncate max-w-xs">grades.csv</span>
+              <span id="classroom-scores-format-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-200 dark:bg-emerald-900 text-emerald-900 dark:text-emerald-200">Google Classroom</span>
+            </div>
+            <div id="classroom-scores-match-summary" class="text-emerald-800 dark:text-emerald-300 text-[11px]">
+              Matched students in section.
+            </div>
+          </div>
+        </div>
+
+        <!-- Section confirmation & selection -->
+        <div class="flex items-center justify-between bg-slate-50 dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs flex-wrap gap-2">
+          <label for="classroom-scores-target-section-select" class="font-bold text-slate-700 dark:text-slate-300">Target Course Section:</label>
+          <select id="classroom-scores-target-section-select" data-action-change="onClassroomTargetSectionChange" class="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500">
+            <!-- Populated dynamically -->
+          </select>
+        </div>
+
+        <!-- Activity Mapping Table -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-slate-800 dark:text-slate-200">Activity Column Mapping</label>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400">Match Classroom columns to Gradebook activities</span>
+          </div>
+          <div class="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden shadow-2xs">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-700">
+                <tr>
+                  <th class="p-2.5">Classroom / CSV Activity</th>
+                  <th class="p-2.5">Sample Scores</th>
+                  <th class="p-2.5">Map to Gradebook Column</th>
+                </tr>
+              </thead>
+              <tbody id="classroom-scores-mapping-body" class="divide-y divide-slate-200 dark:divide-slate-700 font-medium">
+                <!-- Injected dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Student Match Details Preview (Collapsible) -->
+        <details class="text-xs bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-slate-200 dark:border-slate-700 p-3">
+          <summary class="font-bold text-slate-700 dark:text-slate-300 cursor-pointer select-none flex items-center justify-between">
+            <span>Student Match Roster Preview (<span id="classroom-scores-student-count">0</span> matched)</span>
+            <span class="text-slate-400 text-[10px]">Click to view details ▾</span>
+          </summary>
+          <div id="classroom-scores-student-preview-list" class="mt-2 space-y-1 max-h-40 overflow-y-auto font-mono text-[11px] text-slate-600 dark:text-slate-300">
+            <!-- Student preview list -->
+          </div>
+        </details>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="p-4 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3 shrink-0">
+        <button type="button" data-action="closeClassroomScoresModal" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-semibold transition">
+          Cancel
+        </button>
+        <button type="button" data-action="confirmClassroomScoresImport" class="app-themed-btn-primary px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+          <span>Confirm & Import Scores</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= 17. COMPREHENSIVE EXPORT & IMPORT CENTER MODAL ================= -->
   <div id="export-import-modal" class="fixed inset-0 z-[85] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden">
     <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 dark:border-slate-700 max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150 text-slate-800 dark:text-slate-100">
@@ -2620,8 +2627,7 @@
       <div class="px-5 pt-3 pb-2 border-b border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 flex gap-2 overflow-x-auto text-xs font-bold no-scrollbar shrink-0">
         <button data-action="switchExportImportTab" data-tab="planner" id="ei-tab-planner" class="ei-tab px-3.5 py-1.5 rounded-lg border border-transparent app-themed-btn-primary text-white font-bold transition shadow-2xs">📅 Lesson Matrix</button>
         <button data-action="switchExportImportTab" data-tab="courses" id="ei-tab-courses" class="ei-tab px-3.5 py-1.5 rounded-lg border border-transparent text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">📚 Subjects & Sections</button>
-        <button data-action="switchExportImportTab" data-tab="roster" id="ei-tab-roster" class="ei-tab px-3.5 py-1.5 rounded-lg border border-transparent text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">👥 Student Roster</button>
-        <button data-action="switchExportImportTab" data-tab="grades" id="ei-tab-grades" class="ei-tab px-3.5 py-1.5 rounded-lg border border-transparent text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">📊 Class Record & Grades</button>
+        <button data-action="switchExportImportTab" data-tab="grades" id="ei-tab-grades" class="ei-tab px-3.5 py-1.5 rounded-lg border border-transparent text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">📊 Class Record & Roster</button>
         <button data-action="switchExportImportTab" data-tab="backup" id="ei-tab-backup" class="ei-tab px-3.5 py-1.5 rounded-lg border border-transparent text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">💾 Complete Backup</button>
       </div>
 
@@ -2708,22 +2714,26 @@
           </div>
         </div>
 
-        <!-- PANEL 3: STUDENT ROSTER -->
-        <div id="ei-panel-roster" class="ei-panel space-y-4 hidden">
-          <div class="p-3.5 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 rounded-xl space-y-1.5">
-            <h4 class="font-extrabold text-emerald-950 dark:text-emerald-200 text-xs flex items-center gap-1.5">
-              <span>👥</span> Student Roster & Class Lists
+        <!-- PANEL 3: CLASS RECORD & ROSTER -->
+        <div id="ei-panel-grades" class="ei-panel space-y-4 hidden">
+          <div class="p-3.5 bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 rounded-xl space-y-1.5">
+            <h4 class="font-extrabold text-amber-950 dark:text-amber-200 text-xs flex items-center gap-1.5">
+              <span>📊</span> Class Record & Student Roster
             </h4>
-            <p class="text-emerald-900 dark:text-emerald-300 leading-relaxed text-[11px]">
-              Export student demographics across all sections or filter by active section. Import rosters using standard CSV spreadsheets.
+            <p class="text-amber-900 dark:text-amber-300 leading-relaxed text-[11px]">
+              Export student rosters or full gradebook records with activity weights and scores. Import new students or sync scores directly from Google Classroom CSVs and spreadsheets.
             </p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Card 1: Export Roster -->
             <div class="p-4 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3 flex flex-col justify-between">
               <div>
-                <div class="font-bold text-slate-800 dark:text-slate-100 text-xs">Export Class List (CSV)</div>
-                <p class="text-slate-500 dark:text-slate-400 text-[11px] mt-1">Includes Student ID, Last Name, First Name, Email, and Section.</p>
+                <div class="flex items-center gap-1.5 mb-1">
+                  <span class="text-[10px] uppercase tracking-wider font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300">Roster</span>
+                  <span class="font-bold text-slate-800 dark:text-slate-100 text-xs">Export Class List (CSV)</span>
+                </div>
+                <p class="text-slate-500 dark:text-slate-400 text-[11px]">Includes Student ID, Last Name, First Name, Email, and Section.</p>
               </div>
               <div class="space-y-2">
                 <select id="ei-roster-export-section" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg p-1.5 text-xs font-bold text-slate-800 dark:text-slate-200"></select>
@@ -2733,10 +2743,14 @@
               </div>
             </div>
 
+            <!-- Card 2: Import Roster -->
             <div class="p-4 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3 flex flex-col justify-between">
               <div>
-                <div class="font-bold text-slate-800 dark:text-slate-100 text-xs">Import Class List (CSV)</div>
-                <p class="text-slate-500 dark:text-slate-400 text-[11px] mt-1">Upload CSV or paste directly from Excel or Google Sheets into the roster.</p>
+                <div class="flex items-center gap-1.5 mb-1">
+                  <span class="text-[10px] uppercase tracking-wider font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300">Roster</span>
+                  <span class="font-bold text-slate-800 dark:text-slate-100 text-xs">Import Class List (CSV)</span>
+                </div>
+                <p class="text-slate-500 dark:text-slate-400 text-[11px]">Upload CSV or paste directly from Excel or Google Sheets into the roster.</p>
               </div>
               <div class="space-y-2">
                 <input type="file" id="ei-roster-file" accept=".csv,.tsv,.txt" data-action-change="importRosterCSVFile" class="hidden">
@@ -2749,41 +2763,35 @@
                 </button>
               </div>
             </div>
-          </div>
-        </div>
 
-        <!-- PANEL 4: CLASS RECORD & GRADES -->
-        <div id="ei-panel-grades" class="ei-panel space-y-4 hidden">
-          <div class="p-3.5 bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 rounded-xl space-y-1.5">
-            <h4 class="font-extrabold text-amber-950 dark:text-amber-200 text-xs flex items-center gap-1.5">
-              <span>📊</span> Class Record & Offline Gradebook Sync
-            </h4>
-            <p class="text-amber-900 dark:text-amber-300 leading-relaxed text-[11px]">
-              Export full grading sheets for Excel editing. When you're ready, upload the modified CSV to import updated student scores back into the system automatically.
-            </p>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Card 3: Export Gradebook -->
             <div class="p-4 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3 flex flex-col justify-between">
               <div>
-                <div class="font-bold text-slate-800 dark:text-slate-100 text-xs">Export Class Record (CSV)</div>
-                <p class="text-slate-500 dark:text-slate-400 text-[11px] mt-1">Export raw scores, weights, totals, and final grades for the active section.</p>
+                <div class="flex items-center gap-1.5 mb-1">
+                  <span class="text-[10px] uppercase tracking-wider font-extrabold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300">Gradebook</span>
+                  <span class="font-bold text-slate-800 dark:text-slate-100 text-xs">Export Class Record (CSV)</span>
+                </div>
+                <p class="text-slate-500 dark:text-slate-400 text-[11px]">Export raw scores, weights, totals, and final grades for the active section.</p>
               </div>
               <button data-action="exportGradebookCSV" class="w-full px-3 py-2 bg-slate-900 hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 text-white rounded-lg font-bold text-xs flex items-center justify-center gap-1 transition">
                 <span>Export Active Section CSV</span>
               </button>
             </div>
 
+            <!-- Card 4: Import Scores -->
             <div class="p-4 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3 flex flex-col justify-between">
               <div>
-                <div class="font-bold text-slate-800 dark:text-slate-100 text-xs">Import Scores from CSV</div>
-                <p class="text-slate-500 dark:text-slate-400 text-[11px] mt-1">Upload a CSV file containing updated student scores. Columns will be auto-matched to sub-activities by Student ID.</p>
+                <div class="flex items-center gap-1.5 mb-1">
+                  <span class="text-[10px] uppercase tracking-wider font-extrabold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300">Gradebook</span>
+                  <span class="font-bold text-slate-800 dark:text-slate-100 text-xs">Import Scores from Classroom / CSV</span>
+                </div>
+                <p class="text-slate-500 dark:text-slate-400 text-[11px]">Upload CSV from Google Classroom or spreadsheet. Students and activities are auto-matched with visual preview confirmation.</p>
               </div>
               <div>
                 <input type="file" id="ei-grades-file" accept=".csv" data-action-change="importGradebookScoresCSV" class="hidden">
                 <button data-action="clickTarget" data-target="ei-grades-file" class="w-full px-3 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 transition">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-                  <span>Import Scores CSV</span>
+                  <span>Import Classroom / CSV Scores</span>
                 </button>
               </div>
             </div>
@@ -3120,6 +3128,301 @@
     </div>
   </div>
 
+  <!-- ================= STUDENT 360° PROFILE & CONSULTATION DRAWER ================= -->
+  <div id="student-profile-drawer" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center sm:justify-end p-0 sm:p-4 hidden" data-action="closeModalOnBackdrop" data-modal="student-profile-drawer">
+    <div id="student-profile-drawer-content" class="bg-white dark:bg-slate-900 sm:rounded-2xl max-w-2xl w-full h-full sm:h-[92vh] shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col animate-in fade-in slide-in-from-right-8 duration-200">
+      <!-- Populated dynamically by renderStudentProfileContent() -->
+    </div>
+  </div>
+
+  <!-- ================= SYLLABUS TOPIC DISTRIBUTOR & BACKLOG MANAGER ================= -->
+  <div id="syllabus-distributor-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 hidden" data-action="closeModalOnBackdrop" data-modal="syllabus-distributor-modal">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full shadow-2xl app-themed-card border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[90vh]">
+      <!-- Header -->
+      <div class="app-themed-header bg-gradient-to-r from-msu-darkMaroon via-msu-maroon to-slate-900 px-5 py-4 text-white flex items-center justify-between border-b-2 border-msu-gold shadow-md shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-xl shadow-xs">
+            📚
+          </div>
+          <div>
+            <h3 class="font-black text-base sm:text-lg tracking-tight text-white flex items-center gap-2">
+              <span>Syllabus Topic Distributor</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-white/20 text-white border border-white/30">Auto-Scheduler</span>
+            </h3>
+            <p class="app-themed-subtitle text-[11px] sm:text-xs text-amber-200/90 font-medium">Batch map lecture topics to scheduled class meetings, auto-skipping holidays</p>
+          </div>
+        </div>
+        <button type="button" aria-label="Close modal" data-action="closeSyllabusDistributorModal" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 hover:text-white text-sm transition cursor-pointer" title="Close">✕</button>
+      </div>
+
+      <!-- Navigation Tabs Strip -->
+      <div class="p-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-1 bg-slate-200/80 dark:bg-slate-900 p-1 rounded-xl flex-1 max-w-xs">
+          <button type="button" id="syllabus-tab-btn-distribute" data-action="switchSyllabusDistributorTab" data-tab="distribute" class="flex-1 py-1.5 text-xs font-bold rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-2xs transition text-center cursor-pointer">
+            Bulk Distribute
+          </button>
+          <button type="button" id="syllabus-tab-btn-backlog" data-action="switchSyllabusDistributorTab" data-tab="backlog" class="flex-1 py-1.5 text-xs font-bold rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 transition text-center cursor-pointer flex items-center justify-center gap-1">
+            <span>Backlog Queue</span>
+            <span id="syllabus-backlog-count-badge" class="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">0</span>
+          </button>
+        </div>
+        <button type="button" data-action="loadSampleSyllabusOutline" class="text-xs font-bold text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 hover:underline cursor-pointer">
+          + Load Sample Syllabus
+        </button>
+      </div>
+
+      <!-- Scrollable Tab Content Container -->
+      <div class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <!-- Panel 1: Distribute Form -->
+        <div id="syllabus-panel-distribute" class="space-y-4 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="font-extrabold text-slate-700 dark:text-slate-300 block mb-1">Target Subject & Section</label>
+              <select id="syllabus-dist-course-select" data-action-change="onSyllabusCourseSelectChange" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 text-xs font-bold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-msu-maroon"></select>
+            </div>
+            <div>
+              <label class="font-extrabold text-slate-700 dark:text-slate-300 block mb-1">Start from Scheduled Meeting</label>
+              <select id="syllabus-dist-start-date" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 text-xs font-bold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-msu-maroon"></select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="font-extrabold text-slate-700 dark:text-slate-300 block mb-1">Distribution Behavior</label>
+              <select id="syllabus-dist-mode" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-xs font-medium text-slate-800 dark:text-slate-100">
+                <option value="empty_only">Fill Empty Slots Only (Preserve planned)</option>
+                <option value="overwrite">Sequential Sequence (Overwrite upcoming meetings)</option>
+              </select>
+            </div>
+            <div class="p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 text-[11px] text-emerald-800 dark:text-emerald-300 leading-relaxed self-center">
+              ✓ <strong>Automatic Calendar Awareness:</strong> Timetable hours are respected; weekends, official holidays, and declared school suspensions are automatically skipped.
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="font-extrabold text-slate-700 dark:text-slate-300">
+                Paste Syllabus Topics <span class="font-normal text-slate-400">(One line per class meeting)</span>
+              </label>
+              <span class="text-[10px] text-slate-400 font-mono">1 line = 1 meeting slot</span>
+            </div>
+            <textarea id="syllabus-dist-topics-input" rows="8" placeholder="Paste your course outline topics here, one line per lecture...&#10;e.g.&#10;Topic 1: Introduction to Mechanics&#10;Topic 2: Static Equilibrium of Particles&#10;Quiz #1: Force Systems&#10;Lab Activity #1: Tensile Testing..." class="w-full font-mono text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl p-3 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-msu-maroon leading-relaxed"></textarea>
+          </div>
+        </div>
+
+        <!-- Panel 2: Backlog Queue -->
+        <div id="syllabus-panel-backlog" class="space-y-3 hidden">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-300">
+              Displaced & Queued Syllabus Items
+            </span>
+            <button type="button" data-action="clearSyllabusBacklog" class="text-xs font-bold text-rose-600 hover:underline cursor-pointer">
+              Clear All Backlog
+            </button>
+          </div>
+          <div id="syllabus-backlog-items-list" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- Footer Actions -->
+      <div class="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80 flex items-center justify-between gap-2 shrink-0">
+        <button type="button" data-action="closeSyllabusDistributorModal" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl font-semibold text-xs transition cursor-pointer">
+          Cancel
+        </button>
+        <button type="button" data-action="executeAutoDistributeSyllabus" class="app-themed-btn-primary px-5 py-2 bg-gradient-to-r from-msu-maroon to-rose-800 hover:from-rose-800 hover:to-msu-darkMaroon text-white rounded-xl font-bold text-xs shadow-md transition active:scale-95 cursor-pointer flex items-center gap-1.5">
+          <span>🚀 Auto-Distribute to Schedule</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= GLOBAL COMMAND PALETTE (Ctrl + K) ================= -->
+  <div id="command-palette-modal" class="fixed inset-0 z-[110] bg-slate-900/60 backdrop-blur-sm flex items-start justify-center p-3 sm:p-6 pt-16 sm:pt-24 hidden" data-action="closeModalOnBackdrop" data-modal="command-palette-modal">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150 max-h-[75vh]">
+      <!-- Search Input Bar -->
+      <div class="p-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center gap-3 bg-slate-50/50 dark:bg-slate-800/40 shrink-0">
+        <svg class="w-5 h-5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <input type="text" id="command-palette-input" data-action-input="onCommandPaletteInputChange" placeholder="Search students, courses, actions, or type a command... (↑ ↓ to navigate, ↵ to open)" class="w-full bg-transparent border-none text-sm font-semibold text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden focus:ring-0">
+        <kbd class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-600 select-none">ESC</kbd>
+      </div>
+
+      <!-- Results List -->
+      <div id="command-palette-results" class="flex-1 min-h-0 overflow-y-auto p-2 sm:p-2.5 space-y-1">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Quick Command Footer -->
+      <div class="p-2.5 px-4 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between shrink-0 select-none">
+        <div class="flex items-center gap-3">
+          <span><kbd class="font-mono font-bold">↑</kbd> <kbd class="font-mono font-bold">↓</kbd> Navigate</span>
+          <span><kbd class="font-mono font-bold">↵</kbd> Select</span>
+        </div>
+        <div class="flex items-center gap-1 font-mono text-[10px]">
+          <span>Faculty Portal Command Palette</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= QUICK GRADE: SINGLE-ACTIVITY SCORE ENTRY DIALOG ================= -->
+  <dialog id="quick-grade-modal" closedby="any" aria-labelledby="quick-grade-title" class="quick-grade-dialog">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 flex flex-col max-h-[88dvh] overflow-hidden text-slate-800 dark:text-slate-100">
+      <!-- Header -->
+      <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 border border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 id="quick-grade-title" class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100 leading-tight">Quick Grade Activity</h1>
+              <span id="quick-grade-scope-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-mono"></span>
+            </div>
+            <p id="quick-grade-subtitle" class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">Focused single-activity score entry — Enter advances to the next student.</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 ml-auto">
+          <button type="button" id="quick-grade-prev-btn" data-action="navigateQuickGradeActivity" data-delta="-1" class="h-8 px-2 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-200 transition cursor-pointer" title="Previous activity" aria-label="Previous activity">◀</button>
+          <div class="flex items-center gap-1.5">
+            <label for="quick-grade-activity-select" class="sr-only">Select activity to grade</label>
+            <select id="quick-grade-activity-select" name="quickGradeActivity" data-action-change="onQuickGradeActivityChange" class="h-8 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-2.5 text-xs font-bold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none max-w-[240px] cursor-pointer"></select>
+          </div>
+          <button type="button" id="quick-grade-next-btn" data-action="navigateQuickGradeActivity" data-delta="1" class="h-8 px-2 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-200 transition cursor-pointer" title="Next activity" aria-label="Next activity">▶</button>
+          <button type="button" data-action="closeQuickGradeModal" class="ml-1 w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-700 transition cursor-pointer text-lg font-bold leading-none" aria-label="Close Quick Grade">&times;</button>
+        </div>
+      </div>
+
+      <!-- Live Activity KPI Strip -->
+      <div class="px-5 py-2.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
+        <div class="flex items-center gap-3 flex-wrap">
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Entered</span>
+            <span id="quick-grade-stat-entered" class="font-mono font-black text-slate-900 dark:text-slate-100">0 / 0</span>
+            <progress id="quick-grade-progress" class="quick-grade-progress w-20" value="0" max="100" aria-label="Activity grading completion"></progress>
+          </div>
+          <span class="text-slate-300 dark:text-slate-700">|</span>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Max</span>
+            <span id="quick-grade-stat-max" class="font-mono font-black text-emerald-700 dark:text-emerald-400">100 pts</span>
+          </div>
+          <span class="text-slate-300 dark:text-slate-700">|</span>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Mean</span>
+            <span id="quick-grade-stat-mean" class="font-mono font-bold text-slate-800 dark:text-slate-200">—</span>
+          </div>
+          <span class="text-slate-300 dark:text-slate-700 hidden sm:inline">|</span>
+          <div class="hidden sm:flex items-center gap-1.5">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Range</span>
+            <span id="quick-grade-stat-range" class="font-mono font-bold text-slate-700 dark:text-slate-300">—</span>
+          </div>
+          <span id="quick-grade-stat-warnings" class="hidden text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-700"></span>
+        </div>
+
+        <!-- Bulk Tools Toggle & Undo -->
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="quick-grade-undo-btn" data-action="undoQuickGradeBulk" class="hidden h-7 px-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700 text-[11px] font-bold transition cursor-pointer">
+            ↩ Undo Bulk
+          </button>
+          <button type="button" id="quick-grade-bulk-toggle-btn" data-action="toggleQuickGradeBulkBar" aria-expanded="false" aria-controls="quick-grade-bulk-panel" class="h-7 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer">
+            <span>⚡ Fill / Paste</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Collapsible Bulk Fill & Paste Panel -->
+      <div id="quick-grade-bulk-panel" class="hidden px-5 py-3 bg-slate-50/90 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 space-y-3 text-xs shrink-0">
+        <div class="flex flex-wrap items-center gap-2 justify-between">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-1">Quick Fill:</span>
+            <button type="button" data-action="quickGradeFillScores" data-mode="perfect-zero" class="h-7 px-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 font-bold text-[11px] transition cursor-pointer" title="Set max score for students who currently have 0">
+              Fill 0s with Max
+            </button>
+            <button type="button" data-action="quickGradeFillScores" data-mode="perfect-all" class="h-7 px-2.5 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 font-bold text-[11px] transition cursor-pointer" title="Set max score for all visible students">
+              All Max
+            </button>
+            <button type="button" data-action="quickGradeFillScores" data-mode="clear-all" class="h-7 px-2.5 rounded-lg bg-white dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800 font-bold text-[11px] transition cursor-pointer" title="Reset visible students' scores for this activity to 0">
+              Reset to 0
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <label for="quick-grade-custom-fill-input" class="text-[10px] font-bold text-slate-500 dark:text-slate-400">Custom:</label>
+            <input type="text" inputmode="decimal" id="quick-grade-custom-fill-input" name="customFillScore" placeholder="Score" class="w-16 h-7 px-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 font-mono font-bold text-xs text-center text-slate-800 dark:text-slate-100">
+            <button type="button" data-action="quickGradeFillScores" data-mode="custom-zero" class="h-7 px-2 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-bold text-[11px] transition cursor-pointer">Fill 0s</button>
+            <button type="button" data-action="quickGradeFillScores" data-mode="custom-all" class="h-7 px-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] transition cursor-pointer">Fill All</button>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-200/80 dark:border-slate-700/80">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <label for="quick-grade-paste-textarea" class="font-bold text-slate-700 dark:text-slate-200 text-[11px]">Paste Scores from Excel / Sheets</label>
+            <span class="text-[10px] text-slate-500 dark:text-slate-400">One score per line (in current order) OR <code>ID / Name &lt;tab&gt; Score</code></span>
+          </div>
+          <div class="flex gap-2 items-start">
+            <textarea id="quick-grade-paste-textarea" name="quickGradePaste" rows="2" placeholder="18&#10;20&#10;15&#10;— or —&#10;2023-0101&#9;19" class="flex-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 px-2.5 py-1.5 font-mono text-xs text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+            <button type="button" data-action="applyQuickGradePaste" class="h-9 px-3.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs shadow-2xs transition cursor-pointer shrink-0">
+              Apply Paste
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search, Filter, Sort & Stack Mode Strip -->
+      <search class="px-5 py-2.5 bg-slate-50/60 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+        <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+          <div class="relative flex-1 max-w-xs">
+            <label for="quick-grade-search" class="sr-only">Search student by name or ID</label>
+            <input type="search" id="quick-grade-search" name="quickGradeSearch" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" data-action-input="onQuickGradeSearchInput" data-action-keydown="handleQuickGradeSearchKey" placeholder="Find student (name or ID) + Enter..." class="w-full h-8 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-600 rounded-lg pl-7 pr-2.5 text-xs text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-2.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </div>
+
+          <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none whitespace-nowrap" title="After entering a score from a search result, automatically clear search and jump back to search for the next paper in an unsorted stack">
+            <input type="checkbox" id="quick-grade-stack-mode" name="stackMode" data-action-change="onQuickGradeStackModeChange" class="rounded border-slate-300 dark:border-slate-600 accent-emerald-600 cursor-pointer">
+            <span>Stack Mode</span>
+          </label>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 p-0.5 text-[11px] font-bold" role="group" aria-label="Filter students">
+            <button type="button" data-action="setQuickGradeFilter" data-filter="all" id="qg-filter-all" class="px-2 py-1 rounded-md transition cursor-pointer">All</button>
+            <button type="button" data-action="setQuickGradeFilter" data-filter="zero" id="qg-filter-zero" class="px-2 py-1 rounded-md transition cursor-pointer">0 / Unscored</button>
+            <button type="button" data-action="setQuickGradeFilter" data-filter="over" id="qg-filter-over" class="px-2 py-1 rounded-md transition cursor-pointer">Over Max</button>
+          </div>
+
+          <div class="flex items-center gap-1">
+            <label for="quick-grade-sort" class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">Sort:</label>
+            <select id="quick-grade-sort" name="quickGradeSort" data-action-change="onQuickGradeSortChange" class="h-7 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2 text-[11px] font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+              <option value="name">Name (A–Z)</option>
+              <option value="id">Student ID</option>
+              <option value="score-desc">Score (High–Low)</option>
+              <option value="score-asc">Score (Low–High)</option>
+            </select>
+          </div>
+        </div>
+      </search>
+
+      <!-- Scrollable Single-Column Student Score List -->
+      <div id="quick-grade-list-container" class="flex-1 overflow-y-auto divide-y divide-slate-200/80 dark:divide-slate-800 min-h-[240px]">
+        <!-- Student rows injected by renderQuickGradeList() -->
+      </div>
+
+      <!-- Footer -->
+      <div class="px-5 py-3 bg-slate-50 dark:bg-slate-800/90 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
+        <div class="flex items-center gap-3 flex-wrap">
+          <span><kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 font-mono text-[10px] font-bold text-slate-700 dark:text-slate-200">↵</kbd> / <kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 font-mono text-[10px] font-bold text-slate-700 dark:text-slate-200">↓</kbd> Next</span>
+          <span><kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 font-mono text-[10px] font-bold text-slate-700 dark:text-slate-200">↑</kbd> Prev</span>
+          <span><kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 font-mono text-[10px] font-bold text-slate-700 dark:text-slate-200">Esc</kbd> Done</span>
+          <span class="text-emerald-600 dark:text-emerald-400 font-semibold">✓ Auto-saves to Class Record</span>
+        </div>
+        <button type="button" data-action="closeQuickGradeModal" class="h-8 px-4 rounded-lg bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs shadow-2xs transition cursor-pointer">
+          Done
+        </button>
+      </div>
+
+      <div id="quick-grade-live-status" role="status" aria-live="polite" class="sr-only"></div>
+    </div>
+  </dialog>
+
   <!-- ================= JAVASCRIPT LOGIC ================= -->
     <!-- ===================================================================
        SCRIPTS
@@ -3152,9 +3455,14 @@
   <script src="src/features/no-class.js"></script>
   <script src="src/features/roster.js"></script>
   <script src="src/features/gradebook.js"></script>
+  <script src="src/features/quick-grade.js"></script>
   <script src="src/features/grading-scale.js"></script>
   <script src="src/features/grading-criteria.js"></script>
   <script src="src/features/present-week.js"></script>
+  <script src="src/features/dashboard.js"></script>
+  <script src="src/features/student-profile.js"></script>
+  <script src="src/features/syllabus-distributor.js"></script>
+  <script src="src/features/command-palette.js"></script>
 
   <!-- Import / export -->
   <script src="src/io/data-center.js"></script>

@@ -7,16 +7,26 @@
 function openGradingCriteriaModal() {
   const secSelect = document.getElementById('gradebook-section-select');
   const selectedSec = secSelect ? secSelect.value : '';
-  const parts = selectedSec.split(' - ');
-  const courseCode = parts[0] || 'Course';
+  const scopeInfo = (typeof getGradebookScopeInfo === 'function')
+    ? getGradebookScopeInfo(selectedSec)
+    : { isSubject: false, courseCode: (selectedSec.split(' - ')[0] || 'Course'), sectionKey: selectedSec, sections: selectedSec ? [selectedSec] : [] };
+  const courseCode = scopeInfo.courseCode || 'Course';
 
   const scopeSelect = document.getElementById('grading-criteria-scope');
   if (scopeSelect) {
-    scopeSelect.innerHTML = `
-          <option value="section__${escapeHtml(selectedSec)}">Section: ${escapeHtml(selectedSec)}</option>
-          <option value="course__${escapeHtml(courseCode)}">All Sections of ${escapeHtml(courseCode)}</option>
-        `;
-    scopeSelect.value = `section__${selectedSec}`;
+    if (scopeInfo.isSubject) {
+      scopeSelect.innerHTML = `
+            <option value="course__${escapeHtml(courseCode)}">All Sections of ${escapeHtml(courseCode)}</option>
+            ${scopeInfo.sections.map(sec => `<option value="section__${escapeHtml(sec)}">Section: ${escapeHtml(sec)}</option>`).join('')}
+          `;
+      scopeSelect.value = `course__${courseCode}`;
+    } else {
+      scopeSelect.innerHTML = `
+            <option value="section__${escapeHtml(selectedSec)}">Section: ${escapeHtml(selectedSec)}</option>
+            <option value="course__${escapeHtml(courseCode)}">All Sections of ${escapeHtml(courseCode)}</option>
+          `;
+      scopeSelect.value = `section__${selectedSec}`;
+    }
   }
 
   const existingConfig = getGradingConfig(selectedSec);

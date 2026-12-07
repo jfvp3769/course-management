@@ -149,7 +149,9 @@ function highlightCohortInGradebook(studentIds, cohortLabel = '') {
 function _renderInputErrorRadar(errorsList, errorsBadge, studentRoster, selectedSec, config) {
   if (!errorsList || !studentRoster) return;
 
-  const filteredStudents = studentRoster.filter(s => !selectedSec || s.section === selectedSec);
+  const filteredStudents = studentRoster.filter(s =>
+    typeof matchesGradebookScope === 'function' ? matchesGradebookScope(s.section, selectedSec) : (!selectedSec || s.section === selectedSec)
+  );
   const errorEntries = [];
 
   filteredStudents.forEach(s => {
@@ -643,11 +645,11 @@ function updateGradebookSidebar() {
 
   // Pre-compute all grades ONCE to avoid redundant recalculation across widgets
   const filteredStudents = studentRoster.filter(s =>
-    !selectedSec || s.section === selectedSec
+    typeof matchesGradebookScope === 'function' ? matchesGradebookScope(s.section, selectedSec) : (!selectedSec || s.section === selectedSec)
   );
   const studentGrades = filteredStudents.map(s => ({
     student: s,
-    gradeResult: calculateStudentGrade(s, config, selectedSec)
+    gradeResult: calculateStudentGrade(s, config, s.section || selectedSec)
   }));
 
   // 1. Input Error Radar
@@ -661,6 +663,11 @@ function updateGradebookSidebar() {
 
   // 4. Grade Distribution Histogram
   _renderGradeDistributionHistogram(distCont, studentGrades, selectedSec);
+
+  // 5. Update Roster widgets (Enrollment breakdown, health status, communications)
+  if (typeof updateRosterSidebar === 'function') {
+    updateRosterSidebar();
+  }
 }
 
 function highlightStudentInGradebook(studentId, section = null) {
@@ -669,13 +676,20 @@ function highlightStudentInGradebook(studentId, section = null) {
   const targetSection = section || activeSec;
 
   // Lock lookup strictly to the student's exact section to prevent cross-section shifts
-  let student = studentRoster.find(s => s.id === studentId && s.section === targetSection);
+  let student = studentRoster.find(s => s.id === studentId && (
+    typeof matchesGradebookScope === 'function' ? matchesGradebookScope(s.section, targetSection) : s.section === targetSection
+  ));
   if (!student && !section) {
     student = studentRoster.find(s => s.id === studentId);
   }
 
   let switchedSection = false;
-  if (student && secSelect && student.section && secSelect.value !== student.section) {
+  const studentInActiveScope = student && (
+    typeof matchesGradebookScope === 'function'
+      ? matchesGradebookScope(student.section, secSelect ? secSelect.value : '')
+      : (secSelect && secSelect.value === student.section)
+  );
+  if (student && secSelect && student.section && !studentInActiveScope) {
     secSelect.value = student.section;
     gradebookCohortFilter = null;
     Render.views('grades');
