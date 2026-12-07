@@ -803,6 +803,44 @@
     },
     undoQuickGradeBulk: () => {
       if (typeof window.undoQuickGradeBulk === 'function') window.undoQuickGradeBulk();
+    },
+
+    // Student Portal Publisher
+    openStudentPortalPublishModal: () => {
+      if (typeof window.openStudentPortalPublishModal === 'function') window.openStudentPortalPublishModal();
+    },
+    closeStudentPortalPublishModal: () => {
+      if (typeof window.closeStudentPortalPublishModal === 'function') window.closeStudentPortalPublishModal();
+    },
+    togglePortalSectionSelection: (e, target, data) => {
+      if (typeof window.togglePortalSectionSelection === 'function') window.togglePortalSectionSelection(e, target, data);
+    },
+    selectAllPortalSections: (e, target, data) => {
+      if (typeof window.selectAllPortalSections === 'function') window.selectAllPortalSections(e, target, data);
+    },
+    onPortalPrivacyPrefChange: () => {
+      if (typeof window.onPortalPrivacyPrefChange === 'function') window.onPortalPrivacyPrefChange();
+    },
+    copyStudentPortalLink: () => {
+      if (typeof window.copyStudentPortalLink === 'function') window.copyStudentPortalLink();
+    },
+    facultyPortalSendOtp: () => {
+      if (typeof window.facultyPortalSendOtp === 'function') window.facultyPortalSendOtp();
+    },
+    facultyPortalVerifyOtp: () => {
+      if (typeof window.facultyPortalVerifyOtp === 'function') window.facultyPortalVerifyOtp();
+    },
+    facultyPortalSignInGoogle: () => {
+      if (typeof window.facultyPortalSignInGoogle === 'function') window.facultyPortalSignInGoogle();
+    },
+    facultyPortalSignOut: () => {
+      if (typeof window.facultyPortalSignOut === 'function') window.facultyPortalSignOut();
+    },
+    publishSelectedSectionsToPortal: () => {
+      if (typeof window.publishSelectedSectionsToPortal === 'function') window.publishSelectedSectionsToPortal();
+    },
+    unpublishPortalSection: (e, target, data) => {
+      if (typeof window.unpublishPortalSection === 'function') window.unpublishPortalSection(e, target, data);
     }
   });
 
