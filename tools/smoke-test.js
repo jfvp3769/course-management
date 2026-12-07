@@ -1780,6 +1780,23 @@ setTimeout(() => {
           if (origStudent.scores[targetSubId] !== 12) throw new Error('Sequential paste did not update first student');
           undoQuickGradeBulk();
 
+          // 5. Stack Mode (enabled by default): search name -> Enter -> score -> Enter -> records score & returns focus to search
+          const stackCheckbox = document.getElementById('quick-grade-stack-mode');
+          const searchInput = document.getElementById('quick-grade-search');
+          if (!stackCheckbox || !stackCheckbox.checked) throw new Error('Stack Mode should be enabled by default');
+          searchInput.value = origStudent.id;
+          onQuickGradeSearchInput(searchInput.value);
+          searchInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+          const matchedInput = document.activeElement;
+          if (!matchedInput || matchedInput.dataset.student !== origStudent.id) {
+            throw new Error('Enter in Quick Grade search did not focus matching student score input');
+          }
+          matchedInput.value = '19';
+          matchedInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+          if (origStudent.scores[targetSubId] !== 19) throw new Error('Enter on searched score did not record score');
+          if (searchInput.value !== '') throw new Error('Stack Mode Enter did not clear search input');
+          if (document.activeElement !== searchInput) throw new Error('Stack Mode Enter did not return focus to search input');
+
           // Restore original value and close
           origStudent.scores[targetSubId] = origVal;
           closeQuickGradeModal();

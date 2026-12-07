@@ -12,9 +12,10 @@ const quickGradeState = {
   filter: 'all',        // 'all' | 'zero' | 'over'
   sort: 'name',         // 'name' | 'id' | 'score-desc' | 'score-asc'
   search: '',
-  stackMode: false,
+  stackMode: true,
   undoSnapshot: null,   // { subId, label, entries: [{ student, prevVal }] }
-  dialogBound: false
+  dialogBound: false,
+  suppressNextBlur: false
 };
 
 function _getQuickGradeFlattenedActivities(config) {
@@ -450,8 +451,12 @@ function onQuickGradeSearchInput(val) {
   renderQuickGradeList(false);
 }
 
+function _isQuickGradeEnterKey(e) {
+  return e.key === 'Enter' || e.code === 'NumpadEnter' || e.keyCode === 13;
+}
+
 function handleQuickGradeSearchKey(e) {
-  if (e.key === 'Enter') {
+  if (_isQuickGradeEnterKey(e)) {
     if (e.isComposing || e.keyCode === 229) return;
     e.preventDefault();
     const firstInput = document.querySelector('#quick-grade-list-container input[data-qg-index="0"]');
@@ -563,6 +568,10 @@ function onQuickGradeScoreInput(target, data) {
 }
 
 function onQuickGradeScoreBlur(target, data) {
+  if (quickGradeState.suppressNextBlur) {
+    quickGradeState.suppressNextBlur = false;
+    return;
+  }
   const rowIdx = parseInt(data.qgIndex, 10);
   const trimmed = String(target.value ?? '').trim();
   const parsed = trimmed === '' ? 0 : parseFloat(trimmed);
@@ -585,7 +594,7 @@ function quickGradeSetRowScore(studentId, studentSection, scoreVal, rowIdx) {
 
 function handleQuickGradeScoreKey(e, target, data) {
   const rowIdx = parseInt(data.qgIndex, 10);
-  if (e.key === 'Enter') {
+  if (_isQuickGradeEnterKey(e)) {
     if (e.isComposing || e.keyCode === 229) return;
     e.preventDefault();
     onQuickGradeScoreBlur(target, data);
@@ -596,9 +605,13 @@ function handleQuickGradeScoreKey(e, target, data) {
       const searchInput = document.getElementById('quick-grade-search');
       if (searchInput) {
         searchInput.value = '';
+        quickGradeState.suppressNextBlur = true;
         renderQuickGradeList(false);
+        const container = document.getElementById('quick-grade-list-container');
+        if (container) container.scrollTop = 0;
         searchInput.focus();
         searchInput.select();
+        quickGradeState.suppressNextBlur = false;
       }
       return;
     }
@@ -606,8 +619,17 @@ function handleQuickGradeScoreKey(e, target, data) {
     const delta = e.shiftKey ? -1 : 1;
     const nextInput = document.querySelector(`#quick-grade-list-container input[data-qg-index="${rowIdx + delta}"]`);
     if (nextInput) {
+      quickGradeState.suppressNextBlur = true;
       nextInput.focus();
       nextInput.select();
+      quickGradeState.suppressNextBlur = false;
+    }
+  } else if (e.key === '/') {
+    e.preventDefault();
+    const searchInput = document.getElementById('quick-grade-search');
+    if (searchInput) {
+      searchInput.focus();
+      searchInput.select();
     }
   } else if (e.key === 'ArrowDown') {
     e.preventDefault();
