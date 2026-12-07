@@ -371,6 +371,34 @@ html.theme-dark .row-today-pulse > td {
   z-index: 22;
 }
 
+/* Gradebook Scroll Container Isolation & Separate-Border Sticky Compositing */
+#gradebook-scroll-wrapper {
+  contain: layout style paint;
+  overscroll-behavior-x: contain;
+}
+#gradebook-scroll-wrapper table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+#gradebook-table-head th {
+  border-bottom: 1px solid #cbd5e1;
+}
+html.theme-dark #gradebook-table-head th {
+  border-bottom-color: #334155;
+}
+#gradebook-table-body td {
+  border-bottom: 1px solid #e2e8f0;
+}
+html.theme-dark #gradebook-table-body td {
+  border-bottom-color: #334155;
+}
+#gradebook-table-foot td {
+  border-top: 2px solid #cbd5e1;
+}
+html.theme-dark #gradebook-table-foot td {
+  border-top-color: #334155;
+}
+
 /* MSU Gradebook Freeze Panes (Sticky First 2 Columns: Student ID, Student Name) */
 .sticky-grade-col-1 {
   position: sticky;

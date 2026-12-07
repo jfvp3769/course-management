@@ -1186,10 +1186,12 @@ function showPlannerPillPopover(pill) {
 }
 
 function hidePlannerPillPopover() {
+  if (!popoverTimer && !activeHoveredPill) return;
   clearTimeout(popoverTimer);
+  popoverTimer = null;
   activeHoveredPill = null;
   const popover = document.getElementById('planner-calendar-popover');
-  if (popover) {
+  if (popover && !popover.classList.contains('hidden')) {
     popover.classList.add('hidden');
     popover.style.opacity = '0';
   }
@@ -1197,7 +1199,7 @@ function hidePlannerPillPopover() {
 
 // Floating popover disabled in favor of in-place expanding cards (matching weekly view)
 if (typeof document !== 'undefined') {
-  window.addEventListener('scroll', () => hidePlannerPillPopover(), true);
+  window.addEventListener('scroll', hidePlannerPillPopover, { capture: true, passive: true });
 }
 
 /* ===========================================================================

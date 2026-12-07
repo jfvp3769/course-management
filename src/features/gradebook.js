@@ -725,7 +725,7 @@ function _renderGradebookStudentRows(tbody, filtered, config, selectedSec, grade
                       data-action-input="updateDynamicScore"
                       data-action-change="updateDynamicScoreCommit"
                       data-action-blur="updateDynamicScoreCommit"
-                      class="grade-cell-input w-14 text-center font-mono font-bold rounded py-1 text-xs focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition border ${inputClass}">
+                      class="grade-cell-input w-14 text-center font-mono font-bold rounded py-1 text-xs focus:ring-2 focus:ring-blue-500 focus:border-blue-500 border ${inputClass}">
                   </td>
                 `;
             colIdx++;
@@ -737,7 +737,7 @@ function _renderGradebookStudentRows(tbody, filtered, config, selectedSec, grade
     });
 
     return `
-          <tr id="grade-row-${escapeHtml(s.id)}" data-student-id="${escapeHtml(s.id)}" data-section="${escapeHtml(s.section)}" data-grade="${escapeHtml(gradeResult.msu.grade)}" data-status="${escapeHtml(gradeResult.msu.status || '')}" data-email="${escapeHtml(s.email)}" data-date="${escapeHtml(s.dateAdded || '2026-08-10')}" class="${rowClass} hover:bg-blue-50/60 dark:hover:bg-[#24344d] transition border-b border-slate-200 dark:border-slate-700 group">
+          <tr id="grade-row-${escapeHtml(s.id)}" data-student-id="${escapeHtml(s.id)}" data-section="${escapeHtml(s.section)}" data-grade="${escapeHtml(gradeResult.msu.grade)}" data-status="${escapeHtml(gradeResult.msu.status || '')}" data-email="${escapeHtml(s.email)}" data-date="${escapeHtml(s.dateAdded || '2026-08-10')}" class="${rowClass} hover:bg-blue-50/60 dark:hover:bg-[#24344d] border-b border-slate-200 dark:border-slate-700 group">
             <td class="sticky-grade-col-1 py-2.5 px-2.5 font-mono font-bold text-slate-800 dark:text-slate-100 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap ${stickyCellBg}">${escapeHtml(s.id)}${isDuplicate ? ' <span class="text-amber-500 font-bold ml-1 cursor-help" title="⚠️ Duplicate enrollment detected in another section of this subject">⚠️</span>' : ''}</td>
             <td class="sticky-grade-col-2 py-2.5 px-3 font-bold text-slate-900 dark:text-slate-100 border-r border-slate-200 dark:border-slate-700 whitespace-nowrap ${stickyCellBg} overflow-hidden" title="${escapeHtml(s.last)}, ${escapeHtml(s.first)} • Added: ${escapeHtml(s.dateAdded || '2026-08-10')} • Click to open Student 360° Profile">
               <button type="button" data-action="openStudentProfile" data-student-id="${escapeHtml(s.id)}" class="text-left font-bold text-slate-900 dark:text-slate-100 hover:text-blue-600 dark:hover:text-blue-400 hover:underline transition truncate max-w-[216px] cursor-pointer inline-flex items-center gap-1 group/name">

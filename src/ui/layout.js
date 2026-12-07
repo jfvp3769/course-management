@@ -11,39 +11,116 @@ function setupDualScrollbar(topWrapperId, bottomWrapperId, trackId) {
   const trackEl = document.getElementById(trackId);
   if (!topEl || !bottomEl || !trackEl) return;
 
-  function syncTrackWidth() {
-const scrollW = bottomEl.scrollWidth;
-const clientW = bottomEl.clientWidth;
-if (clientW === 0) return; // Tab is hidden
-
-const maxScroll = Math.max(0, scrollW - clientW);
-const topClientW = topEl.clientWidth || clientW;
-trackEl.style.width = (topClientW + maxScroll) + "px";
-topEl.style.display = maxScroll > 2 ? "block" : "none";
-topEl.scrollLeft = bottomEl.scrollLeft;
+  // Idempotency guard: if already wired for this pair, only refresh track width
+  // instead of stacking duplicate scroll listeners and ResizeObservers.
+  if (
+    bottomEl._dualScrollSync &&
+    bottomEl._dualScrollSync.topEl === topEl &&
+    bottomEl._dualScrollSync.trackEl === trackEl
+  ) {
+    bottomEl._dualScrollSync.syncTrackWidth();
+    return;
   }
 
-  let activeScroller = null;
+  let lastTrackWidth = -1;
+  let lastVisible = null;
+  let activeDriver = null; // 'top' | 'bottom' | null
+  let driverReleaseTimer = null;
+  let syncRafId = null;
+
+  function claimDriver(driver) {
+    activeDriver = driver;
+    if (driverReleaseTimer) clearTimeout(driverReleaseTimer);
+    driverReleaseTimer = setTimeout(() => {
+      activeDriver = null;
+      driverReleaseTimer = null;
+    }, 150);
+  }
+
+  function scheduleSync(source) {
+    if (syncRafId !== null) return;
+    syncRafId = requestAnimationFrame(() => {
+      syncRafId = null;
+      if (activeDriver && activeDriver !== source) return;
+      if (source === "top") {
+        const targetLeft = topEl.scrollLeft;
+        if (Math.abs(bottomEl.scrollLeft - targetLeft) >= 1) {
+          bottomEl.scrollLeft = targetLeft;
+        }
+      } else {
+        const targetLeft = bottomEl.scrollLeft;
+        if (Math.abs(topEl.scrollLeft - targetLeft) >= 1) {
+          topEl.scrollLeft = targetLeft;
+        }
+      }
+    });
+  }
+
+  function syncTrackWidth() {
+    const scrollW = bottomEl.scrollWidth;
+    const clientW = bottomEl.clientWidth;
+    if (clientW === 0) return; // Tab is hidden
+
+    const maxScroll = Math.max(0, scrollW - clientW);
+    const shouldShow = maxScroll > 2;
+    if (lastVisible !== shouldShow) {
+      topEl.style.display = shouldShow ? "block" : "none";
+      lastVisible = shouldShow;
+    }
+    if (!shouldShow) return;
+
+    const topClientW = topEl.clientWidth || clientW;
+    const nextTrackW = topClientW + maxScroll;
+    if (lastTrackWidth !== nextTrackW) {
+      trackEl.style.width = nextTrackW + "px";
+      lastTrackWidth = nextTrackW;
+    }
+    if (Math.abs(topEl.scrollLeft - bottomEl.scrollLeft) >= 1) {
+      claimDriver("bottom");
+      topEl.scrollLeft = bottomEl.scrollLeft;
+    }
+  }
+
+  // Direct user interaction immediately claims driver so there is zero delay
+  // when switching between the top scrollbar and the table viewport.
+  const claimTop = () => claimDriver("top");
+  const claimBottom = () => claimDriver("bottom");
+  topEl.addEventListener("pointerdown", claimTop, { passive: true });
+  topEl.addEventListener("touchstart", claimTop, { passive: true });
+  topEl.addEventListener("wheel", claimTop, { passive: true });
+  bottomEl.addEventListener("pointerdown", claimBottom, { passive: true });
+  bottomEl.addEventListener("touchstart", claimBottom, { passive: true });
+  bottomEl.addEventListener("wheel", claimBottom, { passive: true });
+
   topEl.addEventListener("scroll", () => {
-if (activeScroller === "bottom") return;
-activeScroller = "top";
-bottomEl.scrollLeft = topEl.scrollLeft;
-requestAnimationFrame(() => { if (activeScroller === "top") activeScroller = null; });
+    if (activeDriver === "bottom") return;
+    claimDriver("top");
+    scheduleSync("top");
   }, { passive: true });
 
   bottomEl.addEventListener("scroll", () => {
-if (activeScroller === "top") return;
-activeScroller = "bottom";
-topEl.scrollLeft = bottomEl.scrollLeft;
-requestAnimationFrame(() => { if (activeScroller === "bottom") activeScroller = null; });
+    if (activeDriver === "top") return;
+    claimDriver("bottom");
+    scheduleSync("bottom");
   }, { passive: true });
 
+  let resizeRafId = null;
+  const scheduleTrackSync = () => {
+    if (resizeRafId !== null) return;
+    resizeRafId = requestAnimationFrame(() => {
+      resizeRafId = null;
+      syncTrackWidth();
+    });
+  };
+
   if (window.ResizeObserver) {
-const ro = new ResizeObserver(() => syncTrackWidth());
-ro.observe(bottomEl);
-if (bottomEl.firstElementChild) ro.observe(bottomEl.firstElementChild);
+    const ro = new ResizeObserver(scheduleTrackSync);
+    ro.observe(bottomEl);
+    if (bottomEl.firstElementChild) ro.observe(bottomEl.firstElementChild);
   }
-  window.addEventListener("resize", syncTrackWidth);
+  window.addEventListener("resize", scheduleTrackSync, { passive: true });
+
+  bottomEl._dualScrollSync = { topEl, trackEl, syncTrackWidth: scheduleTrackSync };
   requestAnimationFrame(() => requestAnimationFrame(syncTrackWidth));
 }
 
