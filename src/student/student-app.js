@@ -331,6 +331,44 @@
     return Number.isInteger(num) ? `${num}%` : `${num.toFixed(1)}%`;
   }
 
+  function getNextGradeBracket(score, gradingScale, statusOverride) {
+    if (statusOverride) return null;
+    const numScore = Number(score);
+    if (!Number.isFinite(numScore)) return null;
+
+    const fallbackScale = [
+      { grade: '1.00', min: 95.56 },
+      { grade: '1.25', min: 91.11 },
+      { grade: '1.50', min: 86.67 },
+      { grade: '1.75', min: 82.22 },
+      { grade: '2.00', min: 77.78 },
+      { grade: '2.25', min: 73.33 },
+      { grade: '2.50', min: 68.89 },
+      { grade: '2.75', min: 64.44 },
+      { grade: '3.00', min: 60.0 }
+    ];
+    const source = (Array.isArray(gradingScale) && gradingScale.length > 0) ? gradingScale : fallbackScale;
+    const passingBrackets = source
+      .filter(b => b && b.grade && Number.isFinite(Number(b.min)) && Number(b.min) > 0 && String(b.grade).trim() !== 'INC' && String(b.grade).trim() !== '5.00')
+      .map(b => ({ grade: String(b.grade).trim(), min: Number(b.min) }))
+      .sort((a, b) => a.min - b.min);
+
+    if (passingBrackets.length === 0) return null;
+
+    const next = passingBrackets.find(b => b.min > numScore + 0.005);
+    if (next) {
+      return {
+        isTop: false,
+        nextGrade: next.grade,
+        min: next.min,
+        delta: Math.max(0.1, next.min - numScore)
+      };
+    }
+
+    const top = passingBrackets[passingBrackets.length - 1];
+    return { isTop: true, topGrade: top.grade };
+  }
+
   function renderDistributionBar(studentScore, stats, gradingScale) {
     if (!stats || !stats.count || stats.max <= stats.min) return '';
     const min = stats.min;
@@ -637,6 +675,8 @@
     const deltaStr = avgDelta >= 0 ? `+${avgDelta.toFixed(1)}% vs avg` : `${avgDelta.toFixed(1)}% vs avg`;
     const deltaClass = avgDelta >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
     const gradeTone = getGradeTone(activeRec.official_grade, activeRec.grade_status);
+    const nextBracket = getNextGradeBracket(weightedNum, sec.grading_scale, activeRec.status_override);
+    const canAskProf = Boolean(getInstructorEmail(activeRec));
     const publishedAt = new Date(activeRec.published_at);
     const publishedShortDate = publishedAt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
     const publishedYear = publishedAt.getFullYear();
@@ -738,22 +778,25 @@
 
         const pctTone = getPercentileTone(pct);
         const barColor = getScaleBarColor(pct);
+        const isZeroScore = rawScore <= 0;
         const subDistHtml = privacy.showClassAvg
           ? renderSubActivityDistribution(scope === 'subject' ? pct : rawScore, st, { isPct: scope === 'subject', maxScore })
           : '';
+        const askActivityLabel = `${sub.name} (Recorded: ${rawScore}/${maxScore})`;
 
         return `
-          <details class="sp-sub-item" name="sp-subactivity">
+          <details class="sp-sub-item${isZeroScore ? ' sp-sub-item-missing' : ''}" name="sp-subactivity">
             <summary class="sp-sub-summary">
               <span class="sp-sub-title-group">
                 <span class="sp-sub-chevron" aria-hidden="true">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25" d="M19 9l-7 7-7-7"/></svg>
                 </span>
                 <span class="sp-sub-name text-[13px] font-bold text-[var(--sp-text)]">${escapeHtml(sub.name)}</span>
+                ${isZeroScore ? '<span class="sp-missing-pill">No score</span>' : ''}
               </span>
               <span class="sp-sub-score text-xs font-mono sp-tabular whitespace-nowrap">
                 <span class="sp-mini-bar" aria-hidden="true"><span class="sp-mini-bar-fill" style="width:${pctClamped.toFixed(0)}%; background-color:${barColor};"></span></span>
-                <span class="font-bold text-[var(--sp-text)]">${rawScore} <span class="text-[var(--sp-muted)] font-normal">/ ${maxScore}</span></span>
+                <span class="font-bold ${isZeroScore ? 'text-rose-600 dark:text-rose-400' : 'text-[var(--sp-text)]'}">${rawScore} <span class="text-[var(--sp-muted)] font-normal">/ ${maxScore}</span></span>
                 <span class="text-[11px] font-bold px-1.5 py-0.5 rounded-md border ${pctTone}">${pct.toFixed(1)}%</span>
               </span>
             </summary>
@@ -772,6 +815,14 @@
                   </div>
                 </div>
                 ${subDistHtml}
+                ${canAskProf ? `
+                  <div class="sp-sub-ask-row no-print">
+                    <button type="button" class="sp-sub-ask-btn" data-ask-activity="${escapeHtml(askActivityLabel)}">
+                      <svg class="w-3.5 h-3.5 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                      <span>Question about this score? Ask Prof</span>
+                    </button>
+                  </div>
+                ` : ''}
               </div>
             </div>
           </details>
@@ -780,7 +831,7 @@
 
       const catWeightNum = Number(cat.weight) || 0;
       return `
-        <details open class="sp-card sp-cat-card sp-animate-in" style="animation-delay:${Math.min(260, 80 + idx * 55)}ms;">
+        <details class="sp-card sp-cat-card sp-animate-in" style="animation-delay:${Math.min(260, 80 + idx * 55)}ms;">
           <summary class="sp-cat-header">
             <div class="sp-cat-header-top">
               <div class="sp-cat-title-group">
@@ -865,7 +916,13 @@
             <span class="sp-kpi-value">${escapeHtml(activeRec.official_grade)}</span>
             <span class="text-[11px] leading-tight font-bold px-2.5 py-0.5 rounded-full border ${gradeTone}">${escapeHtml(activeRec.grade_status)}</span>
           </div>
-          <div class="sp-kpi-sub">${activeRec.status_override ? `Status: ${escapeHtml(activeRec.status_override)}` : 'Not yet final'}</div>
+          ${activeRec.status_override
+            ? `<div class="sp-kpi-sub">Status: ${escapeHtml(activeRec.status_override)}</div>`
+            : (nextBracket && nextBracket.isTop
+              ? `<div class="sp-kpi-sub font-semibold text-emerald-600 dark:text-emerald-400">Top bracket (${escapeHtml(nextBracket.topGrade)}) &bull; Tentative</div>`
+              : (nextBracket
+                ? `<div class="sp-kpi-sub font-semibold text-[var(--sp-text-secondary)] sp-tabular" title="Needs ${nextBracket.min.toFixed(2)}% for ${escapeHtml(nextBracket.nextGrade)} (not yet final)">+${nextBracket.delta.toFixed(1)}% to reach ${escapeHtml(nextBracket.nextGrade)}</div>`
+                : '<div class="sp-kpi-sub">Not yet final</div>'))}
         </article>
 
         <article class="sp-card sp-kpi-card">
@@ -899,36 +956,39 @@
       <!-- Breakdown Section Header -->
       <div class="flex items-center justify-between gap-3 flex-wrap pt-1 no-print sp-animate-in sp-stagger-3">
         <h2 class="text-xs font-extrabold uppercase tracking-[0.08em] text-[var(--sp-muted)]">Scores &amp; Percentiles</h2>
+        ${(config.categories || []).length > 0 ? `
+          <button type="button" data-toggle-all-cats class="sp-btn-toggle-all">Expand all</button>
+        ` : ''}
       </div>
 
       <div class="space-y-4">${categoriesHtml}</div>
 
       ${privacy.showClassAvg && overallStats ? `
-        <aside class="sp-card p-4 sm:p-5 sp-animate-in" aria-label="Cohort Distribution Guide">
-          <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
+        <aside class="sp-card p-3.5 sm:p-5 sp-animate-in" aria-label="Cohort Distribution Guide">
+          <div class="flex items-center justify-between gap-2 flex-wrap mb-2.5 sm:mb-3">
             <h2 class="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[var(--sp-muted)]">Reading the Cohort Distribution</h2>
-            <span class="text-[11px] text-[var(--sp-muted)]">The shaded band (Q1–Q3) marks the middle 50% of scores; the dot marks yours.</span>
+            <span class="text-[11px] text-[var(--sp-muted)]">Shaded band (Q1–Q3) = middle 50%; dot = your score.</span>
           </div>
-          <dl class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5">
-            <div class="px-3 py-2 rounded-xl bg-[var(--sp-surface-elevated)] border border-[var(--sp-border)]">
-              <dt class="text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--sp-text)]">Min</dt>
-              <dd class="text-[11px] text-[var(--sp-muted)] mt-0.5 leading-snug">Lowest score in the cohort.</dd>
+          <dl class="grid grid-cols-1 md:grid-cols-5 gap-1.5 md:gap-2.5">
+            <div class="flex items-baseline gap-2.5 md:block px-3 py-1.5 md:py-2 rounded-xl bg-[var(--sp-surface-elevated)] border border-[var(--sp-border)]">
+              <dt class="w-9 shrink-0 md:w-auto text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--sp-text)]">Min</dt>
+              <dd class="text-[11px] text-[var(--sp-muted)] md:mt-0.5 leading-snug">Lowest score in the cohort.</dd>
             </div>
-            <div class="px-3 py-2 rounded-xl bg-[var(--sp-surface-elevated)] border border-[var(--sp-border)]">
-              <dt class="text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--sp-text)]">Q1</dt>
-              <dd class="text-[11px] text-[var(--sp-muted)] mt-0.5 leading-snug">25th percentile &mdash; 25% scored at or below this.</dd>
+            <div class="flex items-baseline gap-2.5 md:block px-3 py-1.5 md:py-2 rounded-xl bg-[var(--sp-surface-elevated)] border border-[var(--sp-border)]">
+              <dt class="w-9 shrink-0 md:w-auto text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--sp-text)]">Q1</dt>
+              <dd class="text-[11px] text-[var(--sp-muted)] md:mt-0.5 leading-snug">25th %ile &mdash; 25% at or below.</dd>
             </div>
-            <div class="px-3 py-2 rounded-xl bg-[var(--sp-surface-elevated)] border border-[var(--sp-border)]">
-              <dt class="text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--sp-text)]">Med</dt>
-              <dd class="text-[11px] text-[var(--sp-muted)] mt-0.5 leading-snug">Median (50th %ile) &mdash; middle score of the cohort.</dd>
+            <div class="flex items-baseline gap-2.5 md:block px-3 py-1.5 md:py-2 rounded-xl bg-[var(--sp-surface-elevated)] border border-[var(--sp-border)]">
+              <dt class="w-9 shrink-0 md:w-auto text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--sp-text)]">Med</dt>
+              <dd class="text-[11px] text-[var(--sp-muted)] md:mt-0.5 leading-snug">Median (50th %ile) &mdash; middle score.</dd>
             </div>
-            <div class="px-3 py-2 rounded-xl bg-[var(--sp-surface-elevated)] border border-[var(--sp-border)]">
-              <dt class="text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--sp-text)]">Q3</dt>
-              <dd class="text-[11px] text-[var(--sp-muted)] mt-0.5 leading-snug">75th percentile &mdash; 75% scored at or below this.</dd>
+            <div class="flex items-baseline gap-2.5 md:block px-3 py-1.5 md:py-2 rounded-xl bg-[var(--sp-surface-elevated)] border border-[var(--sp-border)]">
+              <dt class="w-9 shrink-0 md:w-auto text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--sp-text)]">Q3</dt>
+              <dd class="text-[11px] text-[var(--sp-muted)] md:mt-0.5 leading-snug">75th %ile &mdash; 75% at or below.</dd>
             </div>
-            <div class="px-3 py-2 rounded-xl bg-[var(--sp-surface-elevated)] border border-[var(--sp-border)]">
-              <dt class="text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--sp-text)]">Max</dt>
-              <dd class="text-[11px] text-[var(--sp-muted)] mt-0.5 leading-snug">Highest score in the cohort.</dd>
+            <div class="flex items-baseline gap-2.5 md:block px-3 py-1.5 md:py-2 rounded-xl bg-[var(--sp-surface-elevated)] border border-[var(--sp-border)]">
+              <dt class="w-9 shrink-0 md:w-auto text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--sp-text)]">Max</dt>
+              <dd class="text-[11px] text-[var(--sp-muted)] md:mt-0.5 leading-snug">Highest score in the cohort.</dd>
             </div>
           </dl>
         </aside>
@@ -1006,6 +1066,41 @@
 
     root.querySelectorAll('[data-open-ask-prof]').forEach(btn => {
       btn.addEventListener('click', () => openAskProfDialog());
+    });
+
+    root.querySelectorAll('[data-ask-activity]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        openAskProfDialog({ activityLabel: btn.getAttribute('data-ask-activity') || '' });
+      });
+    });
+
+    const toggleAllBtn = root.querySelector('[data-toggle-all-cats]');
+    const syncToggleAllLabel = () => {
+      if (!toggleAllBtn) return;
+      const cards = [...root.querySelectorAll('details.sp-cat-card')];
+      const allOpen = cards.length > 0 && cards.every(c => c.open);
+      toggleAllBtn.textContent = allOpen ? 'Collapse all' : 'Expand all';
+      toggleAllBtn.setAttribute('aria-expanded', String(allOpen));
+    };
+    if (toggleAllBtn) {
+      syncToggleAllLabel();
+      toggleAllBtn.addEventListener('click', () => {
+        const cards = [...root.querySelectorAll('details.sp-cat-card')];
+        const shouldOpen = cards.some(c => !c.open);
+        cards.forEach(card => {
+          card.open = shouldOpen;
+          if (shouldOpen) {
+            const chart = card.querySelector(':scope > .sp-sub-list > .sp-cat-dist [data-dist-chart]');
+            if (chart && !chart._spLastWidth) {
+              layoutDistributionLabels(chart);
+            }
+          }
+        });
+        syncToggleAllLabel();
+      });
+    }
+    root.querySelectorAll('details.sp-cat-card').forEach(card => {
+      card.addEventListener('toggle', syncToggleAllLabel);
     });
 
     bindAccordionBehavior(root);
@@ -1503,7 +1598,7 @@
     document.body.removeChild(ta);
   }
 
-  function openAskProfDialog() {
+  function openAskProfDialog(preset = null) {
     const dialog = document.getElementById('sp-ask-prof-dialog');
     if (!dialog) return;
 
@@ -1551,6 +1646,15 @@
       }
       if (topicSelect && topicSelect.value === 'Portal / Missing Grades Access') {
         topicSelect.value = 'Score / Grade Clarification';
+      }
+      if (preset && preset.activityLabel && activitySelect) {
+        const hasMatch = [...activitySelect.options].some(opt => opt.value === preset.activityLabel);
+        if (hasMatch) {
+          activitySelect.value = preset.activityLabel;
+        }
+        if (topicSelect) {
+          topicSelect.value = 'Score / Grade Clarification';
+        }
       }
     } else {
       if (contextEl) {
