@@ -43,7 +43,7 @@
       }
     };
   </script>
-  <link rel="stylesheet" href="css/student-portal.css?v=2.95">
+  <link rel="stylesheet" href="css/student-portal.css?v=2.96">
 </head>
 <body class="min-h-screen flex flex-col sp-canvas">
 
@@ -104,24 +104,26 @@
   <dialog id="sp-ask-prof-dialog" class="sp-dialog no-print" closedby="any" aria-labelledby="sp-ask-prof-title">
     <div class="sp-dialog-panel">
       <header class="sp-dialog-header">
-        <div class="flex items-start gap-3 min-w-0">
-          <div class="sp-dialog-emblem shrink-0" aria-hidden="true">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-          </div>
-          <div class="min-w-0">
-            <h1 id="sp-ask-prof-title" class="font-display text-lg font-bold tracking-tight text-[var(--sp-text)] leading-snug">Ask Your Professor</h1>
-            <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
-              <span class="text-[11px] text-[var(--sp-muted)]">To:</span>
-              <span id="sp-ask-recipient" class="text-[11px] font-mono font-semibold text-[var(--sp-text-secondary)] break-all"></span>
-              <button type="button" id="sp-ask-copy-email" class="sp-inline-copy-btn" title="Copy instructor email">Copy</button>
+        <div class="flex items-center justify-between gap-3 w-full">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="sp-dialog-emblem shrink-0" aria-hidden="true">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
             </div>
+            <h1 id="sp-ask-prof-title" class="font-display text-lg font-bold tracking-tight text-[var(--sp-text)] leading-snug">Ask Your Professor</h1>
           </div>
+          <form method="dialog" class="shrink-0">
+            <button type="submit" value="close" class="sp-icon-btn !w-8 !h-8" aria-label="Close Ask Your Professor dialog">
+              <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </form>
         </div>
-        <form method="dialog" class="shrink-0">
-          <button type="submit" value="close" class="sp-icon-btn !w-8 !h-8" aria-label="Close Ask Your Professor dialog">
-            <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-          </button>
-        </form>
+        <div class="sp-ask-recipient-row">
+          <div class="flex items-center gap-1.5 min-w-0 flex-1">
+            <span class="text-[11px] font-medium text-[var(--sp-muted)] shrink-0">To:</span>
+            <span id="sp-ask-recipient" class="sp-ask-recipient-email"></span>
+          </div>
+          <button type="button" id="sp-ask-copy-email" class="sp-inline-copy-btn shrink-0" title="Copy instructor email">Copy</button>
+        </div>
       </header>
 
       <div class="sp-dialog-body space-y-4">
