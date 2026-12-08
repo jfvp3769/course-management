@@ -874,7 +874,7 @@ function _renderStudentPortalAccessWidget(filteredStudentsArg, selectedSecArg) {
       : (viewedPct >= 75
         ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60'
         : 'bg-sky-100 dark:bg-sky-950/80 text-sky-800 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/60');
-    badgeEl.className = `text-[10px] font-bold px-2 py-0.5 rounded-full font-mono ${badgeTone}`;
+    badgeEl.className = `hidden text-[10px] font-bold px-2 py-0.5 rounded-full font-mono ${badgeTone}`;
     badgeEl.innerText = `${viewedCount}/${totalCount} (${viewedPct}%)`;
     badgeEl.title = `${viewedCount} of ${totalCount} published students have opened the Student Portal`;
   }
@@ -931,7 +931,7 @@ function _renderStudentPortalAccessWidget(filteredStudentsArg, selectedSecArg) {
 
   contentEl.innerHTML = `
     <!-- Progress Bar -->
-    <div class="p-2.5 rounded-xl bg-slate-50/90 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 shadow-2xs">
+    <div hidden class="hidden p-2.5 rounded-xl bg-slate-50/90 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 shadow-2xs">
       <div class="w-full bg-slate-200/80 dark:bg-slate-800 rounded-full h-2 overflow-hidden flex shadow-inner">
         <div class="bg-sky-500 dark:bg-sky-400 h-full transition-all duration-300" style="width: ${viewedPct}%"></div>
       </div>
