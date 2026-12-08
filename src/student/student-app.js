@@ -256,6 +256,20 @@
 
       renderDashboard();
       showView('dashboard');
+
+      // Record successful student portal access (fire-and-forget; skips instructor preview)
+      if (!state.isInstructor && state.allRecords.length > 0) {
+        const sectionIds = [...new Set(state.allRecords.map(r => r.section_id).filter(Boolean))];
+        if (sectionIds.length > 0) {
+          Promise.resolve(sb.rpc('record_student_portal_view', { p_section_ids: sectionIds }))
+            .then((res) => {
+              if (res && res.error) {
+                console.warn('[StudentPortal] Could not record portal view:', res.error.message);
+              }
+            })
+            .catch(() => {});
+        }
+      }
     } catch (err) {
       console.error('[StudentPortal] Failed to load records:', err);
       showView('dashboard');

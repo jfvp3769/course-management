@@ -318,6 +318,12 @@
     setGradeDistScaleMode: (e, target, data) => {
       if (typeof window.setGradeDistScaleMode === 'function') window.setGradeDistScaleMode(data.mode);
     },
+    refreshStudentPortalViews: () => {
+      if (typeof window.refreshStudentPortalViews === 'function') window.refreshStudentPortalViews(true);
+    },
+    setPortalAccessListMode: (e, target, data) => {
+      if (typeof window.setPortalAccessListMode === 'function') window.setPortalAccessListMode(data.mode);
+    },
     setNoClassMode: (e, target, data) => {
       if (typeof window.setNoClassMode === 'function') window.setNoClassMode(data.mode);
     },

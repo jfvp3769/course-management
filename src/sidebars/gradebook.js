@@ -630,6 +630,386 @@ function _renderGradeDistributionHistogram(distCont, studentGrades, selectedSec)
   }).join('');
 }
 
+/* ===========================================================================
+ * STUDENT PORTAL ACCESS SIDEBAR WIDGET
+ * ---------------------------------------------------------------------------
+ * Displays which students have successfully opened and loaded their grades
+ * on the Student Portal, with cohort filtering and click-to-highlight.
+ * ======================================================================== */
+
+const _portalAccessWidgetState = {
+  status: 'idle',          // 'idle' | 'loading' | 'ready' | 'signed_out' | 'offline' | 'error'
+  errorMessage: '',
+  lastFetchedAt: 0,
+  semesterKey: '',
+  publishedSectionKeys: new Set(),
+  viewsBySectionKey: {},   // section_key -> { [emailLower]: { first_viewed_at, last_viewed_at, view_count } }
+  listMode: null,          // null (auto) | 'viewed' | 'pending'
+  inFlight: null
+};
+
+const PORTAL_ACCESS_CACHE_TTL_MS = 60000;
+
+function _formatRelativePortalTime(isoStr) {
+  if (!isoStr) return '';
+  const ts = Date.parse(isoStr);
+  if (isNaN(ts)) return '';
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 60) return 'Just now';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay < 7) return `${diffDay}d ago`;
+  return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+function setPortalAccessListMode(mode) {
+  if (mode !== 'viewed' && mode !== 'pending') return;
+  _portalAccessWidgetState.listMode = mode;
+  _renderStudentPortalAccessWidget();
+}
+
+async function refreshStudentPortalViews(force = false) {
+  const gradebookTab = document.getElementById('tab-content-gradebook');
+  const isGradebookVisible = gradebookTab && !gradebookTab.classList.contains('hidden');
+  if (!force && !isGradebookVisible) return;
+
+  const semKey = (typeof semesterConfig !== 'undefined' && semesterConfig && semesterConfig.title)
+    ? semesterConfig.title
+    : 'Current Semester';
+
+  const isFresh = !force
+    && _portalAccessWidgetState.status === 'ready'
+    && _portalAccessWidgetState.semesterKey === semKey
+    && (Date.now() - _portalAccessWidgetState.lastFetchedAt) < PORTAL_ACCESS_CACHE_TTL_MS;
+
+  if (isFresh) {
+    _renderStudentPortalAccessWidget();
+    return;
+  }
+
+  if (_portalAccessWidgetState.inFlight) {
+    return _portalAccessWidgetState.inFlight;
+  }
+
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    _portalAccessWidgetState.status = 'offline';
+    _renderStudentPortalAccessWidget();
+    return;
+  }
+
+  if (typeof getPortalSupabaseClient !== 'function') {
+    _portalAccessWidgetState.status = 'offline';
+    _renderStudentPortalAccessWidget();
+    return;
+  }
+
+  const refreshBtn = document.getElementById('gradebook-portal-access-refresh');
+  if (refreshBtn) refreshBtn.classList.add('animate-spin');
+
+  if (_portalAccessWidgetState.status === 'idle' || force) {
+    if (_portalAccessWidgetState.status !== 'ready') {
+      _portalAccessWidgetState.status = 'loading';
+      _renderStudentPortalAccessWidget();
+    }
+  }
+
+  _portalAccessWidgetState.inFlight = (async () => {
+    try {
+      const sb = await getPortalSupabaseClient({ scope: 'faculty' });
+      const { data: { session } } = await sb.auth.getSession();
+
+      if (!session || !session.user) {
+        _portalAccessWidgetState.status = 'signed_out';
+        _portalAccessWidgetState.publishedSectionKeys = new Set();
+        _portalAccessWidgetState.viewsBySectionKey = {};
+        _portalAccessWidgetState.lastFetchedAt = Date.now();
+        _portalAccessWidgetState.semesterKey = semKey;
+        return;
+      }
+
+      const { data: sections, error: secErr } = await sb
+        .from('published_sections')
+        .select('id, section_key, published_at')
+        .eq('semester_key', semKey);
+
+      if (secErr) throw secErr;
+
+      const publishedKeys = new Set();
+      const idToSectionKey = {};
+      const sectionIds = [];
+      (sections || []).forEach(row => {
+        if (row && row.id && row.section_key) {
+          publishedKeys.add(row.section_key);
+          idToSectionKey[row.id] = row.section_key;
+          sectionIds.push(row.id);
+        }
+      });
+
+      const viewsBySec = {};
+      if (sectionIds.length > 0) {
+        const { data: viewRows, error: viewsErr } = await sb
+          .from('student_portal_views')
+          .select('section_id, student_email, first_viewed_at, last_viewed_at, view_count')
+          .in('section_id', sectionIds);
+
+        if (viewsErr) throw viewsErr;
+
+        (viewRows || []).forEach(v => {
+          const secKey = idToSectionKey[v.section_id];
+          const email = String(v.student_email || '').trim().toLowerCase();
+          if (!secKey || !email) return;
+          if (!viewsBySec[secKey]) viewsBySec[secKey] = {};
+          viewsBySec[secKey][email] = v;
+        });
+      }
+
+      _portalAccessWidgetState.status = 'ready';
+      _portalAccessWidgetState.errorMessage = '';
+      _portalAccessWidgetState.semesterKey = semKey;
+      _portalAccessWidgetState.publishedSectionKeys = publishedKeys;
+      _portalAccessWidgetState.viewsBySectionKey = viewsBySec;
+      _portalAccessWidgetState.lastFetchedAt = Date.now();
+    } catch (err) {
+      _portalAccessWidgetState.status = 'error';
+      _portalAccessWidgetState.errorMessage = (err && err.message) ? err.message : 'Could not load portal views.';
+    } finally {
+      _portalAccessWidgetState.inFlight = null;
+      const btn = document.getElementById('gradebook-portal-access-refresh');
+      if (btn) btn.classList.remove('animate-spin');
+      _renderStudentPortalAccessWidget();
+    }
+  })();
+
+  return _portalAccessWidgetState.inFlight;
+}
+
+function _renderStudentPortalAccessWidget(filteredStudentsArg, selectedSecArg) {
+  const contentEl = document.getElementById('gradebook-portal-access-content');
+  const badgeEl = document.getElementById('gradebook-portal-access-badge');
+  if (!contentEl) return;
+
+  const secSelect = document.getElementById('gradebook-section-select');
+  const selectedSec = selectedSecArg !== undefined ? selectedSecArg : (secSelect ? secSelect.value : '');
+  const filteredStudents = filteredStudentsArg || (Array.isArray(studentRoster)
+    ? studentRoster.filter(s =>
+        typeof matchesGradebookScope === 'function' ? matchesGradebookScope(s.section, selectedSec) : (!selectedSec || s.section === selectedSec)
+      )
+    : []);
+
+  const st = _portalAccessWidgetState.status;
+
+  if (st === 'idle' || st === 'loading') {
+    if (badgeEl) {
+      badgeEl.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400';
+      badgeEl.innerText = st === 'loading' ? 'Syncing…' : '—';
+    }
+    contentEl.innerHTML = `<div class="text-slate-400 italic text-[11px] py-2 text-center">${st === 'loading' ? 'Checking student portal activity…' : 'Open Class Record to check portal access.'}</div>`;
+    return;
+  }
+
+  if (st === 'offline') {
+    if (badgeEl) {
+      badgeEl.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400';
+      badgeEl.innerText = 'Offline';
+    }
+    contentEl.innerHTML = `
+      <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-center space-y-1">
+        <div class="text-[11px] font-bold text-slate-700 dark:text-slate-300">Offline Mode</div>
+        <div class="text-[10.5px] text-slate-500 dark:text-slate-400">Reconnect to check which students have opened the Student Portal.</div>
+      </div>
+    `;
+    return;
+  }
+
+  if (st === 'signed_out') {
+    if (badgeEl) {
+      badgeEl.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60';
+      badgeEl.innerText = 'Not Connected';
+    }
+    contentEl.innerHTML = `
+      <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-center space-y-2">
+        <div class="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">Sign in with your faculty account to see which students have viewed their grades.</div>
+        <button type="button" data-action="openStudentPortalPublishModal" class="w-full py-1.5 px-2.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold transition cursor-pointer shadow-2xs">
+          Connect Student Portal
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  if (st === 'error') {
+    if (badgeEl) {
+      badgeEl.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300';
+      badgeEl.innerText = 'Error';
+    }
+    contentEl.innerHTML = `
+      <div class="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-center space-y-1.5">
+        <div class="text-[11px] font-bold text-rose-800 dark:text-rose-300">Could not load portal access</div>
+        <div class="text-[10px] text-rose-700/90 dark:text-rose-400 break-words">${escapeHtml(_portalAccessWidgetState.errorMessage)}</div>
+        <button type="button" data-action="refreshStudentPortalViews" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-[10.5px] font-bold hover:bg-rose-100 dark:hover:bg-rose-950 transition cursor-pointer">
+          Try Again
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  // Status === 'ready'
+  const publishedKeys = _portalAccessWidgetState.publishedSectionKeys;
+  const scopeSections = [...new Set(filteredStudents.map(s => s.section).filter(Boolean))];
+  if (scopeSections.length === 0 && selectedSec && !selectedSec.startsWith('SUBJECT::')) {
+    scopeSections.push(selectedSec);
+  }
+  const publishedInScope = scopeSections.filter(k => publishedKeys.has(k));
+
+  if (publishedInScope.length === 0) {
+    if (badgeEl) {
+      badgeEl.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700';
+      badgeEl.innerText = 'Unpublished';
+    }
+    contentEl.innerHTML = `
+      <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-center space-y-2">
+        <div class="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">This section has not been published to the Student Portal yet.</div>
+        <button type="button" data-action="openStudentPortalPublishModal" class="w-full py-1.5 px-2.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold transition cursor-pointer shadow-2xs">
+          Publish to Student Portal
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  const publishedInScopeSet = new Set(publishedInScope);
+  const trackedStudents = filteredStudents.filter(s => publishedInScopeSet.has(s.section));
+  const viewedList = [];
+  const pendingList = [];
+
+  trackedStudents.forEach(s => {
+    const emailLower = String(s.email || '').trim().toLowerCase();
+    const secViews = _portalAccessWidgetState.viewsBySectionKey[s.section];
+    const view = (emailLower && secViews) ? secViews[emailLower] : null;
+    if (view) {
+      viewedList.push({ student: s, view });
+    } else {
+      pendingList.push({ student: s, missingEmail: !emailLower });
+    }
+  });
+
+  viewedList.sort((a, b) => Date.parse(b.view.last_viewed_at || 0) - Date.parse(a.view.last_viewed_at || 0));
+  pendingList.sort((a, b) => `${a.student.last}, ${a.student.first}`.localeCompare(`${b.student.last}, ${b.student.first}`));
+
+  const totalCount = trackedStudents.length;
+  const viewedCount = viewedList.length;
+  const pendingCount = pendingList.length;
+  const viewedPct = totalCount > 0 ? Math.round((viewedCount / totalCount) * 100) : 0;
+
+  if (badgeEl) {
+    const badgeTone = viewedCount === 0
+      ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+      : (viewedPct >= 75
+        ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60'
+        : 'bg-sky-100 dark:bg-sky-950/80 text-sky-800 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/60');
+    badgeEl.className = `text-[10px] font-bold px-2 py-0.5 rounded-full font-mono ${badgeTone}`;
+    badgeEl.innerText = `${viewedCount}/${totalCount} (${viewedPct}%)`;
+    badgeEl.title = `${viewedCount} of ${totalCount} published students have opened the Student Portal`;
+  }
+
+  const viewedIds = viewedList.map(item => item.student.id).join(',');
+  const pendingIds = pendingList.map(item => item.student.id).join(',');
+  const isViewedFilterActive = typeof gradebookCohortFilter !== 'undefined' && gradebookCohortFilter && gradebookCohortFilter.label === 'Portal Viewed';
+  const isPendingFilterActive = typeof gradebookCohortFilter !== 'undefined' && gradebookCohortFilter && gradebookCohortFilter.label === 'Not Yet Viewed';
+
+  const activeListMode = _portalAccessWidgetState.listMode || (viewedCount > 0 ? 'viewed' : 'pending');
+
+  const rowsHtml = activeListMode === 'viewed'
+    ? (viewedList.length === 0
+      ? '<div class="text-slate-400 italic text-[11px] py-2 text-center">No students have opened the portal yet.</div>'
+      : viewedList.map(({ student: s, view }) => {
+          const fullTs = view.last_viewed_at ? new Date(view.last_viewed_at).toLocaleString() : '';
+          const relTime = _formatRelativePortalTime(view.last_viewed_at);
+          const countNum = Number(view.view_count) || 1;
+          return `
+            <div data-action="highlightStudentInGradebook" data-student-id="${escapeHtml(s.id)}" data-section="${escapeHtml(s.section)}"
+              class="p-1.5 px-2 rounded-lg bg-emerald-50/60 dark:bg-emerald-950/25 hover:bg-emerald-100/80 dark:hover:bg-emerald-950/55 border border-emerald-200/80 dark:border-emerald-900/60 flex items-center justify-between gap-2 cursor-pointer transition group"
+              title="Last viewed: ${escapeHtml(fullTs)} (${countNum} ${countNum === 1 ? 'visit' : 'visits'}) • Click to locate in table">
+              <div class="min-w-0">
+                <div class="font-bold text-[11px] text-slate-800 dark:text-slate-100 truncate group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors">
+                  ${escapeHtml(s.last)}, ${escapeHtml(s.first)}
+                </div>
+                <div class="text-[9.5px] text-slate-500 dark:text-slate-400 font-mono truncate">${escapeHtml(relTime)}</div>
+              </div>
+              <span class="text-[9.5px] font-mono font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 shrink-0">${countNum}&times;</span>
+            </div>
+          `;
+        }).join(''))
+    : (pendingList.length === 0
+      ? '<div class="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 text-emerald-800 dark:text-emerald-300 text-[11px] font-bold text-center">✓ All students have accessed the portal!</div>'
+      : pendingList.map(({ student: s, missingEmail }) => `
+          <div data-action="highlightStudentInGradebook" data-student-id="${escapeHtml(s.id)}" data-section="${escapeHtml(s.section)}"
+            class="p-1.5 px-2 rounded-lg bg-slate-50/90 dark:bg-slate-900/70 hover:bg-slate-100 dark:hover:bg-slate-800/80 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2 cursor-pointer transition group"
+            title="${missingEmail ? 'Missing student email in roster' : escapeHtml(s.email)} • Click to locate in table">
+            <div class="min-w-0">
+              <div class="font-bold text-[11px] text-slate-800 dark:text-slate-200 truncate group-hover:text-sky-700 dark:group-hover:text-sky-300 transition-colors">
+                ${escapeHtml(s.last)}, ${escapeHtml(s.first)}
+              </div>
+              <div class="text-[9.5px] ${missingEmail ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-slate-400 dark:text-slate-500 font-mono'} truncate">
+                ${missingEmail ? 'No email on roster' : escapeHtml(s.email)}
+              </div>
+            </div>
+            <span class="w-1.5 h-1.5 rounded-full ${missingEmail ? 'bg-amber-400' : 'bg-slate-300 dark:bg-slate-600'} shrink-0"></span>
+          </div>
+        `).join(''));
+
+  const syncedTimeLabel = _portalAccessWidgetState.lastFetchedAt
+    ? new Date(_portalAccessWidgetState.lastFetchedAt).toLocaleTimeString(undefined, { timeStyle: 'short' })
+    : '';
+
+  contentEl.innerHTML = `
+    <!-- Progress Bar + Filterable Cohort Cards -->
+    <div class="p-2.5 rounded-xl bg-slate-50/90 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 space-y-2 shadow-2xs">
+      <div class="w-full bg-slate-200/80 dark:bg-slate-800 rounded-full h-2 overflow-hidden flex shadow-inner">
+        <div class="bg-sky-500 dark:bg-sky-400 h-full transition-all duration-300" style="width: ${viewedPct}%"></div>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button type="button" data-action="filterGradebookByCohort" data-cohort-label="Portal Viewed" data-student-ids="${escapeHtml(viewedIds)}"
+          class="py-1.5 px-2 rounded-lg border text-center transition cursor-pointer flex flex-col items-center justify-center ${isViewedFilterActive ? 'bg-sky-600 text-white border-sky-700 ring-2 ring-sky-400 shadow-sm' : 'bg-sky-50/70 dark:bg-sky-950/40 hover:bg-sky-100/80 dark:hover:bg-sky-950/70 text-sky-800 dark:text-sky-300 border-sky-200/90 dark:border-sky-800/60'}"
+          title="Filter gradebook to ${viewedCount} student(s) who accessed the portal">
+          <span class="text-[9px] font-extrabold uppercase tracking-wider ${isViewedFilterActive ? 'text-sky-100' : 'text-sky-700 dark:text-sky-400'}">Viewed</span>
+          <span class="font-mono font-black text-xs my-0.5 ${isViewedFilterActive ? 'text-white' : 'text-sky-950 dark:text-sky-100'}">${viewedCount}</span>
+        </button>
+        <button type="button" data-action="filterGradebookByCohort" data-cohort-label="Not Yet Viewed" data-student-ids="${escapeHtml(pendingIds)}"
+          class="py-1.5 px-2 rounded-lg border text-center transition cursor-pointer flex flex-col items-center justify-center ${isPendingFilterActive ? 'bg-slate-700 text-white border-slate-800 ring-2 ring-slate-400 shadow-sm' : 'bg-slate-100/70 dark:bg-slate-800/50 hover:bg-slate-200/80 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-300 border-slate-200/90 dark:border-slate-700'}"
+          title="Filter gradebook to ${pendingCount} student(s) who have not opened the portal yet">
+          <span class="text-[9px] font-extrabold uppercase tracking-wider ${isPendingFilterActive ? 'text-slate-200' : 'text-slate-500 dark:text-slate-400'}">Not Yet</span>
+          <span class="font-mono font-black text-xs my-0.5 ${isPendingFilterActive ? 'text-white' : 'text-slate-900 dark:text-slate-100'}">${pendingCount}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- List Mode Switcher -->
+    <div class="flex items-center justify-between gap-2 pt-0.5">
+      <div class="flex items-center gap-0.5 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 select-none">
+        <button type="button" data-action="setPortalAccessListMode" data-mode="viewed"
+          class="px-2 py-0.5 rounded text-[9.5px] transition cursor-pointer ${activeListMode === 'viewed' ? 'font-bold bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 shadow-2xs' : 'font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'}">
+          Viewed (${viewedCount})
+        </button>
+        <button type="button" data-action="setPortalAccessListMode" data-mode="pending"
+          class="px-2 py-0.5 rounded text-[9.5px] transition cursor-pointer ${activeListMode === 'pending' ? 'font-bold bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 shadow-2xs' : 'font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'}">
+          Not Yet (${pendingCount})
+        </button>
+      </div>
+      ${syncedTimeLabel ? `<span class="text-[9.5px] font-mono text-slate-400 dark:text-slate-500 shrink-0">${escapeHtml(syncedTimeLabel)}</span>` : ''}
+    </div>
+
+    <!-- Student List -->
+    <div class="space-y-1 max-h-48 overflow-y-auto no-scrollbar pr-0.5">
+      ${rowsHtml}
+    </div>
+  `;
+}
+
 function updateGradebookSidebar() {
   const errorsList = document.getElementById('gradebook-errors-list');
   const errorsBadge = document.getElementById('gradebook-errors-badge');
@@ -664,7 +1044,11 @@ function updateGradebookSidebar() {
   // 4. Grade Distribution Histogram
   _renderGradeDistributionHistogram(distCont, studentGrades, selectedSec);
 
-  // 5. Update Roster widgets (Enrollment breakdown, health status, communications)
+  // 5. Student Portal Access Widget (renders cached state immediately, refreshes lazily when tab is visible)
+  _renderStudentPortalAccessWidget(filteredStudents, selectedSec);
+  refreshStudentPortalViews(false);
+
+  // 6. Update Roster widgets (Enrollment breakdown, health status, communications)
   if (typeof updateRosterSidebar === 'function') {
     updateRosterSidebar();
   }

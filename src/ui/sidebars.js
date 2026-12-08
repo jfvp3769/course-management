@@ -86,7 +86,8 @@ const MIN_WIDGET_HEIGHTS = {
   'calendar-widget-deadlines': 130,
   'calendar-widget-lost-days': 130,
   'calendar-widget-distribution': 160,
-  'gradebook-widget-stats': 130
+  'gradebook-widget-stats': 130,
+  'gradebook-widget-portal-access': 150
 };
 
 function initDraggableSidebarWidgets(sidebarId) {

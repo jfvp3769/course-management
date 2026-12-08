@@ -1307,40 +1307,52 @@ html.theme-dark #planner-radar-filter-pills {
   max-height: none !important;
 }
 
-html.theme-dark #gradebook-widget-stats .bg-slate-50 {
+html.theme-dark #gradebook-widget-stats .bg-slate-50,
+html.theme-dark #gradebook-widget-portal-access .bg-slate-50 {
   background-color: #0f172a;
   border-color: #334155;
 }
-html.theme-dark #gradebook-widget-stats .bg-slate-100 {
+html.theme-dark #gradebook-widget-stats .bg-slate-100,
+html.theme-dark #gradebook-widget-portal-access .bg-slate-100 {
   background-color: #1e293b;
   border-color: #334155;
 }
-html.theme-dark #gradebook-widget-stats .bg-slate-200 {
+html.theme-dark #gradebook-widget-stats .bg-slate-200,
+html.theme-dark #gradebook-widget-portal-access .bg-slate-200 {
   background-color: #334155;
 }
 html.theme-dark #gradebook-widget-stats .text-slate-900:not(.widget-title),
 html.theme-dark #gradebook-widget-stats .text-slate-800:not(.widget-title),
-html.theme-dark #gradebook-widget-stats .text-slate-700:not(.widget-title) {
+html.theme-dark #gradebook-widget-stats .text-slate-700:not(.widget-title),
+html.theme-dark #gradebook-widget-portal-access .text-slate-900:not(.widget-title),
+html.theme-dark #gradebook-widget-portal-access .text-slate-800:not(.widget-title),
+html.theme-dark #gradebook-widget-portal-access .text-slate-700:not(.widget-title) {
   color: #f1f5f9;
 }
-#gradebook-widget-stats .widget-title {
+#gradebook-widget-stats .widget-title,
+#gradebook-widget-portal-access .widget-title {
   color: var(--app-header-primary, #800000) !important;
 }
-html.theme-dark #gradebook-widget-stats .widget-title {
+html.theme-dark #gradebook-widget-stats .widget-title,
+html.theme-dark #gradebook-widget-portal-access .widget-title {
   color: var(--app-header-accent, #daa520) !important;
 }
 html.theme-dark #gradebook-widget-stats .text-slate-500,
-html.theme-dark #gradebook-widget-stats .text-slate-400 {
+html.theme-dark #gradebook-widget-stats .text-slate-400,
+html.theme-dark #gradebook-widget-portal-access .text-slate-500,
+html.theme-dark #gradebook-widget-portal-access .text-slate-400 {
   color: #94a3b8;
 }
-html.theme-dark #gradebook-widget-stats .border-slate-100 {
+html.theme-dark #gradebook-widget-stats .border-slate-100,
+html.theme-dark #gradebook-widget-portal-access .border-slate-100 {
   border-color: #334155;
 }
 html.theme-dark #gradebook-widget-stats #btn-grade-dist-grouped,
 html.theme-dark #gradebook-widget-stats #btn-grade-dist-full {
   border-color: #334155;
 }
-html.theme-dark #gradebook-widget-stats .hover\:bg-slate-100:hover {
+html.theme-dark #gradebook-widget-stats .hover\:bg-slate-100:hover,
+html.theme-dark #gradebook-widget-portal-access .hover\:bg-slate-100:hover {
   background-color: rgba(51, 65, 85, 0.4);
 }
 

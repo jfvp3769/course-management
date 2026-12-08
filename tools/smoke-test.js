@@ -1281,12 +1281,13 @@ setTimeout(() => {
           const commsWrap = document.getElementById('gradebook-comms-menu-wrap');
           if (!collapseBtn || !commsWrap) throw new Error('collapseBtn or commsWrap missing');
 
-          // 3. Verify sidebar has only Class Performance
+          // 3. Verify sidebar has Class Performance and Student Portal Access widgets
           const sidebar = document.getElementById('sidebar-gradebook');
           if (!sidebar) throw new Error('sidebar missing');
           const widgets = Array.from(sidebar.children).filter(el => el.id);
-          if (widgets.length !== 1 || widgets[0].id !== 'gradebook-widget-stats') {
-            throw new Error('expected only gradebook-widget-stats, got: ' + widgets.map(w => w.id).join(', '));
+          const widgetIds = widgets.map(w => w.id);
+          if (widgetIds.length !== 2 || !widgetIds.includes('gradebook-widget-stats') || !widgetIds.includes('gradebook-widget-portal-access')) {
+            throw new Error('expected gradebook-widget-stats and gradebook-widget-portal-access, got: ' + widgetIds.join(', '));
           }
 
           // 4. Verify menu toggles

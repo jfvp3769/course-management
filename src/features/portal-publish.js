@@ -527,6 +527,9 @@ async function refreshPortalAuthAndStatus() {
   if (window.CloudSync && typeof window.CloudSync.onAuthRefreshed === 'function') {
     window.CloudSync.onAuthRefreshed(_portalPublishState);
   }
+  if (typeof refreshStudentPortalViews === 'function') {
+    refreshStudentPortalViews(true);
+  }
 }
 
 function openStudentPortalPublishModal() {
@@ -633,6 +636,9 @@ async function facultyPortalSignOut() {
     renderStudentPortalPublishModal();
     if (window.CloudSync && typeof window.CloudSync.onSignedOut === 'function') {
       window.CloudSync.onSignedOut();
+    }
+    if (typeof refreshStudentPortalViews === 'function') {
+      refreshStudentPortalViews(true);
     }
   } catch (err) {
     console.error('[PortalPublish] Sign out failed:', err);
@@ -768,6 +774,9 @@ async function publishSelectedSectionsToPortal() {
       at: nowIso
     };
     showToast(`Published ${publishedStudentCount} student records across ${publishedSectionCount} section(s)!`);
+    if (typeof refreshStudentPortalViews === 'function') {
+      refreshStudentPortalViews(true);
+    }
   } catch (err) {
     console.error('[PortalPublish] Publish failed:', err);
     showToast(err.message || 'Failed to publish grades.', '⚠️');
@@ -792,6 +801,9 @@ async function unpublishPortalSection(e, target, data) {
     delete _portalPublishState.publishedSectionsMap[sectionKey];
     showToast(`Unpublished ${sectionKey} from Student Portal.`);
     renderStudentPortalPublishModal();
+    if (typeof refreshStudentPortalViews === 'function') {
+      refreshStudentPortalViews(true);
+    }
   } catch (err) {
     console.error('[PortalPublish] Unpublish failed:', err);
     showToast(err.message || 'Failed to unpublish section.', '⚠️');
