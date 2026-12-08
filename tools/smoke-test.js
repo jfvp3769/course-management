@@ -457,17 +457,17 @@ setTimeout(() => {
       window.renderGradebook();
       window.updateGradebookSidebar();
       const statsContent = window.document.getElementById('gradebook-stats-content');
-      if (!statsContent || !statsContent.innerHTML.includes('Average') || !statsContent.innerHTML.includes('Median')) return false;
-      if (!statsContent.innerHTML.includes('Class Standing')) return false;
+      const statsSummary = window.document.getElementById('gradebook-stats-summary');
+      const distCont = window.document.getElementById('gradebook-grade-distribution');
+      if (!statsContent || !statsContent.innerHTML.includes('Class Standing')) return false;
       if (!statsContent.innerHTML.includes('Others')) return false;
-      const rangeIdx = statsContent.innerHTML.indexOf('Range');
-      const standingIdx = statsContent.innerHTML.indexOf('Class Standing');
-      if (rangeIdx === -1 || standingIdx === -1 || rangeIdx > standingIdx) return false;
       if (!statsContent.innerHTML.includes('Best') || !statsContent.innerHTML.includes('Worst')) return false;
       if (statsContent.innerHTML.includes('rounded-full bg-indigo-500')) return false;
       if (window.document.getElementById('btn-grade-dist-full')?.textContent.trim() !== 'All') return false;
-      const distCont = window.document.getElementById('gradebook-grade-distribution');
       if (!distCont || distCont.children.length === 0) return false;
+      if (!statsSummary || !statsSummary.innerHTML.includes('Average') || !statsSummary.innerHTML.includes('Median') || !statsSummary.innerHTML.includes('Range')) return false;
+      // Verify compact summary KPIs appear below the grade distribution curve
+      if (!(distCont.compareDocumentPosition(statsSummary) & window.Node.DOCUMENT_POSITION_FOLLOWING)) return false;
 
       // Verify Class Performance widget title
       const perfTitle = window.document.querySelector('#gradebook-widget-stats .widget-title');

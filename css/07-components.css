@@ -1301,7 +1301,8 @@ html.theme-dark #planner-radar-filter-pills {
 #timetable-load-scroll-container #timetable-load-stats,
 #timetable-load-scroll-container #timetable-daily-distribution,
 #gradebook-stats-scroll-container #gradebook-stats-content,
-#gradebook-stats-scroll-container #gradebook-grade-distribution {
+#gradebook-stats-scroll-container #gradebook-grade-distribution,
+#gradebook-stats-scroll-container #gradebook-stats-summary {
   flex: none !important;
   overflow-y: visible !important;
   max-height: none !important;

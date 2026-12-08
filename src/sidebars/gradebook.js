@@ -294,7 +294,7 @@ function _renderAtRiskRadar(atRiskList, atRiskBadge, studentGrades) {
   }
 }
 
-function _renderClassPerformanceWidget(statsContent, statsBadge, studentGrades, selectedSec) {
+function _renderClassPerformanceWidget(statsContent, statsBadge, studentGrades, selectedSec, statsSummary) {
   if (!statsContent || !studentGrades) return;
 
   if (studentGrades.length === 0) {
@@ -303,6 +303,10 @@ function _renderClassPerformanceWidget(statsContent, statsBadge, studentGrades, 
       statsBadge.innerHTML = '<span>0 Enrolled</span>';
     }
     statsContent.innerHTML = '<div class="text-slate-400 italic text-[11px] py-1 text-center">No student records to analyze.</div>';
+    if (statsSummary) {
+      statsSummary.innerHTML = '';
+      statsSummary.classList.add('hidden');
+    }
     return;
   }
 
@@ -364,40 +368,6 @@ function _renderClassPerformanceWidget(statsContent, statsBadge, studentGrades, 
   }
 
   statsContent.innerHTML = `
-        <!-- KPI Row: Average, Median, Pass Rate -->
-        <div class="grid grid-cols-3 gap-2 text-center">
-          <div class="py-2 px-1 rounded-xl bg-slate-50/90 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 flex flex-col items-center justify-between shadow-2xs">
-            <span class="text-[9px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Average</span>
-            <span class="text-sm font-black text-slate-900 dark:text-slate-100 font-mono tracking-tight my-1">${avgTotal.toFixed(1)}%</span>
-            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-black font-mono bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 shadow-2xs" title="Institutional Equivalent: ${escapeHtml(avgMsu.status)}">${escapeHtml(avgMsu.grade)}</span>
-          </div>
-          <div class="py-2 px-1 rounded-xl bg-slate-50/90 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 flex flex-col items-center justify-between shadow-2xs">
-            <span class="text-[9px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Median</span>
-            <span class="text-sm font-black text-slate-900 dark:text-slate-100 font-mono tracking-tight my-1">${medianTotal.toFixed(1)}%</span>
-            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-black font-mono bg-sky-100 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/60 shadow-2xs" title="Institutional Equivalent: ${escapeHtml(medianMsu.status)}">${escapeHtml(medianMsu.grade)}</span>
-          </div>
-          <div class="py-2 px-1 rounded-xl bg-slate-50/90 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 flex flex-col items-center justify-between shadow-2xs">
-            <span class="text-[9px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Pass Rate</span>
-            <span class="text-sm font-black ${passRate >= 75 ? 'text-emerald-700 dark:text-emerald-400' : (passRate >= 50 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400')} font-mono tracking-tight my-1">${Math.round(passRate)}%</span>
-            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-black font-mono ${passRate >= 75 ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60' : (passRate >= 50 ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60' : 'bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/60')} shadow-2xs">${passCount}/${count}</span>
-          </div>
-        </div>
-
-        <!-- Score Spread & Standard Deviation Strip (Directly below Average, Median, Pass Rate) -->
-        ${topStudent ? `
-        <div class="flex items-center justify-between text-[10.5px] px-2.5 py-1.5 bg-slate-50/90 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 rounded-xl text-slate-600 dark:text-slate-400 font-mono shadow-2xs">
-          <div class="flex items-center gap-1.5">
-            <span class="text-[9px] font-sans font-extrabold text-slate-400 uppercase tracking-wider">Range</span>
-            <span class="font-extrabold text-slate-800 dark:text-slate-200">${lowStudent ? lowStudent.gradeResult.total.toFixed(1) : 0}% – ${topStudent.gradeResult.total.toFixed(1)}%</span>
-            <span class="text-[9px] font-sans font-bold px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Δ ${scoreSpread}%</span>
-          </div>
-          <div class="flex items-center gap-1">
-            <span class="text-[9px] font-sans font-extrabold text-slate-400 uppercase tracking-wider">σ</span>
-            <span class="font-extrabold text-slate-800 dark:text-slate-200">±${stdDev.toFixed(1)}%</span>
-          </div>
-        </div>
-        ` : ''}
-
         <!-- Class Standing Card with Clean Multi-Segment Bar and Interactive Cohort Cards -->
         <div class="p-2.5 rounded-xl bg-slate-50/90 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 space-y-2 shadow-2xs">
           <div class="flex items-center justify-between text-[10px]">
@@ -510,6 +480,48 @@ function _renderClassPerformanceWidget(statsContent, statsBadge, studentGrades, 
         </div>
         ` : ''}
       `;
+
+  if (statsSummary) {
+    statsSummary.classList.remove('hidden');
+    statsSummary.innerHTML = `
+      <div class="rounded-lg bg-slate-50/90 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 divide-y divide-slate-200/70 dark:divide-slate-800">
+        <div class="grid grid-cols-3 divide-x divide-slate-200/70 dark:divide-slate-800 text-center py-1.5">
+          <div class="px-1" title="Average: ${avgTotal.toFixed(1)}% (${escapeHtml(avgMsu.grade)} — ${escapeHtml(avgMsu.status)})">
+            <div class="text-[8.5px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider leading-none">Average</div>
+            <div class="mt-0.5 flex items-baseline justify-center gap-1 font-mono">
+              <span class="text-[11px] font-black text-slate-800 dark:text-slate-100">${avgTotal.toFixed(1)}%</span>
+              <span class="text-[9px] font-bold text-amber-700 dark:text-amber-400">${escapeHtml(avgMsu.grade)}</span>
+            </div>
+          </div>
+          <div class="px-1" title="Median: ${medianTotal.toFixed(1)}% (${escapeHtml(medianMsu.grade)} — ${escapeHtml(medianMsu.status)})">
+            <div class="text-[8.5px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider leading-none">Median</div>
+            <div class="mt-0.5 flex items-baseline justify-center gap-1 font-mono">
+              <span class="text-[11px] font-black text-slate-800 dark:text-slate-100">${medianTotal.toFixed(1)}%</span>
+              <span class="text-[9px] font-bold text-sky-700 dark:text-sky-400">${escapeHtml(medianMsu.grade)}</span>
+            </div>
+          </div>
+          <div class="px-1" title="Pass Rate: ${Math.round(passRate)}% (${passCount} of ${count} passed)">
+            <div class="text-[8.5px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider leading-none">Pass Rate</div>
+            <div class="mt-0.5 flex items-baseline justify-center gap-1 font-mono">
+              <span class="text-[11px] font-black ${passRate >= 75 ? 'text-emerald-700 dark:text-emerald-400' : (passRate >= 50 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400')}">${Math.round(passRate)}%</span>
+              <span class="text-[9px] font-bold text-slate-400 dark:text-slate-500">${passCount}/${count}</span>
+            </div>
+          </div>
+        </div>
+        ${topStudent ? `
+        <div class="flex items-center justify-between px-2.5 py-1 text-[10px] text-slate-500 dark:text-slate-400 font-mono">
+          <span title="Score range and spread">
+            <span class="font-sans text-[8.5px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mr-1">Range</span><span class="font-bold text-slate-700 dark:text-slate-200">${lowStudent ? lowStudent.gradeResult.total.toFixed(1) : 0}–${topStudent.gradeResult.total.toFixed(1)}%</span>
+            <span class="text-[9px] text-slate-400 dark:text-slate-500 ml-1">(Δ${scoreSpread}%)</span>
+          </span>
+          <span title="Standard deviation">
+            <span class="font-sans text-[8.5px] font-bold text-slate-400 dark:text-slate-500 mr-0.5">σ</span><span class="font-bold text-slate-700 dark:text-slate-200">±${stdDev.toFixed(1)}%</span>
+          </span>
+        </div>
+        ` : ''}
+      </div>
+    `;
+  }
 }
 
 function _renderGradeDistributionHistogram(distCont, studentGrades, selectedSec) {
@@ -1016,6 +1028,7 @@ function updateGradebookSidebar() {
   const atRiskList = document.getElementById('gradebook-atrisk-list');
   const atRiskBadge = document.getElementById('gradebook-atrisk-badge');
   const statsContent = document.getElementById('gradebook-stats-content');
+  const statsSummary = document.getElementById('gradebook-stats-summary');
   const statsBadge = document.getElementById('gradebook-stats-badge');
   const distCont = document.getElementById('gradebook-grade-distribution');
 
@@ -1039,7 +1052,7 @@ function updateGradebookSidebar() {
   _renderAtRiskRadar(atRiskList, atRiskBadge, studentGrades);
 
   // 3. Class Performance Widget
-  _renderClassPerformanceWidget(statsContent, statsBadge, studentGrades, selectedSec);
+  _renderClassPerformanceWidget(statsContent, statsBadge, studentGrades, selectedSec, statsSummary);
 
   // 4. Grade Distribution Histogram
   _renderGradeDistributionHistogram(distCont, studentGrades, selectedSec);

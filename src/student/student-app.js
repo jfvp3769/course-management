@@ -352,17 +352,16 @@
       ? `<div class="sp-dist-pass" style="left:${passLeft.toFixed(2)}%;" title="Passing Grade: ${passLabel}"></div>`
       : '';
 
+    const passTopLabelHtml = passInRange
+      ? `<span class="sp-dist-pass-label sp-dist-pass-label-top" data-pass-pos="${passLeft.toFixed(2)}" style="left:${passLeft.toFixed(2)}%;" title="Passing grade threshold for this subject (${passLabel})">Pass</span>`
+      : '';
+
+    const passBottomLabelHtml = passInRange
+      ? `<span class="sp-dist-pass-label sp-dist-pass-label-bottom" data-pass-pos="${passLeft.toFixed(2)}" style="left:${passLeft.toFixed(2)}%;" title="Passing grade threshold for this subject (${passLabel})"><span class="sr-only">Pass </span>${passLabel}</span>`
+      : '';
+
     let passRowHtml = '';
-    if (passInRange) {
-      passRowHtml = `
-        <div class="sp-dist-pass-row font-mono sp-tabular">
-          <span class="sp-dist-pass-tag" data-pass-pos="${passLeft.toFixed(2)}" style="left:${passLeft.toFixed(2)}%;" title="Passing grade threshold for this subject (${passLabel})">
-            <span aria-hidden="true">&#9650;</span>
-            <span>Pass ${passLabel}</span>
-          </span>
-        </div>
-      `;
-    } else if (passScore < min) {
+    if (!passInRange && passScore < min) {
       passRowHtml = `
         <div class="sp-dist-pass-row font-mono sp-tabular">
           <span class="sp-dist-pass-tag" data-pass-align="left" title="Passing grade (${passLabel}) is below the cohort minimum (${min.toFixed(1)}%) — entire cohort is passing">
@@ -371,7 +370,7 @@
           </span>
         </div>
       `;
-    } else {
+    } else if (!passInRange) {
       passRowHtml = `
         <div class="sp-dist-pass-row font-mono sp-tabular">
           <span class="sp-dist-pass-tag" data-pass-align="right" title="Passing grade (${passLabel}) is above the current cohort maximum (${max.toFixed(1)}%)">
@@ -413,6 +412,7 @@
             <span class="sp-dist-label text-[var(--sp-text)]" data-dist-idx="2" data-dist-pos="${medLeft.toFixed(2)}" style="left:${medLeft.toFixed(2)}%;">Med</span>
             <span class="sp-dist-label" data-dist-idx="3" data-dist-pos="${p75Left.toFixed(2)}" style="left:${p75Left.toFixed(2)}%;">Q3</span>
             <span class="sp-dist-label" data-dist-idx="4" data-dist-pos="100" style="left:100%;">Max</span>
+            ${passTopLabelHtml}
           </div>
           <div class="sp-dist-track">
             <div class="sp-dist-iqr" style="left:${p25Left.toFixed(2)}%; width:${Math.max(2, p75Left - p25Left).toFixed(2)}%;" title="Middle 50% of class (${stats.p25.toFixed(1)}% – ${stats.p75.toFixed(1)}%)"></div>
@@ -430,10 +430,96 @@
             <span class="sp-dist-label font-extrabold text-[var(--sp-text)]" data-dist-idx="2" data-dist-pos="${medLeft.toFixed(2)}" style="left:${medLeft.toFixed(2)}%;"><span class="sr-only">Median </span>${stats.median.toFixed(1)}%</span>
             <span class="sp-dist-label" data-dist-idx="3" data-dist-pos="${p75Left.toFixed(2)}" style="left:${p75Left.toFixed(2)}%;"><span class="sr-only">Q3 </span>${stats.p75.toFixed(1)}%</span>
             <span class="sp-dist-label" data-dist-idx="4" data-dist-pos="100" style="left:100%;"><span class="sr-only">Max </span>${max.toFixed(1)}%</span>
+            ${passBottomLabelHtml}
           </div>
           ${passRowHtml}
         </div>
       </article>
+    `;
+  }
+
+  function formatSubDistNum(val, isPct) {
+    const num = Number(val);
+    if (!Number.isFinite(num)) return '—';
+    if (isPct) return `${num.toFixed(1)}%`;
+    return Number.isInteger(num) ? String(num) : num.toFixed(1);
+  }
+
+  function renderSubActivityDistribution(studentValue, stats, opts = {}) {
+    if (!stats || !stats.count) return '';
+    const isPct = Boolean(opts.isPct);
+    const maxScore = opts.maxScore;
+    const min = Number(stats.min);
+    const max = Number(stats.max);
+    if (!Number.isFinite(min) || !Number.isFinite(max)) return '';
+
+    const fmtAxis = (v) => formatSubDistNum(v, isPct);
+    const fmtPill = (v) => isPct
+      ? `${Number(v).toFixed(1)}%`
+      : `${formatSubDistNum(v, false)}/${maxScore}`;
+
+    if (max <= min) {
+      return `
+        <div class="sp-sub-dist">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="sp-sub-meta-label">Cohort Distribution</span>
+            <span class="text-[11px] font-mono sp-tabular text-[var(--sp-muted)]">All cohort scores are ${fmtPill(min)}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    const span = max - min;
+    const toPct = (v) => Math.max(0, Math.min(100, ((Number(v) - min) / span) * 100));
+
+    const p25Left = toPct(stats.p25);
+    const p75Left = toPct(stats.p75);
+    const medLeft = toPct(stats.median);
+    const youLeft = toPct(studentValue);
+
+    return `
+      <div class="sp-sub-dist">
+        <div class="flex items-center justify-between gap-2 flex-wrap mb-2.5">
+          <span class="sp-sub-meta-label">Cohort Distribution</span>
+          <div class="flex items-center gap-1.5 text-[11px] font-mono sp-tabular flex-wrap">
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[var(--sp-surface)] border border-[var(--sp-border)] text-[var(--sp-text-secondary)]">
+              <span class="w-1.5 h-1.5 rounded-full bg-[var(--sp-accent)]"></span>
+              You <strong class="text-[var(--sp-text)]">${fmtPill(studentValue)}</strong>
+            </span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--sp-surface)] border border-[var(--sp-border)] text-[var(--sp-muted)]">
+              Med <strong class="text-[var(--sp-text)]">${fmtPill(stats.median)}</strong>
+            </span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--sp-surface)] border border-[var(--sp-border)] text-[var(--sp-muted)]">
+              Avg <strong class="text-[var(--sp-text)]">${isPct ? `${Number(stats.mean).toFixed(1)}%` : `${Number(stats.mean).toFixed(1)}/${maxScore}`}</strong>
+            </span>
+          </div>
+        </div>
+        <div class="pt-0.5 pb-0.5 px-1" data-dist-chart>
+          <div class="sp-dist-axis sp-dist-axis-top text-[10px] font-bold uppercase tracking-wider text-[var(--sp-muted)] mb-2" aria-hidden="true">
+            <span class="sp-dist-label" data-dist-idx="0" data-dist-pos="0" style="left:0%;">Min</span>
+            <span class="sp-dist-label" data-dist-idx="1" data-dist-pos="${p25Left.toFixed(2)}" style="left:${p25Left.toFixed(2)}%;">Q1</span>
+            <span class="sp-dist-label text-[var(--sp-text)]" data-dist-idx="2" data-dist-pos="${medLeft.toFixed(2)}" style="left:${medLeft.toFixed(2)}%;">Med</span>
+            <span class="sp-dist-label" data-dist-idx="3" data-dist-pos="${p75Left.toFixed(2)}" style="left:${p75Left.toFixed(2)}%;">Q3</span>
+            <span class="sp-dist-label" data-dist-idx="4" data-dist-pos="100" style="left:100%;">Max</span>
+          </div>
+          <div class="sp-dist-track">
+            <div class="sp-dist-iqr" style="left:${p25Left.toFixed(2)}%; width:${Math.max(2, p75Left - p25Left).toFixed(2)}%;" title="Middle 50% of class (${fmtPill(stats.p25)} – ${fmtPill(stats.p75)})"></div>
+            <div class="sp-dist-tick sp-dist-tick-end" style="left:0%;" title="Minimum: ${fmtPill(min)}"></div>
+            <div class="sp-dist-tick sp-dist-tick-q" style="left:${p25Left.toFixed(2)}%;" title="Q1 (25th %ile): ${fmtPill(stats.p25)}"></div>
+            <div class="sp-dist-median" style="left:${medLeft.toFixed(2)}%;" title="Class Median: ${fmtPill(stats.median)}"></div>
+            <div class="sp-dist-tick sp-dist-tick-q" style="left:${p75Left.toFixed(2)}%;" title="Q3 (75th %ile): ${fmtPill(stats.p75)}"></div>
+            <div class="sp-dist-tick sp-dist-tick-end" style="left:100%;" title="Maximum: ${fmtPill(max)}"></div>
+            <div class="sp-dist-you" style="left:${youLeft.toFixed(2)}%;" title="Your Score: ${fmtPill(studentValue)}"></div>
+          </div>
+          <div class="sp-dist-axis sp-dist-axis-bottom text-[10px] sm:text-[11px] font-mono font-semibold sp-tabular text-[var(--sp-text-secondary)] mt-2">
+            <span class="sp-dist-label" data-dist-idx="0" data-dist-pos="0" style="left:0%;"><span class="sr-only">Min </span>${fmtAxis(min)}</span>
+            <span class="sp-dist-label" data-dist-idx="1" data-dist-pos="${p25Left.toFixed(2)}" style="left:${p25Left.toFixed(2)}%;"><span class="sr-only">Q1 </span>${fmtAxis(stats.p25)}</span>
+            <span class="sp-dist-label font-extrabold text-[var(--sp-text)]" data-dist-idx="2" data-dist-pos="${medLeft.toFixed(2)}" style="left:${medLeft.toFixed(2)}%;"><span class="sr-only">Median </span>${fmtAxis(stats.median)}</span>
+            <span class="sp-dist-label" data-dist-idx="3" data-dist-pos="${p75Left.toFixed(2)}" style="left:${p75Left.toFixed(2)}%;"><span class="sr-only">Q3 </span>${fmtAxis(stats.p75)}</span>
+            <span class="sp-dist-label" data-dist-idx="4" data-dist-pos="100" style="left:100%;"><span class="sr-only">Max </span>${fmtAxis(max)}</span>
+          </div>
+        </div>
+      </div>
     `;
   }
 
@@ -648,24 +734,43 @@
 
         const pctTone = getPercentileTone(pct);
         const barColor = getScaleBarColor(pct);
+        const subDistHtml = privacy.showClassAvg
+          ? renderSubActivityDistribution(scope === 'subject' ? pct : rawScore, st, { isPct: scope === 'subject', maxScore })
+          : '';
 
         return `
-          <tr>
-            <th scope="row" class="text-[13px] text-[var(--sp-text)]">
-              <span class="font-bold">${escapeHtml(sub.name)}</span>
-            </th>
-            <td data-col="score" class="text-xs font-mono sp-tabular text-right whitespace-nowrap">
-              <div class="inline-flex items-center justify-end gap-2">
+          <details class="sp-sub-item" name="sp-subactivity">
+            <summary class="sp-sub-summary">
+              <span class="sp-sub-title-group">
+                <span class="sp-sub-chevron" aria-hidden="true">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25" d="M19 9l-7 7-7-7"/></svg>
+                </span>
+                <span class="sp-sub-name text-[13px] font-bold text-[var(--sp-text)]">${escapeHtml(sub.name)}</span>
+              </span>
+              <span class="sp-sub-score text-xs font-mono sp-tabular whitespace-nowrap">
                 <span class="sp-mini-bar" aria-hidden="true"><span class="sp-mini-bar-fill" style="width:${pctClamped.toFixed(0)}%; background-color:${barColor};"></span></span>
                 <span class="font-bold text-[var(--sp-text)]">${rawScore} <span class="text-[var(--sp-muted)] font-normal">/ ${maxScore}</span></span>
                 <span class="text-[11px] font-bold px-1.5 py-0.5 rounded-md border ${pctTone}">${pct.toFixed(1)}%</span>
+              </span>
+            </summary>
+            <div class="sp-sub-details">
+              <div class="sp-sub-details-inner">
+                <div class="sp-sub-meta-row">
+                  ${privacy.showClassAvg ? `
+                    <div class="sp-sub-meta-item">
+                      <span class="sp-sub-meta-label">Class Avg</span>
+                      <span class="sp-sub-meta-value text-xs font-mono font-bold sp-tabular text-[var(--sp-text)]">${avgDisplay}</span>
+                    </div>
+                  ` : ''}
+                  <div class="sp-sub-meta-item">
+                    <span class="sp-sub-meta-label">${escapeHtml(standingLabel)}</span>
+                    <div>${renderRankBadge(actRank, privacy)}</div>
+                  </div>
+                </div>
+                ${subDistHtml}
               </div>
-            </td>
-            ${privacy.showClassAvg ? `<td data-col="avg" class="text-xs font-mono sp-tabular text-[var(--sp-muted)] text-right whitespace-nowrap">${avgDisplay}</td>` : ''}
-            <td data-col="standing" class="text-right whitespace-nowrap">
-              ${renderRankBadge(actRank, privacy)}
-            </td>
-          </tr>
+            </div>
+          </details>
         `;
       }).join('');
 
@@ -695,20 +800,14 @@
               </div>
             </div>
           </summary>
-          <div tabindex="0" role="region" aria-labelledby="${catHeadingId}" class="sp-table-wrapper">
-            <table class="sp-score-table" style="--label-standing: '${escapeHtml(standingLabel)}';">
-              <thead>
-                <tr>
-                  <th scope="col">Activity / Exam</th>
-                  <th scope="col" class="text-right">Your Score</th>
-                  ${privacy.showClassAvg ? '<th scope="col" class="text-right">Class Avg</th>' : ''}
-                  <th scope="col" class="text-right">${escapeHtml(standingLabel)}</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${rowsHtml}
-              </tbody>
-            </table>
+          <div role="region" aria-labelledby="${catHeadingId}" class="sp-sub-list">
+            <div class="sp-sub-list-header" aria-hidden="true">
+              <span>Activity / Exam</span>
+              <span>Your Score</span>
+            </div>
+            <div class="sp-sub-items">
+              ${rowsHtml}
+            </div>
           </div>
         </details>
       `;
@@ -885,157 +984,238 @@
       btn.addEventListener('click', () => openAskProfDialog());
     });
 
-    bindCategoryAccordionFallback(root);
+    bindAccordionBehavior(root);
 
     if (state.distResizeObserver) {
       state.distResizeObserver.disconnect();
       state.distResizeObserver = null;
     }
 
-    const distChart = root.querySelector('[data-dist-chart]');
-    if (distChart) {
-      const runLayout = () => layoutDistributionLabels(distChart);
-      runLayout();
-      requestAnimationFrame(runLayout);
+    const distCharts = [...root.querySelectorAll('[data-dist-chart]')];
+    if (distCharts.length > 0) {
+      const runAllLayouts = () => distCharts.forEach(layoutDistributionLabels);
+      runAllLayouts();
+      requestAnimationFrame(runAllLayouts);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(runAllLayouts);
+      }
       if (typeof ResizeObserver === 'function') {
-        state.distResizeObserver = new ResizeObserver(runLayout);
-        state.distResizeObserver.observe(distChart);
+        state.distResizeObserver = new ResizeObserver((entries) => {
+          entries.forEach(entry => layoutDistributionLabels(entry.target));
+        });
+        distCharts.forEach(chart => state.distResizeObserver.observe(chart));
       }
     }
   }
 
-  function bindCategoryAccordionFallback(root) {
-    const supportsNative = typeof CSS !== 'undefined'
+  function bindAccordionBehavior(root) {
+    const supportsNativeName = typeof HTMLDetailsElement !== 'undefined'
+      && Object.hasOwn(HTMLDetailsElement.prototype, 'name');
+
+    // Sync distribution labels when a subactivity opens, and enforce exclusive
+    // accordion behavior where the native <details name> attribute is unsupported.
+    root.querySelectorAll('details.sp-sub-item').forEach(details => {
+      details.addEventListener('toggle', () => {
+        if (!details.open) return;
+
+        if (!supportsNativeName && details.hasAttribute('name')) {
+          const groupName = details.getAttribute('name');
+          root.querySelectorAll('details.sp-sub-item[name]').forEach(other => {
+            if (other !== details && other.getAttribute('name') === groupName && other.open) {
+              other.open = false;
+            }
+          });
+        }
+
+        const chart = details.querySelector('[data-dist-chart]');
+        if (chart) {
+          layoutDistributionLabels(chart);
+          requestAnimationFrame(() => layoutDistributionLabels(chart));
+        }
+      });
+    });
+
+    const supportsNativeAnim = typeof CSS !== 'undefined'
       && typeof CSS.supports === 'function'
       && CSS.supports('interpolate-size', 'allow-keywords')
       && CSS.supports('selector(::details-content)');
-    if (supportsNative) return;
+    if (supportsNativeAnim) return;
 
     const prefersReduced = () => typeof window !== 'undefined'
       && typeof window.matchMedia === 'function'
       && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    root.querySelectorAll('details.sp-cat-card').forEach(details => {
-      const summary = details.querySelector(':scope > summary.sp-cat-header');
-      const content = details.querySelector(':scope > .sp-table-wrapper');
+    const EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
+    const DURATION = 320;
+    const controllers = new Map();
+
+    const attachFallback = (details, summarySel, contentSel, innerSel) => {
+      const summary = details.querySelector(summarySel);
+      const content = details.querySelector(contentSel);
       if (!summary || !content || typeof content.animate !== 'function') return;
-      const table = content.querySelector(':scope > .sp-score-table');
+      const inner = innerSel ? content.querySelector(innerSel) : null;
 
       let activeAnim = null;
-      let tableAnim = null;
+      let innerAnim = null;
       let isClosing = false;
-      const EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
-      const DURATION = 320;
 
-      summary.addEventListener('click', (e) => {
-        if (prefersReduced()) return;
-        e.preventDefault();
-
-        const currentHeight = content.getBoundingClientRect().height;
-        const currentOpacity = table ? getComputedStyle(table).opacity : '1';
-        const currentTransform = table ? getComputedStyle(table).transform : 'none';
+      const cancelActive = () => {
         if (activeAnim) {
           activeAnim.cancel();
           activeAnim = null;
         }
-        if (tableAnim) {
-          tableAnim.cancel();
-          tableAnim = null;
+        if (innerAnim) {
+          innerAnim.cancel();
+          innerAnim = null;
+        }
+      };
+
+      const closeAnimated = () => {
+        if (!details.open || isClosing) return;
+        const currentHeight = content.getBoundingClientRect().height;
+        const currentOpacity = inner ? getComputedStyle(inner).opacity : '1';
+        const currentTransform = inner ? getComputedStyle(inner).transform : 'none';
+        cancelActive();
+
+        isClosing = true;
+        details.classList.add('is-closing');
+        const cs = getComputedStyle(content);
+        const padTop = cs.paddingTop;
+        const padBottom = cs.paddingBottom;
+        content.style.overflow = 'hidden';
+        activeAnim = content.animate([
+          { height: `${currentHeight}px`, paddingTop: padTop, paddingBottom: padBottom },
+          { height: '0px', paddingTop: '0px', paddingBottom: '0px' }
+        ], { duration: DURATION, easing: EASING });
+        if (inner) {
+          innerAnim = inner.animate([
+            { opacity: currentOpacity, transform: currentTransform === 'none' ? 'translateY(0)' : currentTransform },
+            { opacity: 0, transform: 'translateY(-8px)' }
+          ], { duration: 220, easing: EASING, fill: 'forwards' });
+        }
+        activeAnim.onfinish = () => {
+          details.open = false;
+          details.classList.remove('is-closing');
+          content.style.overflow = '';
+          if (innerAnim) {
+            innerAnim.cancel();
+            innerAnim = null;
+          }
+          isClosing = false;
+          activeAnim = null;
+        };
+        activeAnim.oncancel = () => {
+          details.classList.remove('is-closing');
+          content.style.overflow = '';
+          isClosing = false;
+        };
+      };
+
+      const openAnimated = () => {
+        const wasOpen = details.open;
+        const currentHeight = content.getBoundingClientRect().height;
+        const currentOpacity = inner ? getComputedStyle(inner).opacity : '1';
+        const currentTransform = inner ? getComputedStyle(inner).transform : 'none';
+        cancelActive();
+
+        // Exclusively close sibling subactivities with animated slide-out
+        const groupName = details.getAttribute('name');
+        if (groupName) {
+          root.querySelectorAll('details.sp-sub-item[name]').forEach(other => {
+            if (other !== details && other.getAttribute('name') === groupName && other.open) {
+              const ctrl = controllers.get(other);
+              if (ctrl) ctrl.closeAnimated();
+              else other.open = false;
+            }
+          });
         }
 
-        if (details.open && !isClosing) {
-          isClosing = true;
-          details.classList.add('is-closing');
-          const cs = getComputedStyle(content);
-          const padTop = cs.paddingTop;
-          const padBottom = cs.paddingBottom;
-          content.style.overflow = 'hidden';
-          activeAnim = content.animate([
-            { height: `${currentHeight}px`, paddingTop: padTop, paddingBottom: padBottom },
-            { height: '0px', paddingTop: '0px', paddingBottom: '0px' }
-          ], { duration: DURATION, easing: EASING });
-          if (table) {
-            tableAnim = table.animate([
-              { opacity: currentOpacity, transform: currentTransform === 'none' ? 'translateY(0)' : currentTransform },
-              { opacity: 0, transform: 'translateY(-8px)' }
-            ], { duration: 220, easing: EASING, fill: 'forwards' });
-          }
-          activeAnim.onfinish = () => {
-            details.open = false;
-            details.classList.remove('is-closing');
-            content.style.overflow = '';
-            if (tableAnim) {
-              tableAnim.cancel();
-              tableAnim = null;
-            }
-            isClosing = false;
-            activeAnim = null;
-          };
-          activeAnim.oncancel = () => {
-            details.classList.remove('is-closing');
-            content.style.overflow = '';
-            isClosing = false;
-          };
-        } else {
-          const wasOpen = details.open;
-          isClosing = false;
-          details.classList.remove('is-closing');
-          const startHeight = wasOpen ? currentHeight : 0;
-          details.open = true;
-          const cs = getComputedStyle(content);
-          const padTop = cs.paddingTop;
-          const padBottom = cs.paddingBottom;
-          const targetHeight = content.getBoundingClientRect().height;
-          content.style.overflow = 'hidden';
-          activeAnim = content.animate([
+        isClosing = false;
+        details.classList.remove('is-closing');
+        const startHeight = wasOpen ? currentHeight : 0;
+        details.open = true;
+
+        const chart = details.querySelector('[data-dist-chart]');
+        if (chart) layoutDistributionLabels(chart);
+
+        const cs = getComputedStyle(content);
+        const padTop = cs.paddingTop;
+        const padBottom = cs.paddingBottom;
+        const targetHeight = content.getBoundingClientRect().height;
+        content.style.overflow = 'hidden';
+        activeAnim = content.animate([
+          {
+            height: `${startHeight}px`,
+            paddingTop: startHeight > 0 ? padTop : '0px',
+            paddingBottom: startHeight > 0 ? padBottom : '0px'
+          },
+          { height: `${targetHeight}px`, paddingTop: padTop, paddingBottom: padBottom }
+        ], { duration: DURATION, easing: EASING });
+        if (inner) {
+          innerAnim = inner.animate([
             {
-              height: `${startHeight}px`,
-              paddingTop: startHeight > 0 ? padTop : '0px',
-              paddingBottom: startHeight > 0 ? padBottom : '0px'
+              opacity: wasOpen ? currentOpacity : 0,
+              transform: wasOpen && currentTransform !== 'none' ? currentTransform : 'translateY(-8px)'
             },
-            { height: `${targetHeight}px`, paddingTop: padTop, paddingBottom: padBottom }
+            { opacity: 1, transform: 'translateY(0)' }
           ], { duration: DURATION, easing: EASING });
-          if (table) {
-            tableAnim = table.animate([
-              {
-                opacity: wasOpen ? currentOpacity : 0,
-                transform: wasOpen && currentTransform !== 'none' ? currentTransform : 'translateY(-8px)'
-              },
-              { opacity: 1, transform: 'translateY(0)' }
-            ], { duration: DURATION, easing: EASING });
-          }
-          activeAnim.onfinish = () => {
-            content.style.overflow = '';
-            activeAnim = null;
-            tableAnim = null;
-          };
-          activeAnim.oncancel = () => {
-            content.style.overflow = '';
-          };
+        }
+        activeAnim.onfinish = () => {
+          content.style.overflow = '';
+          activeAnim = null;
+          innerAnim = null;
+          if (chart) layoutDistributionLabels(chart);
+        };
+        activeAnim.oncancel = () => {
+          content.style.overflow = '';
+        };
+      };
+
+      controllers.set(details, { closeAnimated });
+
+      summary.addEventListener('click', (e) => {
+        if (prefersReduced()) return;
+        e.preventDefault();
+        if (details.open && !isClosing) {
+          closeAnimated();
+        } else {
+          openAnimated();
         }
       });
+    };
+
+    root.querySelectorAll('details.sp-cat-card').forEach(details => {
+      attachFallback(details, ':scope > summary.sp-cat-header', ':scope > .sp-sub-list', ':scope > .sp-sub-items');
+    });
+
+    root.querySelectorAll('details.sp-sub-item').forEach(details => {
+      attachFallback(details, ':scope > summary.sp-sub-summary', ':scope > .sp-sub-details', ':scope > .sp-sub-details-inner');
     });
   }
 
   function layoutDistributionLabels(chartEl) {
     if (!chartEl) return;
     const track = chartEl.querySelector('.sp-dist-track');
+    const topAxis = chartEl.querySelector('.sp-dist-axis-top');
+    const botAxis = chartEl.querySelector('.sp-dist-axis-bottom');
     const topLabels = [...chartEl.querySelectorAll('.sp-dist-axis-top .sp-dist-label')];
     const botLabels = [...chartEl.querySelectorAll('.sp-dist-axis-bottom .sp-dist-label')];
-    if (!track || topLabels.length !== 5 || botLabels.length !== 5) return;
+    if (!track || !topAxis || !botAxis || topLabels.length !== 5 || botLabels.length !== 5) return;
 
     const width = track.clientWidth;
     if (width <= 0) return;
+    const trackOffset = track.clientLeft || 0;
+    const axisWidth = track.offsetWidth || width;
 
     const gap = width < 380 ? 4 : 6;
     const items = topLabels.map((topEl, i) => {
       const botEl = botLabels[i];
       const posPct = Number(topEl.getAttribute('data-dist-pos')) || 0;
       const w = Math.max(topEl.offsetWidth, botEl.offsetWidth, 16);
-      const tickX = (posPct / 100) * width;
-      let x = i === 0 ? 0 : (i === 4 ? width - w : tickX - w / 2);
-      x = Math.max(0, Math.min(width - w, x));
-      return { topEl, botEl, w, x };
+      const tickX = trackOffset + (posPct / 100) * width;
+      let x = i === 0 ? 0 : (i === 4 ? axisWidth - w : tickX - w / 2);
+      x = Math.max(0, Math.min(axisWidth - w, x));
+      return { topEl, botEl, w, x, center: 0 };
     });
 
     // Forward pass: push right to prevent overlaps
@@ -1046,8 +1226,8 @@
 
     // Clamp right edge and backward pass: push left if overflowing right
     const last = items[items.length - 1];
-    if (last.x + last.w > width) {
-      last.x = Math.max(0, width - last.w);
+    if (last.x + last.w > axisWidth) {
+      last.x = Math.max(0, axisWidth - last.w);
     }
     for (let i = items.length - 2; i >= 0; i--) {
       const maxX = items[i + 1].x - items[i].w - gap;
@@ -1055,25 +1235,43 @@
     }
 
     // Center both top label and bottom % on the same resolved x so pairs stay aligned
-    items.forEach(({ topEl, botEl, w, x }) => {
-      const center = x + w / 2;
-      topEl.style.left = `${center.toFixed(1)}px`;
-      topEl.style.transform = 'translateX(-50%)';
-      botEl.style.left = `${center.toFixed(1)}px`;
-      botEl.style.transform = 'translateX(-50%)';
+    items.forEach((item) => {
+      item.center = item.x + item.w / 2;
+      item.topEl.style.left = `${item.center.toFixed(1)}px`;
+      item.topEl.style.transform = 'translateX(-50%)';
+      item.botEl.style.left = `${item.center.toFixed(1)}px`;
+      item.botEl.style.transform = 'translateX(-50%)';
     });
 
-    // Clamp in-range passing threshold badge inside track bounds so it never clips
-    const passTag = chartEl.querySelector('.sp-dist-pass-tag[data-pass-pos]');
-    if (passTag) {
-      const passPosPct = Number(passTag.getAttribute('data-pass-pos'));
+    // Align PASS (above) and threshold % (below) directly on the vertical pass line;
+    // stagger vertically if colliding with a quartile label instead of shifting sideways.
+    const passTopEl = chartEl.querySelector('.sp-dist-pass-label-top[data-pass-pos]');
+    const passBotEl = chartEl.querySelector('.sp-dist-pass-label-bottom[data-pass-pos]');
+    if (passTopEl && passBotEl) {
+      const passPosPct = Number(passTopEl.getAttribute('data-pass-pos'));
       if (Number.isFinite(passPosPct)) {
-        const tagW = passTag.offsetWidth || 68;
-        const tickX = (passPosPct / 100) * width;
-        const clampedX = Math.max(0, Math.min(width - tagW, tickX - tagW / 2));
-        passTag.style.left = `${(clampedX + tagW / 2).toFixed(1)}px`;
-        passTag.style.transform = 'translateX(-50%)';
+        const tickX = trackOffset + (passPosPct / 100) * width;
+        const topW = passTopEl.offsetWidth || 28;
+        const botW = passBotEl.offsetWidth || 24;
+        const topCenter = Math.max(topW / 2, Math.min(axisWidth - topW / 2, tickX));
+        const botCenter = Math.max(botW / 2, Math.min(axisWidth - botW / 2, tickX));
+
+        passTopEl.style.left = `${topCenter.toFixed(1)}px`;
+        passTopEl.style.transform = 'translateX(-50%)';
+        passBotEl.style.left = `${botCenter.toFixed(1)}px`;
+        passBotEl.style.transform = 'translateX(-50%)';
+
+        const overlapsAny = (center, halfW, labelEls) => labelEls.some((el, idx) => {
+          const otherHalfW = (el.offsetWidth || 16) / 2;
+          return Math.abs(center - items[idx].center) < (halfW + otherHalfW + gap);
+        });
+
+        topAxis.classList.toggle('sp-dist-axis-stagger-top', overlapsAny(topCenter, topW / 2, topLabels));
+        botAxis.classList.toggle('sp-dist-axis-stagger-bottom', overlapsAny(botCenter, botW / 2, botLabels));
       }
+    } else {
+      topAxis.classList.remove('sp-dist-axis-stagger-top');
+      botAxis.classList.remove('sp-dist-axis-stagger-bottom');
     }
   }
 
