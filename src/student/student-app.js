@@ -962,37 +962,6 @@
       </div>
 
       <div class="space-y-4">${categoriesHtml}</div>
-
-      ${privacy.showClassAvg && overallStats ? `
-        <aside class="sp-card p-3.5 sm:p-5 sp-animate-in" aria-label="Cohort Distribution Guide">
-          <div class="flex items-center justify-between gap-2 flex-wrap mb-2.5 sm:mb-3">
-            <h2 class="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[var(--sp-muted)]">Reading the Cohort Distribution</h2>
-            <span class="text-[11px] text-[var(--sp-muted)]">Shaded band (Q1–Q3) = middle 50%; dot = your score.</span>
-          </div>
-          <dl class="grid grid-cols-1 md:grid-cols-5 gap-1.5 md:gap-2.5">
-            <div class="flex items-baseline gap-2.5 md:block px-3 py-1.5 md:py-2 rounded-xl bg-[var(--sp-surface-elevated)] border border-[var(--sp-border)]">
-              <dt class="w-9 shrink-0 md:w-auto text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--sp-text)]">Min</dt>
-              <dd class="text-[11px] text-[var(--sp-muted)] md:mt-0.5 leading-snug">Lowest score in the cohort.</dd>
-            </div>
-            <div class="flex items-baseline gap-2.5 md:block px-3 py-1.5 md:py-2 rounded-xl bg-[var(--sp-surface-elevated)] border border-[var(--sp-border)]">
-              <dt class="w-9 shrink-0 md:w-auto text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--sp-text)]">Q1</dt>
-              <dd class="text-[11px] text-[var(--sp-muted)] md:mt-0.5 leading-snug">1st Quartile (25th %ile) &mdash; 25% of the class scored at or below this; 75% scored higher.</dd>
-            </div>
-            <div class="flex items-baseline gap-2.5 md:block px-3 py-1.5 md:py-2 rounded-xl bg-[var(--sp-surface-elevated)] border border-[var(--sp-border)]">
-              <dt class="w-9 shrink-0 md:w-auto text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--sp-text)]">Med</dt>
-              <dd class="text-[11px] text-[var(--sp-muted)] md:mt-0.5 leading-snug">Median (50th %ile) &mdash; the exact middle score; half the class is above it and half is below.</dd>
-            </div>
-            <div class="flex items-baseline gap-2.5 md:block px-3 py-1.5 md:py-2 rounded-xl bg-[var(--sp-surface-elevated)] border border-[var(--sp-border)]">
-              <dt class="w-9 shrink-0 md:w-auto text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--sp-text)]">Q3</dt>
-              <dd class="text-[11px] text-[var(--sp-muted)] md:mt-0.5 leading-snug">3rd Quartile (75th %ile) &mdash; 75% scored at or below this; above Q3 puts you in the top 25%.</dd>
-            </div>
-            <div class="flex items-baseline gap-2.5 md:block px-3 py-1.5 md:py-2 rounded-xl bg-[var(--sp-surface-elevated)] border border-[var(--sp-border)]">
-              <dt class="w-9 shrink-0 md:w-auto text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--sp-text)]">Max</dt>
-              <dd class="text-[11px] text-[var(--sp-muted)] md:mt-0.5 leading-snug">Highest score in the cohort.</dd>
-            </div>
-          </dl>
-        </aside>
-      ` : ''}
     `;
 
     bindInstructorPreviewEvents();
