@@ -718,8 +718,10 @@
     const categoriesHtml = (config.categories || []).map((cat, idx) => {
       const catRec = rankings.categories ? rankings.categories[cat.id] : null;
       const catPct = catRec ? Number(catRec.pct) : (Number(activeRec.category_totals?.[cat.id]) || 0);
-      const catRank = catRec ? catRec[scope] : null;
-      const catAvg = catStatsMap[cat.id] ? Number(catStatsMap[cat.id].mean) : null;
+      const catStats = catStatsMap[cat.id];
+      const catDistHtml = privacy.showClassAvg
+        ? renderSubActivityDistribution(catPct, catStats, { isPct: true })
+        : '';
       const catHeadingId = `sp-cat-heading-${escapeHtml(cat.id || idx)}`;
 
       const rowsHtml = (cat.subActivities || []).map(sub => {
@@ -790,16 +792,9 @@
               </div>
               <span class="text-sm sm:text-base font-extrabold font-mono sp-tabular text-[var(--sp-text)] shrink-0">${catPct.toFixed(1)}%</span>
             </div>
-            <div class="sp-cat-header-meta">
-              <div class="flex items-center gap-2 min-w-0 flex-1">
-                ${privacy.showClassAvg && catAvg !== null ? `<span class="text-[11px] font-mono sp-tabular text-[var(--sp-muted)] whitespace-nowrap">${avgLabel} ${catAvg.toFixed(1)}%</span>` : ''}
-              </div>
-              <div class="shrink-0">
-                ${renderRankBadge(catRank, privacy)}
-              </div>
-            </div>
           </summary>
           <div role="region" aria-labelledby="${catHeadingId}" class="sp-sub-list">
+            ${catDistHtml ? `<div class="sp-cat-dist">${catDistHtml}</div>` : ''}
             <div class="sp-sub-list-header" aria-hidden="true">
               <span>Activity / Exam</span>
               <span>Your Score</span>
@@ -907,6 +902,37 @@
       </div>
 
       <div class="space-y-4">${categoriesHtml}</div>
+
+      ${privacy.showClassAvg && overallStats ? `
+        <aside class="sp-card p-4 sm:p-5 sp-animate-in" aria-label="Cohort Distribution Guide">
+          <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
+            <h2 class="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[var(--sp-muted)]">Reading the Cohort Distribution</h2>
+            <span class="text-[11px] text-[var(--sp-muted)]">The shaded band (Q1–Q3) marks the middle 50% of scores; the dot marks yours.</span>
+          </div>
+          <dl class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5">
+            <div class="px-3 py-2 rounded-xl bg-[var(--sp-surface-elevated)] border border-[var(--sp-border)]">
+              <dt class="text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--sp-text)]">Min</dt>
+              <dd class="text-[11px] text-[var(--sp-muted)] mt-0.5 leading-snug">Lowest score in the cohort.</dd>
+            </div>
+            <div class="px-3 py-2 rounded-xl bg-[var(--sp-surface-elevated)] border border-[var(--sp-border)]">
+              <dt class="text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--sp-text)]">Q1</dt>
+              <dd class="text-[11px] text-[var(--sp-muted)] mt-0.5 leading-snug">25th percentile &mdash; 25% scored at or below this.</dd>
+            </div>
+            <div class="px-3 py-2 rounded-xl bg-[var(--sp-surface-elevated)] border border-[var(--sp-border)]">
+              <dt class="text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--sp-text)]">Med</dt>
+              <dd class="text-[11px] text-[var(--sp-muted)] mt-0.5 leading-snug">Median (50th %ile) &mdash; middle score of the cohort.</dd>
+            </div>
+            <div class="px-3 py-2 rounded-xl bg-[var(--sp-surface-elevated)] border border-[var(--sp-border)]">
+              <dt class="text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--sp-text)]">Q3</dt>
+              <dd class="text-[11px] text-[var(--sp-muted)] mt-0.5 leading-snug">75th percentile &mdash; 75% scored at or below this.</dd>
+            </div>
+            <div class="px-3 py-2 rounded-xl bg-[var(--sp-surface-elevated)] border border-[var(--sp-border)]">
+              <dt class="text-[11px] font-mono font-extrabold uppercase tracking-wider text-[var(--sp-text)]">Max</dt>
+              <dd class="text-[11px] text-[var(--sp-muted)] mt-0.5 leading-snug">Highest score in the cohort.</dd>
+            </div>
+          </dl>
+        </aside>
+      ` : ''}
     `;
 
     bindInstructorPreviewEvents();
@@ -1015,6 +1041,17 @@
   function bindAccordionBehavior(root) {
     const supportsNativeName = typeof HTMLDetailsElement !== 'undefined'
       && Object.hasOwn(HTMLDetailsElement.prototype, 'name');
+
+    // Sync category cohort distribution labels when a category card opens.
+    root.querySelectorAll('details.sp-cat-card').forEach(details => {
+      details.addEventListener('toggle', () => {
+        if (!details.open) return;
+        const chart = details.querySelector(':scope > .sp-sub-list > .sp-cat-dist [data-dist-chart]');
+        if (chart && !chart._spLastWidth) {
+          layoutDistributionLabels(chart);
+        }
+      });
+    });
 
     // Sync distribution labels when a subactivity opens, and enforce exclusive
     // accordion behavior where the native <details name> attribute is unsupported.
