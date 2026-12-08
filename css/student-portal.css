@@ -13,6 +13,9 @@
   --sp-surface: #ffffff;
   --sp-surface-elevated: #fcfbf9;
   --sp-surface-muted: #efede8;
+  --sp-sub-summary-open-bg: #f8f6f1;
+  --sp-sub-detail-bg: #f2efe9;
+  --sp-sub-detail-shadow: inset 0 2px 6px rgba(28, 25, 23, 0.045);
   --sp-border: rgba(28, 25, 23, 0.09);
   --sp-border-subtle: rgba(28, 25, 23, 0.06);
   --sp-border-strong: rgba(28, 25, 23, 0.16);
@@ -49,6 +52,9 @@
   --sp-surface: #13161f;
   --sp-surface-elevated: #181c28;
   --sp-surface-muted: #1e2332;
+  --sp-sub-summary-open-bg: #181d2b;
+  --sp-sub-detail-bg: #0e1119;
+  --sp-sub-detail-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.32);
   --sp-border: rgba(255, 255, 255, 0.08);
   --sp-border-subtle: rgba(255, 255, 255, 0.05);
   --sp-border-strong: rgba(255, 255, 255, 0.15);
@@ -780,28 +786,49 @@ body.sp-canvas {
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .sp-cat-card::details-content,
-    .sp-sub-item::details-content {
+    .sp-cat-card::details-content {
       transition:
-        block-size 320ms cubic-bezier(0.22, 1, 0.36, 1),
-        content-visibility 320ms cubic-bezier(0.22, 1, 0.36, 1),
-        display 320ms cubic-bezier(0.22, 1, 0.36, 1);
+        block-size 340ms cubic-bezier(0.32, 0.72, 0, 1),
+        content-visibility 340ms cubic-bezier(0.32, 0.72, 0, 1),
+        display 340ms cubic-bezier(0.32, 0.72, 0, 1);
       transition-behavior: allow-discrete;
     }
 
-    .sp-cat-card > .sp-sub-list,
-    .sp-sub-item > .sp-sub-details {
+    .sp-sub-item::details-content {
+      transition:
+        block-size 360ms cubic-bezier(0.32, 0.72, 0, 1),
+        content-visibility 360ms cubic-bezier(0.32, 0.72, 0, 1),
+        display 360ms cubic-bezier(0.32, 0.72, 0, 1);
+      transition-behavior: allow-discrete;
+    }
+
+    .sp-cat-card > .sp-sub-list {
       opacity: 1;
       translate: 0 0;
       transition:
-        opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
-        translate 320ms cubic-bezier(0.22, 1, 0.36, 1);
+        opacity 240ms cubic-bezier(0.32, 0.72, 0, 1),
+        translate 340ms cubic-bezier(0.32, 0.72, 0, 1);
     }
 
-    .sp-cat-card:not([open]) > .sp-sub-list,
-    .sp-sub-item:not([open]) > .sp-sub-details {
+    .sp-cat-card:not([open]) > .sp-sub-list {
       opacity: 0;
       translate: 0 -8px;
+    }
+
+    .sp-sub-item > .sp-sub-details > .sp-sub-details-inner {
+      opacity: 1;
+      translate: 0 0;
+      transition:
+        opacity 260ms cubic-bezier(0.32, 0.72, 0, 1) 40ms,
+        translate 360ms cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    .sp-sub-item:not([open]) > .sp-sub-details > .sp-sub-details-inner {
+      opacity: 0;
+      translate: 0 -6px;
+      transition:
+        opacity 160ms ease,
+        translate 260ms cubic-bezier(0.32, 0.72, 0, 1);
     }
   }
 }
@@ -992,16 +1019,20 @@ body.sp-canvas {
   gap: 0.875rem;
   padding: 0.875rem 1.25rem;
   background-color: var(--sp-surface);
-  transition: background-color 140ms ease;
+  transition: background-color 200ms ease, box-shadow 200ms ease;
 }
 
 .sp-sub-summary::-webkit-details-marker {
   display: none;
 }
 
-.sp-sub-summary:hover,
-.sp-sub-item[open]:not(.is-closing) > .sp-sub-summary {
+.sp-sub-summary:hover {
   background-color: var(--sp-surface-elevated);
+}
+
+.sp-sub-item[open]:not(.is-closing) > .sp-sub-summary {
+  background-color: var(--sp-sub-summary-open-bg);
+  box-shadow: inset 3px 0 0 var(--sp-accent);
 }
 
 .sp-sub-summary:focus-visible {
@@ -1059,12 +1090,13 @@ body.sp-canvas {
 }
 
 .sp-sub-details {
-  background-color: var(--sp-surface-elevated);
-  border-top: 1px solid var(--sp-border-subtle);
+  background-color: var(--sp-sub-detail-bg);
+  border-top: 1px solid var(--sp-border);
+  box-shadow: var(--sp-sub-detail-shadow), inset 3px 0 0 var(--sp-accent-border);
 }
 
 .sp-sub-details-inner {
-  padding: 0.875rem 1.25rem 1.125rem 2.625rem;
+  padding: 0.9375rem 1.25rem 1.125rem 2.625rem;
   display: flex;
   flex-direction: column;
   gap: 0.875rem;
@@ -1098,6 +1130,7 @@ body.sp-canvas {
   border-radius: 0.75rem;
   background-color: var(--sp-surface);
   border: 1px solid var(--sp-border);
+  box-shadow: var(--sp-shadow-sm);
 }
 
 /* Inline mini score bar inside desktop score cell */

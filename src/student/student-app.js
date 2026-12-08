@@ -1001,7 +1001,13 @@
       }
       if (typeof ResizeObserver === 'function') {
         state.distResizeObserver = new ResizeObserver((entries) => {
-          entries.forEach(entry => layoutDistributionLabels(entry.target));
+          entries.forEach(entry => {
+            const chartEl = entry.target;
+            const nextWidth = Math.round(entry.contentRect ? entry.contentRect.width : chartEl.clientWidth);
+            if (nextWidth > 0 && chartEl._spLastWidth !== nextWidth) {
+              layoutDistributionLabels(chartEl);
+            }
+          });
         });
         distCharts.forEach(chart => state.distResizeObserver.observe(chart));
       }
@@ -1028,9 +1034,8 @@
         }
 
         const chart = details.querySelector('[data-dist-chart]');
-        if (chart) {
+        if (chart && !chart._spLastWidth) {
           layoutDistributionLabels(chart);
-          requestAnimationFrame(() => layoutDistributionLabels(chart));
         }
       });
     });
@@ -1045,8 +1050,8 @@
       && typeof window.matchMedia === 'function'
       && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
-    const DURATION = 320;
+    const EASING = 'cubic-bezier(0.32, 0.72, 0, 1)';
+    const DURATION = 360;
     const controllers = new Map();
 
     const attachFallback = (details, summarySel, contentSel, innerSel) => {
@@ -1090,8 +1095,8 @@
         if (inner) {
           innerAnim = inner.animate([
             { opacity: currentOpacity, transform: currentTransform === 'none' ? 'translateY(0)' : currentTransform },
-            { opacity: 0, transform: 'translateY(-8px)' }
-          ], { duration: 220, easing: EASING, fill: 'forwards' });
+            { opacity: 0, transform: 'translateY(-6px)' }
+          ], { duration: 180, easing: 'ease', fill: 'forwards' });
         }
         activeAnim.onfinish = () => {
           details.open = false;
@@ -1118,14 +1123,13 @@
         const currentTransform = inner ? getComputedStyle(inner).transform : 'none';
         cancelActive();
 
-        // Exclusively close sibling subactivities with animated slide-out
+        // Collect open sibling controllers before mutating DOM so close + open run in lockstep
+        const siblingsToClose = [];
         const groupName = details.getAttribute('name');
         if (groupName) {
           root.querySelectorAll('details.sp-sub-item[name]').forEach(other => {
             if (other !== details && other.getAttribute('name') === groupName && other.open) {
-              const ctrl = controllers.get(other);
-              if (ctrl) ctrl.closeAnimated();
-              else other.open = false;
+              siblingsToClose.push(other);
             }
           });
         }
@@ -1136,12 +1140,19 @@
         details.open = true;
 
         const chart = details.querySelector('[data-dist-chart]');
-        if (chart) layoutDistributionLabels(chart);
+        if (chart && !chart._spLastWidth) layoutDistributionLabels(chart);
 
         const cs = getComputedStyle(content);
         const padTop = cs.paddingTop;
         const padBottom = cs.paddingBottom;
         const targetHeight = content.getBoundingClientRect().height;
+
+        siblingsToClose.forEach(other => {
+          const ctrl = controllers.get(other);
+          if (ctrl) ctrl.closeAnimated();
+          else other.open = false;
+        });
+
         content.style.overflow = 'hidden';
         activeAnim = content.animate([
           {
@@ -1155,7 +1166,7 @@
           innerAnim = inner.animate([
             {
               opacity: wasOpen ? currentOpacity : 0,
-              transform: wasOpen && currentTransform !== 'none' ? currentTransform : 'translateY(-8px)'
+              transform: wasOpen && currentTransform !== 'none' ? currentTransform : 'translateY(-6px)'
             },
             { opacity: 1, transform: 'translateY(0)' }
           ], { duration: DURATION, easing: EASING });
@@ -1164,7 +1175,6 @@
           content.style.overflow = '';
           activeAnim = null;
           innerAnim = null;
-          if (chart) layoutDistributionLabels(chart);
         };
         activeAnim.oncancel = () => {
           content.style.overflow = '';
@@ -1204,6 +1214,7 @@
 
     const width = track.clientWidth;
     if (width <= 0) return;
+    chartEl._spLastWidth = Math.round(chartEl.clientWidth || width);
     const trackOffset = track.clientLeft || 0;
     const axisWidth = track.offsetWidth || width;
 
