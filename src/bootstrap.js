@@ -138,8 +138,16 @@ function startApp() {
   }, { once: true });
 }
 
+function initEntryPoint() {
+  if (window.FacultyGate && typeof window.FacultyGate.ensureAccess === 'function') {
+    window.FacultyGate.ensureAccess(startApp);
+  } else {
+    startApp();
+  }
+}
+
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', startApp, { once: true });
+  document.addEventListener('DOMContentLoaded', initEntryPoint, { once: true });
 } else {
-  startApp();
+  initEntryPoint();
 }

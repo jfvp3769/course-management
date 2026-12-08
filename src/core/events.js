@@ -59,6 +59,10 @@
       if (parentMenu) parentMenu.classList.add('hidden');
     }
 
+    if (document.documentElement.getAttribute('data-faculty-locked') === 'true') {
+      return false;
+    }
+
     // 1. Check ActionRegistry first
     const handler = ActionRegistry.get(actionName);
     if (typeof handler === 'function') {

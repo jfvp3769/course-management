@@ -640,6 +640,9 @@ async function facultyPortalSignOut() {
     if (typeof refreshStudentPortalViews === 'function') {
       refreshStudentPortalViews(true);
     }
+    if (window.FacultyGate && typeof window.FacultyGate.onFacultySignedOut === 'function') {
+      window.FacultyGate.onFacultySignedOut();
+    }
   } catch (err) {
     console.error('[PortalPublish] Sign out failed:', err);
   }
@@ -944,10 +947,15 @@ function renderTermSettingsFacultyAuth() {
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   const _handleOAuthReturn = () => {
     try {
+      // When the Faculty Access Gate is active, it owns OAuth callback
+      // verification and will reject non-faculty/student accounts before boot.
+      if (window.FacultyGate && typeof window.FacultyGate.isGateEnabled === 'function' && window.FacultyGate.isGateEnabled()) {
+        return;
+      }
       const params = new URLSearchParams(window.location.search || '');
       if (params.has('code')) {
         refreshPortalAuthAndStatus().then(() => {
-          if (_portalPublishState.user && _portalPublishState.user.email) {
+          if (_portalPublishState.user && _portalPublishState.isAllowlisted && _portalPublishState.user.email) {
             if (!semesterConfig.facultyEmail) {
               semesterConfig.facultyEmail = _portalPublishState.user.email.toLowerCase();
               if (typeof saveAppState === 'function') saveAppState();

@@ -217,6 +217,7 @@ function executeCommandPaletteResult(e, target, data) {
 
 // Global Keyboard Listener for Ctrl + K / Cmd + K
 window.addEventListener('keydown', (e) => {
+  if (document.documentElement.getAttribute('data-faculty-locked') === 'true') return;
   const isCmdOrCtrl = e.ctrlKey || e.metaKey;
   if (isCmdOrCtrl && e.key.toLowerCase() === 'k') {
     e.preventDefault();
