@@ -430,55 +430,6 @@ function _renderClassPerformanceWidget(statsContent, statsBadge, studentGrades, 
             </button>
           </div>
         </div>
-
-        <!-- Performer Cards (Best & Worst) -->
-        ${topStudent ? `
-        <div class="grid grid-cols-2 gap-2 text-[11px]">
-          <!-- Best Score Card -->
-          <div data-action="filterGradebookByCohort" data-cohort-label="Best: ${escapeHtml(topStudent.student.last)}" data-student-ids="${escapeHtml(topStudent.student.id)}"
-               class="p-2.5 rounded-xl cursor-pointer transition-all shadow-2xs hover:shadow-xs min-w-0 flex flex-col justify-between ${gradebookCohortFilter?.label === 'Best: ' + topStudent.student.last ? 'bg-emerald-100 dark:bg-emerald-950/80 ring-2 ring-inset ring-emerald-500 dark:ring-emerald-400 relative z-10' : 'bg-emerald-50/70 dark:bg-emerald-950/30 hover:bg-emerald-100/90 dark:hover:bg-emerald-950/60 border border-emerald-200/90 dark:border-emerald-800/60 hover:border-emerald-300 dark:hover:border-emerald-700'}"
-               title="Best performer: ${escapeHtml(topStudent.student.last)}, ${escapeHtml(topStudent.student.first)} (${topStudent.gradeResult.total.toFixed(1)}%) • Click to inspect in gradebook">
-            <!-- Top Row: Icon + Label + Score -->
-            <div class="flex items-center justify-between gap-1 w-full">
-              <div class="flex items-center gap-1 min-w-0">
-                <span class="text-xs shrink-0">🏆</span>
-                <span class="text-[9.5px] font-extrabold text-emerald-800 dark:text-emerald-400 uppercase tracking-wider truncate">Best</span>
-              </div>
-              <span class="font-mono font-black text-emerald-700 dark:text-emerald-300 text-xs shrink-0">${topStudent.gradeResult.total.toFixed(1)}%</span>
-            </div>
-            <!-- Bottom Row: Student Name + Grade Pill -->
-            <div class="mt-1.5 flex items-center justify-between gap-1 w-full min-w-0">
-              <span class="font-bold text-slate-800 dark:text-slate-100 truncate text-[11px]" title="${escapeHtml(topStudent.student.last)}, ${escapeHtml(topStudent.student.first)}">
-                ${escapeHtml(topStudent.student.last)}${topStudent.student.first ? `, ${escapeHtml(topStudent.student.first.charAt(0))}.` : ''}
-              </span>
-              <span class="text-[9px] font-mono font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-700/60 shrink-0">${escapeHtml(topStudent.gradeResult.msu.grade)}</span>
-            </div>
-          </div>
-
-          <!-- Worst Score Card -->
-          ${lowStudent ? `
-          <div data-action="filterGradebookByCohort" data-cohort-label="Worst: ${escapeHtml(lowStudent.student.last)}" data-student-ids="${escapeHtml(lowStudent.student.id)}"
-               class="p-2.5 rounded-xl cursor-pointer transition-all shadow-2xs hover:shadow-xs min-w-0 flex flex-col justify-between ${gradebookCohortFilter?.label === 'Worst: ' + lowStudent.student.last ? 'bg-amber-100 dark:bg-amber-950/80 ring-2 ring-inset ring-amber-500 dark:ring-amber-400 relative z-10' : 'bg-amber-50/70 dark:bg-amber-950/30 hover:bg-amber-100/90 dark:hover:bg-amber-950/60 border border-amber-200/90 dark:border-amber-800/60 hover:border-amber-300 dark:hover:border-amber-700'}"
-               title="Worst performer: ${escapeHtml(lowStudent.student.last)}, ${escapeHtml(lowStudent.student.first)} (${lowStudent.gradeResult.total.toFixed(1)}%) • Click to inspect in gradebook">
-            <!-- Top Row: Icon + Label + Score -->
-            <div class="flex items-center justify-between gap-1 w-full">
-              <div class="flex items-center gap-1 min-w-0">
-                <span class="text-xs shrink-0">${lowStudent.gradeResult.total < 75 ? '⚠️' : '🎯'}</span>
-                <span class="text-[9.5px] font-extrabold text-amber-800 dark:text-amber-400 uppercase tracking-wider truncate">Worst</span>
-              </div>
-              <span class="font-mono font-black ${lowStudent.gradeResult.total < 75 ? 'text-rose-700 dark:text-rose-400' : 'text-amber-700 dark:text-amber-300'} text-xs shrink-0">${lowStudent.gradeResult.total.toFixed(1)}%</span>
-            </div>
-            <!-- Bottom Row: Student Name + Grade Pill -->
-            <div class="mt-1.5 flex items-center justify-between gap-1 w-full min-w-0">
-              <span class="font-bold text-slate-800 dark:text-slate-100 truncate text-[11px]" title="${escapeHtml(lowStudent.student.last)}, ${escapeHtml(lowStudent.student.first)}">
-                ${escapeHtml(lowStudent.student.last)}${lowStudent.student.first ? `, ${escapeHtml(lowStudent.student.first.charAt(0))}.` : ''}
-              </span>
-              <span class="text-[9px] font-mono font-extrabold px-1.5 py-0.5 rounded ${lowStudent.gradeResult.total < 75 ? 'bg-rose-100 dark:bg-rose-900/60 text-rose-800 dark:text-rose-300 border border-rose-200/80 dark:border-rose-700/60' : 'bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-700/60'} shrink-0">${escapeHtml(lowStudent.gradeResult.msu.grade)}</span>
-            </div>
-          </div>
-          ` : ''}
-        </div>
-        ` : ''}
       `;
 
   if (statsSummary) {
@@ -979,24 +930,10 @@ function _renderStudentPortalAccessWidget(filteredStudentsArg, selectedSecArg) {
     : '';
 
   contentEl.innerHTML = `
-    <!-- Progress Bar + Filterable Cohort Cards -->
-    <div class="p-2.5 rounded-xl bg-slate-50/90 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 space-y-2 shadow-2xs">
+    <!-- Progress Bar -->
+    <div class="p-2.5 rounded-xl bg-slate-50/90 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 shadow-2xs">
       <div class="w-full bg-slate-200/80 dark:bg-slate-800 rounded-full h-2 overflow-hidden flex shadow-inner">
         <div class="bg-sky-500 dark:bg-sky-400 h-full transition-all duration-300" style="width: ${viewedPct}%"></div>
-      </div>
-      <div class="grid grid-cols-2 gap-1.5">
-        <button type="button" data-action="filterGradebookByCohort" data-cohort-label="Portal Viewed" data-student-ids="${escapeHtml(viewedIds)}"
-          class="py-1.5 px-2 rounded-lg border text-center transition cursor-pointer flex flex-col items-center justify-center ${isViewedFilterActive ? 'bg-sky-600 text-white border-sky-700 ring-2 ring-sky-400 shadow-sm' : 'bg-sky-50/70 dark:bg-sky-950/40 hover:bg-sky-100/80 dark:hover:bg-sky-950/70 text-sky-800 dark:text-sky-300 border-sky-200/90 dark:border-sky-800/60'}"
-          title="Filter gradebook to ${viewedCount} student(s) who accessed the portal">
-          <span class="text-[9px] font-extrabold uppercase tracking-wider ${isViewedFilterActive ? 'text-sky-100' : 'text-sky-700 dark:text-sky-400'}">Viewed</span>
-          <span class="font-mono font-black text-xs my-0.5 ${isViewedFilterActive ? 'text-white' : 'text-sky-950 dark:text-sky-100'}">${viewedCount}</span>
-        </button>
-        <button type="button" data-action="filterGradebookByCohort" data-cohort-label="Not Yet Viewed" data-student-ids="${escapeHtml(pendingIds)}"
-          class="py-1.5 px-2 rounded-lg border text-center transition cursor-pointer flex flex-col items-center justify-center ${isPendingFilterActive ? 'bg-slate-700 text-white border-slate-800 ring-2 ring-slate-400 shadow-sm' : 'bg-slate-100/70 dark:bg-slate-800/50 hover:bg-slate-200/80 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-300 border-slate-200/90 dark:border-slate-700'}"
-          title="Filter gradebook to ${pendingCount} student(s) who have not opened the portal yet">
-          <span class="text-[9px] font-extrabold uppercase tracking-wider ${isPendingFilterActive ? 'text-slate-200' : 'text-slate-500 dark:text-slate-400'}">Not Yet</span>
-          <span class="font-mono font-black text-xs my-0.5 ${isPendingFilterActive ? 'text-white' : 'text-slate-900 dark:text-slate-100'}">${pendingCount}</span>
-        </button>
       </div>
     </div>
 

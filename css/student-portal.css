@@ -929,30 +929,6 @@ body.sp-canvas {
   padding-left: 1.5rem;
 }
 
-.sp-cat-progress-track {
-  width: 9rem;
-  max-width: 100%;
-  flex-shrink: 0;
-}
-
-.sp-progress-track {
-  height: 7px;
-  border-radius: 9999px;
-  background-color: var(--sp-surface-muted);
-  overflow: hidden;
-}
-
-.sp-progress-fill {
-  height: 100%;
-  border-radius: 9999px;
-  background: linear-gradient(90deg, var(--sp-accent) 0%, #c0264a 100%);
-  transition: width 450ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.dark .sp-progress-fill {
-  background: linear-gradient(90deg, #e11d48 0%, #fb7185 100%);
-}
-
 /* Standing / Percentile Pill */
 .sp-rank-pill {
   display: inline-flex;
@@ -1176,11 +1152,6 @@ body.sp-canvas {
     gap: 0.375rem 0.5rem;
   }
 
-  .sp-cat-progress-track {
-    width: 4.5rem;
-    height: 6px;
-  }
-
   .sp-sub-list {
     padding: 0.5rem 0.625rem;
     background-color: var(--sp-surface-elevated);
@@ -1267,8 +1238,7 @@ body.sp-canvas {
 @media (prefers-reduced-motion: reduce) {
   .sp-animate-in,
   .sp-card-interactive,
-  .sp-dist-you,
-  .sp-progress-fill {
+  .sp-dist-you {
     animation: none !important;
     transition: none !important;
   }

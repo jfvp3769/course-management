@@ -670,7 +670,6 @@
           ${state.records.map(rec => {
             const s = rec.published_sections;
             const isAct = rec.id === activeRec.id;
-            const instrLabel = String(s.instructor_name || '').trim();
             return `
               <button type="button" data-select-record="${escapeHtml(rec.id)}" data-active="${isAct}" aria-pressed="${isAct}" class="sp-subject-pill text-left flex items-center justify-between gap-3 cursor-pointer">
                 <div class="min-w-0 flex-1">
@@ -679,7 +678,6 @@
                     <span class="text-[11px] font-semibold text-[var(--sp-muted)] truncate">&bull; ${escapeHtml(s.section_name)}</span>
                   </div>
                   <div class="text-[11px] text-[var(--sp-muted)] truncate mt-0.5">${escapeHtml(s.course_title)}</div>
-                  ${instrLabel ? `<div class="text-[10px] font-semibold text-[var(--sp-text-secondary)] truncate mt-0.5">${escapeHtml(instrLabel)}</div>` : ''}
                   <div class="mt-2 flex items-center gap-1.5">
                     ${isAct ? `
                       <span class="sp-subject-status sp-subject-status-active">
@@ -711,13 +709,13 @@
     const catStatsMap = (scope === 'subject' && sec.subject_stats ? sec.subject_stats.categories : (sec.section_stats ? sec.section_stats.categories : {})) || {};
     const actStatsMap = (scope === 'subject' && sec.subject_stats ? sec.subject_stats.activities : (sec.section_stats ? sec.section_stats.activities : {})) || {};
     const standingLabel = scope === 'subject' ? 'Standing (All Sections)' : 'Standing (Section)';
+    const avgLabel = scope === 'subject' ? 'Subject Avg' : 'Section Avg';
 
     const categoriesHtml = (config.categories || []).map((cat, idx) => {
       const catRec = rankings.categories ? rankings.categories[cat.id] : null;
       const catPct = catRec ? Number(catRec.pct) : (Number(activeRec.category_totals?.[cat.id]) || 0);
       const catRank = catRec ? catRec[scope] : null;
       const catAvg = catStatsMap[cat.id] ? Number(catStatsMap[cat.id].mean) : null;
-      const catBarWidth = Math.max(0, Math.min(100, catPct));
       const catHeadingId = `sp-cat-heading-${escapeHtml(cat.id || idx)}`;
 
       const rowsHtml = (cat.subActivities || []).map(sub => {
@@ -758,7 +756,7 @@
                 <div class="sp-sub-meta-row">
                   ${privacy.showClassAvg ? `
                     <div class="sp-sub-meta-item">
-                      <span class="sp-sub-meta-label">Class Avg</span>
+                      <span class="sp-sub-meta-label">${avgLabel}</span>
                       <span class="sp-sub-meta-value text-xs font-mono font-bold sp-tabular text-[var(--sp-text)]">${avgDisplay}</span>
                     </div>
                   ` : ''}
@@ -790,10 +788,7 @@
             </div>
             <div class="sp-cat-header-meta">
               <div class="flex items-center gap-2 min-w-0 flex-1">
-                <div class="sp-progress-track sp-cat-progress-track">
-                  <div class="sp-progress-fill" style="width:${catBarWidth.toFixed(1)}%"></div>
-                </div>
-                ${privacy.showClassAvg && catAvg !== null ? `<span class="text-[11px] font-mono sp-tabular text-[var(--sp-muted)] whitespace-nowrap">Avg ${catAvg.toFixed(1)}%</span>` : ''}
+                ${privacy.showClassAvg && catAvg !== null ? `<span class="text-[11px] font-mono sp-tabular text-[var(--sp-muted)] whitespace-nowrap">${avgLabel} ${catAvg.toFixed(1)}%</span>` : ''}
               </div>
               <div class="shrink-0">
                 ${renderRankBadge(catRank, privacy)}
@@ -835,7 +830,6 @@
             <span class="font-bold text-[var(--sp-text-secondary)]">${escapeHtml(sec.course_code)}</span> &mdash; ${escapeHtml(sec.course_title)}
             <span class="mx-1.5 opacity-40">&bull;</span>
             Section <strong class="text-[var(--sp-text)]">${escapeHtml(sec.section_name)}</strong>
-            ${sec.instructor_name ? `<span class="mx-1.5 opacity-40">&bull;</span><span>${escapeHtml(sec.instructor_name)}</span>` : ''}
           </p>
         </div>
 
