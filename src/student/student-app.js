@@ -414,6 +414,7 @@
             <span class="sp-dist-label" data-dist-idx="4" data-dist-pos="100" style="left:100%;">Max</span>
             ${passTopLabelHtml}
           </div>
+          <svg class="sp-dist-connectors sp-dist-connectors-top" aria-hidden="true"></svg>
           <div class="sp-dist-track">
             <div class="sp-dist-iqr" style="left:${p25Left.toFixed(2)}%; width:${Math.max(2, p75Left - p25Left).toFixed(2)}%;" title="Middle 50% of class (${stats.p25.toFixed(1)}% – ${stats.p75.toFixed(1)}%)"></div>
             <div class="sp-dist-tick sp-dist-tick-end" style="left:0%;" title="Minimum: ${min.toFixed(1)}%"></div>
@@ -424,6 +425,7 @@
             ${passMarkerHtml}
             <div class="sp-dist-you" style="left:${youLeft.toFixed(2)}%;" title="Your Score: ${Number(studentScore).toFixed(2)}%"></div>
           </div>
+          <svg class="sp-dist-connectors sp-dist-connectors-bottom" aria-hidden="true"></svg>
           <div class="sp-dist-axis sp-dist-axis-bottom text-[10px] sm:text-[11px] font-mono font-semibold sp-tabular text-[var(--sp-text-secondary)] mt-2">
             <span class="sp-dist-label" data-dist-idx="0" data-dist-pos="0" style="left:0%;"><span class="sr-only">Min </span>${min.toFixed(1)}%</span>
             <span class="sp-dist-label" data-dist-idx="1" data-dist-pos="${p25Left.toFixed(2)}" style="left:${p25Left.toFixed(2)}%;"><span class="sr-only">Q1 </span>${stats.p25.toFixed(1)}%</span>
@@ -502,6 +504,7 @@
             <span class="sp-dist-label" data-dist-idx="3" data-dist-pos="${p75Left.toFixed(2)}" style="left:${p75Left.toFixed(2)}%;">Q3</span>
             <span class="sp-dist-label" data-dist-idx="4" data-dist-pos="100" style="left:100%;">Max</span>
           </div>
+          <svg class="sp-dist-connectors sp-dist-connectors-top" aria-hidden="true"></svg>
           <div class="sp-dist-track">
             <div class="sp-dist-iqr" style="left:${p25Left.toFixed(2)}%; width:${Math.max(2, p75Left - p25Left).toFixed(2)}%;" title="Middle 50% of class (${fmtPill(stats.p25)} – ${fmtPill(stats.p75)})"></div>
             <div class="sp-dist-tick sp-dist-tick-end" style="left:0%;" title="Minimum: ${fmtPill(min)}"></div>
@@ -511,6 +514,7 @@
             <div class="sp-dist-tick sp-dist-tick-end" style="left:100%;" title="Maximum: ${fmtPill(max)}"></div>
             <div class="sp-dist-you" style="left:${youLeft.toFixed(2)}%;" title="Your Score: ${fmtPill(studentValue)}"></div>
           </div>
+          <svg class="sp-dist-connectors sp-dist-connectors-bottom" aria-hidden="true"></svg>
           <div class="sp-dist-axis sp-dist-axis-bottom text-[10px] sm:text-[11px] font-mono font-semibold sp-tabular text-[var(--sp-text-secondary)] mt-2">
             <span class="sp-dist-label" data-dist-idx="0" data-dist-pos="0" style="left:0%;"><span class="sr-only">Min </span>${fmtAxis(min)}</span>
             <span class="sp-dist-label" data-dist-idx="1" data-dist-pos="${p25Left.toFixed(2)}" style="left:${p25Left.toFixed(2)}%;"><span class="sr-only">Q1 </span>${fmtAxis(stats.p25)}</span>
@@ -1202,6 +1206,8 @@
     const track = chartEl.querySelector('.sp-dist-track');
     const topAxis = chartEl.querySelector('.sp-dist-axis-top');
     const botAxis = chartEl.querySelector('.sp-dist-axis-bottom');
+    const topSvg = chartEl.querySelector('.sp-dist-connectors-top');
+    const botSvg = chartEl.querySelector('.sp-dist-connectors-bottom');
     const topLabels = [...chartEl.querySelectorAll('.sp-dist-axis-top .sp-dist-label')];
     const botLabels = [...chartEl.querySelectorAll('.sp-dist-axis-bottom .sp-dist-label')];
     if (!track || !topAxis || !botAxis || topLabels.length !== 5 || botLabels.length !== 5) return;
@@ -1212,7 +1218,6 @@
     const trackOffset = track.clientLeft || 0;
     const axisWidth = track.offsetWidth || width;
 
-    const gap = width < 380 ? 4 : 6;
     const items = topLabels.map((topEl, i) => {
       const botEl = botLabels[i];
       const posPct = Number(topEl.getAttribute('data-dist-pos')) || 0;
@@ -1220,8 +1225,13 @@
       const tickX = trackOffset + (posPct / 100) * width;
       let x = i === 0 ? 0 : (i === 4 ? axisWidth - w : tickX - w / 2);
       x = Math.max(0, Math.min(axisWidth - w, x));
-      return { topEl, botEl, w, x, center: 0 };
+      return { topEl, botEl, w, x, tickX, center: 0, idx: i };
     });
+
+    const preferredGap = width < 380 ? 10 : 12;
+    const totalLabelW = items.reduce((sum, item) => sum + item.w, 0);
+    const maxFittingGap = Math.floor((axisWidth - totalLabelW) / (items.length - 1));
+    const gap = Math.max(4, Math.min(preferredGap, maxFittingGap));
 
     // Forward pass: push right to prevent overlaps
     for (let i = 1; i < items.length; i++) {
@@ -1250,12 +1260,14 @@
 
     // Align PASS (above) and threshold % (below) directly on the vertical pass line;
     // stagger vertically if colliding with a quartile label instead of shifting sideways.
+    let passTickX = null;
     const passTopEl = chartEl.querySelector('.sp-dist-pass-label-top[data-pass-pos]');
     const passBotEl = chartEl.querySelector('.sp-dist-pass-label-bottom[data-pass-pos]');
     if (passTopEl && passBotEl) {
       const passPosPct = Number(passTopEl.getAttribute('data-pass-pos'));
       if (Number.isFinite(passPosPct)) {
         const tickX = trackOffset + (passPosPct / 100) * width;
+        passTickX = tickX;
         const topW = passTopEl.offsetWidth || 28;
         const botW = passBotEl.offsetWidth || 24;
         const topCenter = Math.max(topW / 2, Math.min(axisWidth - topW / 2, tickX));
@@ -1277,6 +1289,71 @@
     } else {
       topAxis.classList.remove('sp-dist-axis-stagger-top');
       botAxis.classList.remove('sp-dist-axis-stagger-bottom');
+    }
+
+    // Draw smooth SVG leader arrows whenever any label is displaced from its true tick on the bar
+    const isDisplaced = (item) => {
+      if (item.idx === 0 || item.idx === 4) {
+        return item.tickX < item.x - 2 || item.tickX > item.x + item.w + 2;
+      }
+      return Math.abs(item.center - item.tickX) > 4;
+    };
+    const hasLeaders = Boolean(topSvg && botSvg && items.some(isDisplaced));
+    chartEl.classList.toggle('sp-dist-has-leaders', hasLeaders);
+
+    if (topSvg && botSvg) {
+      if (!hasLeaders) {
+        topSvg.innerHTML = '';
+        botSvg.innerHTML = '';
+      } else {
+        const H = 20;
+        const midTop = (H * 0.48).toFixed(1);
+        const midBot = (H * 0.52).toFixed(1);
+        const topPaths = [];
+        const botPaths = [];
+
+        if (passTickX !== null) {
+          const px = Math.max(1, Math.min(axisWidth - 1, passTickX)).toFixed(1);
+          topPaths.push(`<line class="sp-dist-leader-pass" x1="${px}" y1="0" x2="${px}" y2="${H}" />`);
+          botPaths.push(`<line class="sp-dist-leader-pass" x1="${px}" y1="0" x2="${px}" y2="${H}" />`);
+        }
+
+        // Draw Median last so its stronger leader arrow renders cleanly on top when ticks coincide
+        const drawOrder = [0, 1, 3, 4, 2];
+        drawOrder.forEach((idx) => {
+          const item = items[idx];
+          const displaced = isDisplaced(item);
+          if ((idx === 0 || idx === 4) && !displaced) return;
+
+          const x1 = item.center;
+          const x2 = Math.max(1.5, Math.min(axisWidth - 1.5, item.tickX));
+          const x1s = x1.toFixed(1);
+          const x2s = x2.toFixed(1);
+          const lineCls = idx === 2 ? 'sp-dist-leader sp-dist-leader-med' : 'sp-dist-leader';
+          const arrowCls = idx === 2 ? 'sp-dist-arrow sp-dist-arrow-med' : 'sp-dist-arrow';
+          const straight = Math.abs(x1 - x2) <= 1.5;
+
+          const topCurve = straight
+            ? `M ${x2s},1 L ${x2s},${(H - 5).toFixed(1)}`
+            : `M ${x1s},1 C ${x1s},${midTop} ${x2s},${midTop} ${x2s},${(H - 5).toFixed(1)}`;
+          const topHead = `${(x2 - 3.2).toFixed(1)},${(H - 5.5).toFixed(1)} ${(x2 + 3.2).toFixed(1)},${(H - 5.5).toFixed(1)} ${x2s},${(H - 1).toFixed(1)}`;
+          topPaths.push(`<path class="${lineCls}" d="${topCurve}" /><polygon class="${arrowCls}" points="${topHead}" />`);
+
+          const botCurve = straight
+            ? `M ${x2s},${(H - 1).toFixed(1)} L ${x2s},5`
+            : `M ${x1s},${(H - 1).toFixed(1)} C ${x1s},${midBot} ${x2s},${midBot} ${x2s},5`;
+          const botHead = `${(x2 - 3.2).toFixed(1)},5.5 ${(x2 + 3.2).toFixed(1)},5.5 ${x2s},1`;
+          botPaths.push(`<path class="${lineCls}" d="${botCurve}" /><polygon class="${arrowCls}" points="${botHead}" />`);
+        });
+
+        topSvg.setAttribute('viewBox', `0 0 ${axisWidth} ${H}`);
+        topSvg.style.height = `${H}px`;
+        topSvg.innerHTML = topPaths.join('');
+
+        botSvg.setAttribute('viewBox', `0 0 ${axisWidth} ${H}`);
+        botSvg.style.height = `${H}px`;
+        botSvg.innerHTML = botPaths.join('');
+      }
     }
   }
 
