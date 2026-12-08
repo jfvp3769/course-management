@@ -9,7 +9,7 @@
 const PORTAL_SUPABASE_URL = 'https://uftueuzaspbwmlniokfc.supabase.co';
 const PORTAL_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_5lbQYOu-hhc_FrREIvHSXw_I24-Xm0F';
 const PORTAL_SUPABASE_LOCAL_SDK = 'supabase.min.js';
-const DEFAULT_STUDENT_PORTAL_URL = 'https://grade-dashboard.pages.dev/student.html';
+const DEFAULT_STUDENT_PORTAL_URL = 'https://grade-dashboard.pages.dev/student';
 const ALLOWED_STUDENT_EMAIL_DOMAIN = 'msugensan.edu.ph';
 const ALLOWED_STUDENT_EMAIL_REGEX = /^[^\s@]+@msugensan\.edu\.ph$/i;
 

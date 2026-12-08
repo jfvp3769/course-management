@@ -294,7 +294,30 @@
     `;
   }
 
-  function renderDistributionBar(studentScore, stats) {
+  function getPassingThreshold(gradingScale) {
+    if (Array.isArray(gradingScale) && gradingScale.length > 0) {
+      const passedMins = gradingScale
+        .filter(item => item && String(item.status || '').toLowerCase() === 'passed')
+        .map(item => Number(item.min))
+        .filter(v => Number.isFinite(v) && v > 0);
+      if (passedMins.length > 0) {
+        return Math.min(...passedMins);
+      }
+      const gradeThree = gradingScale.find(item => item && String(item.grade || '').trim() === '3.00');
+      if (gradeThree && Number.isFinite(Number(gradeThree.min)) && Number(gradeThree.min) > 0) {
+        return Number(gradeThree.min);
+      }
+    }
+    return 60;
+  }
+
+  function formatThresholdPct(val) {
+    const num = Number(val);
+    if (!Number.isFinite(num)) return '60%';
+    return Number.isInteger(num) ? `${num}%` : `${num.toFixed(1)}%`;
+  }
+
+  function renderDistributionBar(studentScore, stats, gradingScale) {
     if (!stats || !stats.count || stats.max <= stats.min) return '';
     const min = stats.min;
     const max = stats.max;
@@ -305,6 +328,45 @@
     const p75Left = toPct(stats.p75);
     const medLeft = toPct(stats.median);
     const youLeft = toPct(studentScore);
+
+    const passScore = getPassingThreshold(gradingScale);
+    const passLabel = formatThresholdPct(passScore);
+    const passInRange = passScore >= min && passScore <= max;
+    const passLeft = passInRange ? toPct(passScore) : null;
+
+    const passMarkerHtml = passInRange
+      ? `<div class="sp-dist-pass" style="left:${passLeft.toFixed(2)}%;" title="Passing Grade: ${passLabel}"></div>`
+      : '';
+
+    let passRowHtml = '';
+    if (passInRange) {
+      passRowHtml = `
+        <div class="sp-dist-pass-row font-mono sp-tabular">
+          <span class="sp-dist-pass-tag" data-pass-pos="${passLeft.toFixed(2)}" style="left:${passLeft.toFixed(2)}%;" title="Passing grade threshold for this subject (${passLabel})">
+            <span aria-hidden="true">&#9650;</span>
+            <span>Pass ${passLabel}</span>
+          </span>
+        </div>
+      `;
+    } else if (passScore < min) {
+      passRowHtml = `
+        <div class="sp-dist-pass-row font-mono sp-tabular">
+          <span class="sp-dist-pass-tag" data-pass-align="left" title="Passing grade (${passLabel}) is below the cohort minimum (${min.toFixed(1)}%) — entire cohort is passing">
+            <span aria-hidden="true">&larr;</span>
+            <span>Pass ${passLabel} (below min)</span>
+          </span>
+        </div>
+      `;
+    } else {
+      passRowHtml = `
+        <div class="sp-dist-pass-row font-mono sp-tabular">
+          <span class="sp-dist-pass-tag" data-pass-align="right" title="Passing grade (${passLabel}) is above the current cohort maximum (${max.toFixed(1)}%)">
+            <span>Pass ${passLabel} (above max)</span>
+            <span aria-hidden="true">&rarr;</span>
+          </span>
+        </div>
+      `;
+    }
 
     return `
       <article class="sp-card p-5 sm:p-6 space-y-4 sp-animate-in sp-stagger-2">
@@ -317,6 +379,10 @@
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--sp-surface-muted)] text-[var(--sp-text-secondary)]">
               <span class="w-1.5 h-1.5 rounded-full bg-[var(--sp-accent)]"></span>
               You <strong class="text-[var(--sp-text)]">${Number(studentScore).toFixed(1)}%</strong>
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full" style="background: var(--sp-pass-soft); border: 1px solid var(--sp-pass-border); color: var(--sp-pass);" title="Passing grade threshold for this subject">
+              <span class="w-0 h-2.5 border-l-2 border-dashed" style="border-color: var(--sp-pass);" aria-hidden="true"></span>
+              Pass <strong>${passLabel}</strong>
             </span>
             <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--sp-surface-muted)] text-[var(--sp-muted)]">
               Med <strong class="text-[var(--sp-text)]">${stats.median.toFixed(1)}%</strong>
@@ -341,6 +407,7 @@
             <div class="sp-dist-median" style="left:${medLeft.toFixed(2)}%;" title="Class Median: ${stats.median.toFixed(1)}%"></div>
             <div class="sp-dist-tick sp-dist-tick-q" style="left:${p75Left.toFixed(2)}%;" title="Q3 (75th %ile): ${stats.p75.toFixed(1)}%"></div>
             <div class="sp-dist-tick sp-dist-tick-end" style="left:100%;" title="Maximum: ${max.toFixed(1)}%"></div>
+            ${passMarkerHtml}
             <div class="sp-dist-you" style="left:${youLeft.toFixed(2)}%;" title="Your Score: ${Number(studentScore).toFixed(2)}%"></div>
           </div>
           <div class="sp-dist-axis sp-dist-axis-bottom text-[10px] sm:text-[11px] font-mono font-semibold sp-tabular text-[var(--sp-text-secondary)] mt-2">
@@ -350,6 +417,7 @@
             <span class="sp-dist-label" data-dist-idx="3" data-dist-pos="${p75Left.toFixed(2)}" style="left:${p75Left.toFixed(2)}%;"><span class="sr-only">Q3 </span>${stats.p75.toFixed(1)}%</span>
             <span class="sp-dist-label" data-dist-idx="4" data-dist-pos="100" style="left:100%;"><span class="sr-only">Max </span>${max.toFixed(1)}%</span>
           </div>
+          ${passRowHtml}
         </div>
       </article>
     `;
@@ -720,7 +788,7 @@
         </article>
       </div>
 
-      ${privacy.showClassAvg ? renderDistributionBar(weightedNum, overallStats) : ''}
+      ${privacy.showClassAvg ? renderDistributionBar(weightedNum, overallStats, sec.grading_scale) : ''}
 
       <!-- Breakdown Section Header -->
       <div class="flex items-center justify-between gap-3 flex-wrap pt-1 no-print sp-animate-in sp-stagger-3">
@@ -980,6 +1048,19 @@
       botEl.style.left = `${center.toFixed(1)}px`;
       botEl.style.transform = 'translateX(-50%)';
     });
+
+    // Clamp in-range passing threshold badge inside track bounds so it never clips
+    const passTag = chartEl.querySelector('.sp-dist-pass-tag[data-pass-pos]');
+    if (passTag) {
+      const passPosPct = Number(passTag.getAttribute('data-pass-pos'));
+      if (Number.isFinite(passPosPct)) {
+        const tagW = passTag.offsetWidth || 68;
+        const tickX = (passPosPct / 100) * width;
+        const clampedX = Math.max(0, Math.min(width - tagW, tickX - tagW / 2));
+        passTag.style.left = `${(clampedX + tagW / 2).toFixed(1)}px`;
+        passTag.style.transform = 'translateX(-50%)';
+      }
+    }
   }
 
   // ===========================================================================
@@ -1257,7 +1338,34 @@
     return /^[^\s@]+@msugensan\.edu\.ph$/i.test(String(email || '').trim().toLowerCase());
   }
 
+  function extractOAuthCallbackError() {
+    try {
+      const searchParams = new URLSearchParams(window.location.search || '');
+      const hashStr = String(window.location.hash || '').replace(/^#/, '');
+      const hashParams = new URLSearchParams(hashStr);
+      const errCode = searchParams.get('error') || hashParams.get('error') || '';
+      const errDesc = searchParams.get('error_description') || hashParams.get('error_description') || '';
+      if (!errCode && !errDesc) return '';
+      const cleanDesc = String(errDesc || errCode).replace(/\+/g, ' ').trim();
+      return cleanDesc || 'Google Sign-In failed. Please try again.';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function hasOAuthCodeInUrl() {
+    try {
+      return new URLSearchParams(window.location.search || '').has('code');
+    } catch (_) {
+      return false;
+    }
+  }
+
   async function initAuthHandlers() {
+    // Capture OAuth callback params before Supabase SDK initializes and strips them
+    const callbackError = extractOAuthCallbackError();
+    const hadAuthCode = hasOAuthCodeInUrl();
+
     const sb = await getPortalSupabaseClient();
     const allowedDomain = typeof ALLOWED_STUDENT_EMAIL_DOMAIN === 'string'
       ? ALLOWED_STUDENT_EMAIL_DOMAIN
@@ -1371,9 +1479,24 @@
       }, 0);
     });
 
-    const { data: { session } } = await sb.auth.getSession();
+    const { data: { session }, error: sessionError } = await sb.auth.getSession();
     if (!initialSessionReceived) {
       await handleSession(session, 'INITIAL_SESSION');
+    }
+
+    if (!session) {
+      if (callbackError) {
+        showAuthAlert(callbackError, 'error');
+      } else if (sessionError && sessionError.message) {
+        showAuthAlert(sessionError.message, 'error');
+      } else if (hadAuthCode) {
+        showAuthAlert('Sign-in could not be completed. Please try signing in again.', 'error');
+      }
+      if (callbackError && window.history && typeof window.history.replaceState === 'function') {
+        try {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        } catch (_) {}
+      }
     }
   }
 
