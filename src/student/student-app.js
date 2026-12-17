@@ -1057,6 +1057,9 @@
         const cards = [...root.querySelectorAll('details.sp-cat-card')];
         const shouldOpen = cards.some(c => !c.open);
         cards.forEach(card => {
+          if (shouldOpen && !card.open) {
+            card._spSkipAutoScroll = true;
+          }
           card.open = shouldOpen;
           if (shouldOpen) {
             const chart = card.querySelector(':scope > .sp-sub-list > .sp-cat-dist [data-dist-chart]');
@@ -1102,9 +1105,9 @@
     }
   }
 
-  let cancelSubactivityScroll = null;
+  let cancelDetailsScroll = null;
 
-  function computeSubactivityScrollDelta(details) {
+  function computeDetailsScrollDelta(details) {
     if (!details || !details.isConnected) return 0;
     const rect = details.getBoundingClientRect();
     const vh = window.innerHeight || document.documentElement.clientHeight || 0;
@@ -1135,12 +1138,12 @@
     return 0;
   }
 
-  function ensureSubactivityVisible(details) {
+  function ensureDetailsVisible(details) {
     if (!details || !details.open || !details.isConnected) return;
 
-    if (typeof cancelSubactivityScroll === 'function') {
-      cancelSubactivityScroll();
-      cancelSubactivityScroll = null;
+    if (typeof cancelDetailsScroll === 'function') {
+      cancelDetailsScroll();
+      cancelDetailsScroll = null;
     }
 
     const reducedMotion = Boolean(
@@ -1152,7 +1155,7 @@
     if (reducedMotion) {
       requestAnimationFrame(() => {
         if (!details.open || !details.isConnected) return;
-        const delta = computeSubactivityScrollDelta(details);
+        const delta = computeDetailsScrollDelta(details);
         if (Math.abs(delta) >= 1) {
           window.scrollBy(0, delta);
         }
@@ -1176,12 +1179,12 @@
       }
       window.removeEventListener('wheel', cleanup);
       window.removeEventListener('touchstart', cleanup);
-      if (cancelSubactivityScroll === cleanup) {
-        cancelSubactivityScroll = null;
+      if (cancelDetailsScroll === cleanup) {
+        cancelDetailsScroll = null;
       }
     };
 
-    cancelSubactivityScroll = cleanup;
+    cancelDetailsScroll = cleanup;
     window.addEventListener('wheel', cleanup, { passive: true, once: true });
     window.addEventListener('touchstart', cleanup, { passive: true, once: true });
 
@@ -1191,7 +1194,7 @@
         return;
       }
 
-      const delta = computeSubactivityScrollDelta(details);
+      const delta = computeDetailsScrollDelta(details);
       if (Math.abs(delta) >= 1) {
         window.scrollBy(0, delta);
       }
@@ -1210,14 +1213,26 @@
     const supportsNativeName = typeof HTMLDetailsElement !== 'undefined'
       && Object.hasOwn(HTMLDetailsElement.prototype, 'name');
 
-    // Sync category cohort distribution labels when a category card opens.
+    // Sync category cohort distribution labels & viewport visibility when a category card opens,
+    // and collapse any expanded subactivities inside it when the category card closes.
     root.querySelectorAll('details.sp-cat-card').forEach(details => {
       details.addEventListener('toggle', () => {
-        if (!details.open) return;
+        if (!details.open) {
+          delete details._spSkipAutoScroll;
+          details.querySelectorAll('details.sp-sub-item[open]').forEach(sub => {
+            sub.open = false;
+          });
+          return;
+        }
         const chart = details.querySelector(':scope > .sp-sub-list > .sp-cat-dist [data-dist-chart]');
         if (chart && !chart._spLastWidth) {
           layoutDistributionLabels(chart);
         }
+        if (details._spSkipAutoScroll) {
+          delete details._spSkipAutoScroll;
+          return;
+        }
+        ensureDetailsVisible(details);
       });
     });
 
@@ -1241,7 +1256,7 @@
           layoutDistributionLabels(chart);
         }
 
-        ensureSubactivityVisible(details);
+        ensureDetailsVisible(details);
       });
     });
 
