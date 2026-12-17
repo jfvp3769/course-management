@@ -2516,14 +2516,36 @@
 
         <!-- Grade Cutoff Thresholds Grid -->
         <div>
-          <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center justify-between mb-2 flex-wrap gap-1">
             <span class="font-bold text-slate-800 dark:text-slate-200">Minimum Percentage (%) Required for Each Grade:</span>
             <span class="text-[11px] text-slate-500 dark:text-slate-400">Scores &lt; INC threshold evaluate to 5.00 (Failed)</span>
+          </div>
+          <!-- Anchor Auto-Calculate Bar -->
+          <div id="grading-scale-anchor-bar" class="mb-2.5 p-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 flex items-center justify-between flex-wrap gap-2">
+            <div class="flex items-center gap-2 min-w-0 flex-1">
+              <svg aria-hidden="true" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+              </svg>
+              <span id="grading-scale-anchor-status" aria-live="polite" class="text-[11px] text-amber-900 dark:text-amber-200 leading-snug">
+                Lock anchor grades (1.00–3.00) to auto-calculate thresholds in between.
+              </span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" id="grading-scale-clear-anchors-btn" data-action="clearGradingScaleAnchors" class="hidden px-2 py-1 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-600 rounded-lg font-semibold text-[11px] transition">
+                Unlock All
+              </button>
+              <button type="button" id="grading-scale-auto-calc-btn" data-action="autoCalculateGradingScale" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-bold text-[11px] shadow-2xs transition flex items-center gap-1">
+                <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                </svg>
+                Auto-Calculate
+              </button>
+            </div>
           </div>
           <div id="grading-scale-inputs-container" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 font-mono">
             <!-- Inputs dynamically rendered -->
           </div>
-          <div id="grading-scale-error-msg" class="hidden mt-2 p-2 bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 rounded-lg text-xs font-semibold"></div>
+          <div id="grading-scale-error-msg" role="alert" class="hidden mt-2 p-2 bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 rounded-lg text-xs font-semibold"></div>
         </div>
       </div>
 

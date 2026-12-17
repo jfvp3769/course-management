@@ -208,12 +208,187 @@ function restoreDefaultGradingScale() {
 // the "Reset to Default Scale" button silently did nothing but console.warn.
 window.restoreOfficialMsuScale = restoreDefaultGradingScale;
 
+function isAnchorableGrade(grade) {
+  return grade !== 'INC' && grade !== '5.00';
+}
+
+function getAnchorableScaleItems() {
+  return (currentEditingScaleData || []).filter(item => isAnchorableGrade(item.grade));
+}
+
+function updateGradingScaleAnchorBar(isReadOnly) {
+  const bar = document.getElementById('grading-scale-anchor-bar');
+  const statusEl = document.getElementById('grading-scale-anchor-status');
+  const clearBtn = document.getElementById('grading-scale-clear-anchors-btn');
+  if (!bar) return;
+
+  if (isReadOnly) {
+    bar.classList.add('hidden');
+    return;
+  }
+  bar.classList.remove('hidden');
+
+  const locked = getAnchorableScaleItems().filter(item => !!item.anchored);
+  if (locked.length === 0) {
+    if (statusEl) {
+      statusEl.innerText = 'Lock anchor grades (1.00–3.00) to auto-calculate thresholds in between, or click Auto-Calculate to space evenly from 100% to 3.00.';
+    }
+    if (clearBtn) clearBtn.classList.add('hidden');
+  } else {
+    const names = locked.map(i => i.grade).join(', ');
+    if (statusEl) {
+      statusEl.innerText = `Anchors locked (${names}) — editing a locked grade live-updates the thresholds in between.`;
+    }
+    if (clearBtn) clearBtn.classList.remove('hidden');
+  }
+}
+
+function syncUnlockedScaleInputsToDom(excludeGrade) {
+  const container = document.getElementById('grading-scale-inputs-container');
+  if (!container) return;
+  const inputs = container.querySelectorAll('input[data-grade]');
+  inputs.forEach(input => {
+    const g = input.dataset.grade;
+    if (g === excludeGrade) return;
+    const item = currentEditingScaleData.find(i => i.grade === g);
+    if (item && !item.anchored && typeof item.min === 'number' && !isNaN(item.min)) {
+      input.value = item.min;
+    }
+  });
+}
+
+function interpolateGradingScaleFromAnchors(options) {
+  const opts = options || {};
+  const live = !!opts.live;
+  const editedGrade = opts.editedGrade || null;
+  const errorEl = document.getElementById('grading-scale-error-msg');
+
+  const passing = getAnchorableScaleItems();
+  if (passing.length < 2) return false;
+
+  const lockedIndices = [];
+  for (let i = 0; i < passing.length; i++) {
+    if (passing[i].anchored) lockedIndices.push(i);
+  }
+
+  if (live && lockedIndices.length === 0) return false;
+
+  const points = [];
+  if (!lockedIndices.includes(0)) {
+    points.push({ idx: -1, min: 100, label: '100% ceiling' });
+  }
+  for (const idx of lockedIndices) {
+    points.push({ idx, min: passing[idx].min, label: passing[idx].grade });
+  }
+  const lastIdx = passing.length - 1;
+  if (!lockedIndices.includes(lastIdx)) {
+    points.push({ idx: lastIdx, min: passing[lastIdx].min, label: passing[lastIdx].grade });
+  }
+
+  // Validate all control points are valid numbers in [0, 100] and strictly descending
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i];
+    if (typeof p.min !== 'number' || isNaN(p.min) || p.min < 0 || p.min > 100) {
+      if (!live) {
+        const msg = `Cannot auto-calculate: ${p.label} must be a valid percentage between 0 and 100.`;
+        if (errorEl) {
+          errorEl.innerText = msg;
+          errorEl.classList.remove('hidden');
+        }
+        showToast(`Invalid anchor value for ${p.label}.`, '⚠️');
+      }
+      return false;
+    }
+    if (i > 0 && points[i - 1].min <= p.min) {
+      if (!live) {
+        const prev = points[i - 1];
+        const msg = `Cannot auto-calculate: ${prev.label} (${prev.min}%) must be strictly higher than ${p.label} (${p.min}%).`;
+        if (errorEl) {
+          errorEl.innerText = msg;
+          errorEl.classList.remove('hidden');
+        }
+        showToast(`Anchor conflict: ${prev.label} must be higher than ${p.label}.`, '⚠️');
+      }
+      return false;
+    }
+  }
+
+  if (errorEl) errorEl.classList.add('hidden');
+
+  let updatedCount = 0;
+  for (let i = 0; i < points.length - 1; i++) {
+    const start = points[i];
+    const end = points[i + 1];
+    const steps = end.idx - start.idx;
+    if (steps <= 1) continue;
+
+    for (let k = start.idx + 1; k < end.idx; k++) {
+      const raw = start.min - ((k - start.idx) / steps) * (start.min - end.min);
+      passing[k].min = Math.round(raw * 100) / 100;
+      updatedCount++;
+    }
+  }
+
+  syncUnlockedScaleInputsToDom(editedGrade);
+
+  if (!live) {
+    if (updatedCount === 0) {
+      showToast('All passing grades are locked. Unlock at least one grade to auto-calculate.', 'ℹ️');
+    } else if (lockedIndices.length === 0) {
+      showToast(`Auto-calculated ${updatedCount} thresholds evenly from 100% to 3.00 (${passing[lastIdx].min}%).`);
+    } else {
+      const names = lockedIndices.map(i => passing[i].grade).join(', ');
+      showToast(`Auto-calculated ${updatedCount} thresholds between anchors (${names}).`);
+    }
+  }
+
+  return true;
+}
+
+function toggleGradingScaleAnchor(grade) {
+  const isReadOnly = (currentEditingScaleScope !== '__default__' && currentEditingScaleMode === 'default');
+  if (isReadOnly || !isAnchorableGrade(grade)) return;
+
+  const item = currentEditingScaleData.find(i => i.grade === grade);
+  if (!item) return;
+
+  if (item.anchored) {
+    delete item.anchored;
+  } else {
+    item.anchored = true;
+  }
+
+  renderGradingScaleInputs();
+}
+
+function clearGradingScaleAnchors() {
+  const isReadOnly = (currentEditingScaleScope !== '__default__' && currentEditingScaleMode === 'default');
+  if (isReadOnly) return;
+
+  currentEditingScaleData.forEach(item => {
+    if (item.anchored) delete item.anchored;
+  });
+  renderGradingScaleInputs();
+  showToast('Unlocked all anchor grades.');
+}
+
+function autoCalculateGradingScale() {
+  const isReadOnly = (currentEditingScaleScope !== '__default__' && currentEditingScaleMode === 'default');
+  if (isReadOnly) return;
+  interpolateGradingScaleFromAnchors({ live: false });
+}
+
 function updateGradingScaleItemMin(grade, val) {
   const item = currentEditingScaleData.find(i => i.grade === grade);
   if (item) {
-    item.min = parseFloat(val) || 0;
+    const parsed = parseFloat(val);
+    item.min = isNaN(parsed) ? NaN : parsed;
     const errorEl = document.getElementById('grading-scale-error-msg');
     if (errorEl) errorEl.classList.add('hidden');
+
+    if (item.anchored && !isNaN(parsed)) {
+      interpolateGradingScaleFromAnchors({ live: true, editedGrade: grade });
+    }
   }
 }
 
@@ -222,16 +397,49 @@ function renderGradingScaleInputs() {
   if (!container) return;
   const isReadOnly = (currentEditingScaleScope !== '__default__' && currentEditingScaleMode === 'default');
 
+  updateGradingScaleAnchorBar(isReadOnly);
+
   container.innerHTML = currentEditingScaleData.filter(item => item.grade !== '5.00').map(item => {
+    const anchorable = isAnchorableGrade(item.grade);
+    const isAnchored = anchorable && !!item.anchored;
+    const safeId = 'grade-min-' + String(item.grade).replace(/[^a-zA-Z0-9_-]/g, '_');
+
+    const cardClass = item.grade === 'INC'
+      ? 'border-orange-200 dark:border-orange-900/60 bg-orange-50/40 dark:bg-orange-950/40'
+      : isAnchored
+        ? 'border-amber-400 dark:border-amber-500 bg-amber-50/60 dark:bg-amber-950/35 ring-1 ring-amber-300/60 dark:ring-amber-600/40'
+        : 'border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/60';
+
+    const lockButtonHtml = (anchorable && !isReadOnly) ? `
+      <button type="button"
+        data-action="toggleGradingScaleAnchor"
+        data-grade="${escapeHtml(item.grade)}"
+        aria-pressed="${isAnchored ? 'true' : 'false'}"
+        aria-label="Lock grade ${escapeHtml(item.grade)} as anchor"
+        title="${isAnchored ? 'Anchor locked — click to unlock' : 'Lock as anchor grade'}"
+        class="w-6 h-6 shrink-0 flex items-center justify-center rounded-md transition ${isAnchored
+          ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-400/70 hover:bg-amber-500/30'
+          : 'text-slate-400 dark:text-slate-500 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40'}">
+        ${isAnchored
+          ? '<svg aria-hidden="true" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"/></svg>'
+          : '<svg aria-hidden="true" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg>'}
+      </button>
+    ` : '';
+
     return `
-      <div class="p-2.5 rounded-xl border ${item.grade === 'INC' ? 'border-orange-200 dark:border-orange-900/60 bg-orange-50/40 dark:bg-orange-950/40' : 'border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/60'} space-y-1">
-        <div class="flex items-center justify-between">
+      <div class="p-2.5 rounded-xl border ${cardClass} space-y-1 transition-colors">
+        <div class="flex items-center justify-between gap-1">
           <span class="font-black text-sm ${item.grade === 'INC' ? 'text-orange-700 dark:text-orange-400' : (parseFloat(item.grade) <= 1.75 ? 'text-emerald-700 dark:text-emerald-400' : (parseFloat(item.grade) <= 2.50 ? 'text-blue-700 dark:text-blue-400' : 'text-amber-700 dark:text-amber-400'))}">${item.grade}</span>
-          <span class="text-[10px] text-slate-500 dark:text-slate-400 font-sans font-medium">${escapeHtml(item.desc || item.status || '')}</span>
+          <div class="flex items-center gap-1 shrink-0">
+            ${isAnchored
+              ? '<span class="text-[9px] font-sans font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-amber-200/80 dark:bg-amber-800/70 text-amber-900 dark:text-amber-200">Anchor</span>'
+              : `<span class="text-[10px] text-slate-500 dark:text-slate-400 font-sans font-medium">${escapeHtml(item.desc || item.status || '')}</span>`}
+            ${lockButtonHtml}
+          </div>
         </div>
         <div class="flex items-center gap-1">
-          <span class="text-[10px] font-bold text-slate-400 dark:text-slate-500">Min:</span>
-          <input type="number" min="0" max="100" step="any" ${isReadOnly ? 'disabled' : ''} value="${item.min}" data-action-input="updateGradingScaleItemMin" data-grade="${escapeHtml(item.grade)}" class="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-mono font-bold text-slate-800 dark:text-slate-100 ${isReadOnly ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 cursor-not-allowed' : 'focus:ring-2 focus:ring-amber-500'}">
+          <label for="${safeId}" class="text-[10px] font-bold text-slate-400 dark:text-slate-500">Min:</label>
+          <input id="${safeId}" type="number" min="0" max="100" step="any" ${isReadOnly ? 'disabled' : ''} value="${isNaN(item.min) ? '' : item.min}" data-action-input="updateGradingScaleItemMin" data-grade="${escapeHtml(item.grade)}" class="w-full bg-white dark:bg-slate-950 border ${isAnchored ? 'border-amber-400 dark:border-amber-600' : 'border-slate-300 dark:border-slate-700'} rounded px-2 py-1 text-xs font-mono font-bold text-slate-800 dark:text-slate-100 ${isReadOnly ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 cursor-not-allowed' : 'focus:ring-2 focus:ring-amber-500'}">
           <span class="text-xs font-bold text-slate-500 dark:text-slate-400">%</span>
         </div>
       </div>

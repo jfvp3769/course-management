@@ -447,6 +447,15 @@
     updateGradingScaleItemMin: (e, target, data) => {
       if (typeof window.updateGradingScaleItemMin === 'function') window.updateGradingScaleItemMin(data.grade, target.value);
     },
+    toggleGradingScaleAnchor: (e, target, data) => {
+      if (typeof window.toggleGradingScaleAnchor === 'function') window.toggleGradingScaleAnchor(data.grade);
+    },
+    autoCalculateGradingScale: () => {
+      if (typeof window.autoCalculateGradingScale === 'function') window.autoCalculateGradingScale();
+    },
+    clearGradingScaleAnchors: () => {
+      if (typeof window.clearGradingScaleAnchors === 'function') window.clearGradingScaleAnchors();
+    },
     // No-Class
     removeNoClassDay: (e, target, data) => {
       if (typeof window.removeNoClassDay === 'function') window.removeNoClassDay(data.date);

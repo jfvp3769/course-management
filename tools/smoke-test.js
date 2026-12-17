@@ -1809,6 +1809,59 @@ setTimeout(() => {
         console.log('      Quick Grade check failed:', err.message);
         return false;
       }
+    }],
+    ['grading scale anchor locks and auto-interpolation calculate thresholds between anchors', () => {
+      try {
+        return window.__probe(`(() => {
+          openGradingScaleModal();
+          const scopeSelect = document.getElementById('grading-scale-scope-select');
+          scopeSelect.value = '__default__';
+          onGradingScaleScopeChange();
+
+          const lockBtns = document.querySelectorAll('#grading-scale-inputs-container button[data-action="toggleGradingScaleAnchor"]');
+          if (lockBtns.length !== 9) throw new Error('Expected 9 anchor lock buttons (1.00-3.00), got ' + lockBtns.length);
+
+          // 1. Lock 3.00 and edit to 50 -> live-interpolates 1.00..2.75 from 100% ceiling
+          toggleGradingScaleAnchor('3.00');
+          updateGradingScaleItemMin('3.00', '50');
+          const getMin = (g) => currentEditingScaleData.find(i => i.grade === g).min;
+          if (getMin('1.00') !== 94.44) throw new Error('Expected 1.00=94.44, got ' + getMin('1.00'));
+          if (getMin('2.00') !== 72.22) throw new Error('Expected 2.00=72.22, got ' + getMin('2.00'));
+          if (getMin('2.75') !== 55.56) throw new Error('Expected 2.75=55.56, got ' + getMin('2.75'));
+          if (getMin('INC') !== 30) throw new Error('INC should not be modified by interpolation, got ' + getMin('INC'));
+
+          // 2. Lock 1.00=96 alongside 3.00=50 -> evenly spaces by 5.75
+          toggleGradingScaleAnchor('1.00');
+          updateGradingScaleItemMin('1.00', '96');
+          if (getMin('1.25') !== 90.25) throw new Error('Expected 1.25=90.25, got ' + getMin('1.25'));
+          if (getMin('2.00') !== 73) throw new Error('Expected 2.00=73, got ' + getMin('2.00'));
+          if (getMin('2.75') !== 55.75) throw new Error('Expected 2.75=55.75, got ' + getMin('2.75'));
+
+          // 3. Piecewise linear with 3 anchors: 1.00=95, 2.00=75, 3.00=50
+          updateGradingScaleItemMin('1.00', '95');
+          toggleGradingScaleAnchor('2.00');
+          updateGradingScaleItemMin('2.00', '75');
+          if (getMin('1.50') !== 85) throw new Error('Expected 1.50=85, got ' + getMin('1.50'));
+          if (getMin('2.50') !== 62.5) throw new Error('Expected 2.50=62.5, got ' + getMin('2.50'));
+
+          // 4. Conflicting anchors show error on explicit Auto-Calculate
+          updateGradingScaleItemMin('2.00', '98');
+          autoCalculateGradingScale();
+          const errEl = document.getElementById('grading-scale-error-msg');
+          if (!errEl || errEl.classList.contains('hidden')) throw new Error('Expected conflict error message to be visible');
+
+          // 5. Clear anchors & restore default
+          clearGradingScaleAnchors();
+          const stillLocked = currentEditingScaleData.filter(i => i.anchored);
+          if (stillLocked.length !== 0) throw new Error('clearGradingScaleAnchors did not unlock all anchors');
+          restoreDefaultGradingScale();
+          closeGradingScaleModal();
+          return true;
+        })()`);
+      } catch (err) {
+        console.log('      Grading scale anchor check failed:', err.message);
+        return false;
+      }
     }]
   ];
 
