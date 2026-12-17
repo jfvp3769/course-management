@@ -1102,6 +1102,110 @@
     }
   }
 
+  let cancelSubactivityScroll = null;
+
+  function computeSubactivityScrollDelta(details) {
+    if (!details || !details.isConnected) return 0;
+    const rect = details.getBoundingClientRect();
+    const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+    if (vh <= 0) return 0;
+
+    const topPad = 16;
+    let bottomPad = 20;
+
+    const fab = document.getElementById('sp-ask-prof-btn');
+    if (fab && !fab.classList.contains('hidden')) {
+      const fabRect = fab.getBoundingClientRect();
+      if (fabRect.width > 0 && fabRect.height > 0 && fabRect.left < rect.right && fabRect.right > rect.left) {
+        bottomPad = Math.max(bottomPad, Math.ceil(vh - fabRect.top) + 12);
+      }
+    }
+
+    const visibleTop = topPad;
+    const visibleBottom = Math.max(visibleTop + 48, vh - bottomPad);
+
+    if (rect.bottom > visibleBottom) {
+      return Math.min(rect.bottom - visibleBottom, rect.top - visibleTop);
+    }
+
+    if (rect.top < visibleTop) {
+      return rect.top - visibleTop;
+    }
+
+    return 0;
+  }
+
+  function ensureSubactivityVisible(details) {
+    if (!details || !details.open || !details.isConnected) return;
+
+    if (typeof cancelSubactivityScroll === 'function') {
+      cancelSubactivityScroll();
+      cancelSubactivityScroll = null;
+    }
+
+    const reducedMotion = Boolean(
+      typeof window !== 'undefined'
+      && typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+
+    if (reducedMotion) {
+      requestAnimationFrame(() => {
+        if (!details.open || !details.isConnected) return;
+        const delta = computeSubactivityScrollDelta(details);
+        if (Math.abs(delta) >= 1) {
+          window.scrollBy(0, delta);
+        }
+      });
+      return;
+    }
+
+    // Track the 360ms expand transition frame-by-frame so scrolling stays in lockstep
+    // with ::details-content / WAAPI height growth (including at the bottom of the page).
+    const TRACK_MS = 460;
+    const startTime = performance.now();
+    let rafId = 0;
+    let stopped = false;
+
+    const cleanup = () => {
+      if (stopped) return;
+      stopped = true;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      window.removeEventListener('wheel', cleanup);
+      window.removeEventListener('touchstart', cleanup);
+      if (cancelSubactivityScroll === cleanup) {
+        cancelSubactivityScroll = null;
+      }
+    };
+
+    cancelSubactivityScroll = cleanup;
+    window.addEventListener('wheel', cleanup, { passive: true, once: true });
+    window.addEventListener('touchstart', cleanup, { passive: true, once: true });
+
+    const step = (now) => {
+      if (stopped || !details.open || details.classList.contains('is-closing') || !details.isConnected) {
+        cleanup();
+        return;
+      }
+
+      const delta = computeSubactivityScrollDelta(details);
+      if (Math.abs(delta) >= 1) {
+        window.scrollBy(0, delta);
+      }
+
+      if (now - startTime < TRACK_MS) {
+        rafId = requestAnimationFrame(step);
+      } else {
+        cleanup();
+      }
+    };
+
+    rafId = requestAnimationFrame(step);
+  }
+
   function bindAccordionBehavior(root) {
     const supportsNativeName = typeof HTMLDetailsElement !== 'undefined'
       && Object.hasOwn(HTMLDetailsElement.prototype, 'name');
@@ -1136,6 +1240,8 @@
         if (chart && !chart._spLastWidth) {
           layoutDistributionLabels(chart);
         }
+
+        ensureSubactivityVisible(details);
       });
     });
 
